@@ -14,6 +14,8 @@ before any call. Raw numbers are in `deepseek-trial.json`.
 - **Follow-up 2, plus a yes/no check for wall-ceiling-damage and peeling-paint, on a fresh 55 photos: still fails.**
   39 of 55 exactly right (42 needed), 34 needed found and 33 got. Across both 55-photo sets, DeepSeek's best setup is 7
   photos of 110 behind production (79 against 86), a gap that held on both halves.
+- **Follow-up 3, thinking high, on a third 55 photos: fails by more.** 37 of 55 exactly right (43 needed), 36/41 found
+  (38 needed). Across the three 55-photo sets, DeepSeek's runs are 116 of 165 against production's 129.
 
 ## Photos (55 dev photos: every fourth item of `load_dev(220)`)
 
@@ -68,6 +70,27 @@ Recorded in the spec before running. Every fourth item of `load_dev(220)` starti
 
 The check confirmed most of the peeling-paint proposals it was asked about: 6 false peeling-paint reports remain.
 Mould found 1 of 3.
+
+## Follow-up 3: thinking high, on a third 55 photos
+
+Recorded in the spec before running. Every fourth item of `load_dev(220)` starting at the third: 36 with a problem, 15
+with none, 4 look-alikes. Production's proposing prompt, no check, no confirming step.
+
+| | Exactly right | Problems found | False alarms: clean / look-alike | Failed calls | Median / slowest 10% | Cost per photo (peak) |
+|---|---|---|---|---|---|---|
+| **To pass** | **≥ 43** | **≥ 38/41** | **≤ 1/15, ≤ 2/4** | **≤ 1** | **< 6 s** | |
+| DeepSeek, thinking high | 37 ✗ | 36/41 ✗ | 2/15 ✗, 1/4 ✓ | 0 ✓ | 2.9 s / 7.2 s ✓ | $0.0010 |
+| Production: Argon + Decisions API (cached) | 43 | 38/41 | 1/15, 1/4 | 0 | 5.9 s | |
+| Hydrogen + Decisions API (cached) | 44 | 36/41 | 0/15, 1/4 | 0 | 2.8 s | |
+| Argon proposals alone, no confirming step (cached) | 39 | 39/41 | 2/15, 1/4 | | | |
+
+Peeling paint was reported falsely 9 times. High used about 480 thinking tokens a photo, against about 290 on low.
+
+## Also checked, at no cost: DeepSeek proposes, the Decisions API confirms
+
+The Decisions API's probabilities for every dev photo are cached, so DeepSeek's proposals were also scored with
+production's confirming step and cut-offs, without new calls: 41 of 55 on the first set (production 44) and 39 of 55
+on the second (production 42). Gemini's confirming step doesn't close the gap either.
 
 ## Explanations (69 decision-matrix rules, the app's own explain step and quote check)
 

@@ -764,5 +764,122 @@
    "usd_peak": 0.000944,
    "usd_off_peak": 0.000472
   }
+ },
+ "photos_propose_p1_high_third55": {
+  "set": "dev",
+  "items": 55,
+  "every": 4,
+  "model": "deepseek-flash",
+  "thinking": "high",
+  "prompt": "propose",
+  "start": 2,
+  "run_at": "2026-12-14T00:13:32-0500",
+  "detection": {
+   "items_scored": 55,
+   "calls_failed": 0,
+   "exact_match": [
+    37,
+    55
+   ],
+   "precision": [
+    36,
+    55
+   ],
+   "recall": [
+    36,
+    41
+   ],
+   "false_alarms": {
+    "no-problem": [
+     2,
+     15
+    ],
+    "look-alike": [
+     1,
+     4
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      3,
+      3
+     ],
+     "false_reports": 4
+    },
+    "mold": {
+     "found": [
+      3,
+      3
+     ],
+     "false_reports": 1
+    },
+    "peeling-paint": {
+     "found": [
+      3,
+      3
+     ],
+     "false_reports": 9
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      8,
+      8
+     ],
+     "false_reports": 4
+    },
+    "pests": {
+     "found": [
+      5,
+      6
+     ],
+     "false_reports": 0
+    },
+    "smoke-co-detector": {
+     "found": [
+      2,
+      3
+     ],
+     "false_reports": 1
+    },
+    "window": {
+     "found": [
+      9,
+      12
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      3,
+      3
+     ],
+     "false_reports": 0
+    }
+   }
+  },
+  "mold": null,
+  "proposals_alone": null,
+  "errors": {},
+  "seconds": {
+   "median": 2.86,
+   "p90": 7.2
+  },
+  "tokens_and_cost": {
+   "prompt_tokens": 63826,
+   "completion_tokens": 30233,
+   "reasoning_tokens": 26169,
+   "prompt_cache_hit_tokens": 0,
+   "attempts": 55,
+   "usd_peak": 0.055427399999999995,
+   "usd_off_peak": 0.027713699999999997
+  },
+  "per_photo": {
+   "prompt_tokens": 1160.472727,
+   "completion_tokens": 549.690909,
+   "reasoning_tokens": 475.8,
+   "usd_peak": 0.001008,
+   "usd_off_peak": 0.000504
+  }
  }
 }

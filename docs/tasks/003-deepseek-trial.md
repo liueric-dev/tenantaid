@@ -82,6 +82,15 @@ found, false alarms 1/13 and 0/7; the one-call baseline 41, 35/40, 1/13 and 2/7.
 least 34 of 40 found, no more than 2 of 13 clean and 1 of 7 look-alike false alarms, no more than 1 failed call, median
 under 6 s. The proposals alone are scored from the same calls, to show what the check adds.
 
+## Follow-up 3: thinking on high (added 2026-12-14, before running it)
+
+Thinking low clearly beat off in both earlier runs; high is DeepSeek's default and untested. Production's proposing
+prompt (p1), thinking high, no check, no confirming step (`--prompt propose --thinking high`), on a third set of 55
+dev photos not used for any choice so far (`--start 2`). Gemini on those 55 (cached): production 43 exactly right,
+38/41 found, false alarms 1/15 and 1/4; Hydrogen with the Decisions API 44, 36/41, 0/15 and 1/4. **Pass:** at least 43
+exactly right, at least 38 of 41 found, no more than 1 of 15 clean and 2 of 4 look-alike false alarms, no more than 1
+failed call, median under 6 s.
+
 ## Data
 
 The dev photos are public, licensed images (`load_dev` already excludes copyrighted and `fallback/` items) that were

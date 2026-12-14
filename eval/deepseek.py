@@ -24,7 +24,8 @@ MODEL = "deepseek-flash"
 # USD per 1M tokens: (input cache miss, input cache hit, output). Peak is 01:00-04:00 and 06:00-10:00 UTC on weekdays.
 PRICES = {"peak": (0.30, 0.006, 1.20), "off_peak": (0.15, 0.003, 0.60)}
 THINKING = {"off": {"thinking": {"type": "disabled"}},
-            "low": {"thinking": {"type": "enabled"}, "reasoning_effort": "low"}}
+            "low": {"thinking": {"type": "enabled"}, "reasoning_effort": "low"},
+            "high": {"thinking": {"type": "enabled"}, "reasoning_effort": "high"}}
 ATTEMPTS = 3
 TIMEOUT_S = 120
 
