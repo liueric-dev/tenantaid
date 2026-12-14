@@ -12,7 +12,7 @@ A filled-in example of the main response is in [sample-response.json](sample-res
 | `GET /api/building?address=...` | Working | Address to building facts: year built, units, building type, rent-stabilized, open HPD violations |
 | `POST /api/analyze` | Working | Photo (plus optional address and answers) to findings. This is the main one |
 | `POST /api/explain` | Working | Adds the written explanation and checked quotes to an analysis made with `explain=false`. Takes `{"analysis": ...}` and returns it filled in |
-| `POST /api/ask` | Working | Answers a question typed into the chat, using only the case, the rules and law for the kind of problem the question mentions, and the escalation steps. Takes `{"question": ..., "analysis": <optional /api/analyze response>, "history": <optional earlier exchange, [{"q": ..., "a": ...}]>}`; returns `answer`, `citations` and `covered` (false when there is no source, and the answer says so) |
+| `POST /api/ask` | Working | Answers a question typed into the chat, using only the case, the rules and law for the kind of problem the question mentions, and the escalation steps. Takes `{"question": ..., "analysis": <optional /api/analyze response>, "history": <optional earlier exchange, [{"q": ..., "a": ...}]>}`; returns `answer`, `citations` and `covered` (false when there is no source or the question is off topic, and `answer` is then a fixed reply; see **Chat** below) |
 | `GET /api/photos/{id}` | Working | The image for an upload |
 | `POST /api/case-file` | Working | Starts building the case file. Returns a `case_id` at once |
 | `GET /api/case-file/{case_id}` | Working | `status` is `in_progress` until the file is built (a few seconds, mostly NYC Open Data), then `completed` with the case file in `markdown`, or `failed` |
@@ -20,11 +20,17 @@ A filled-in example of the main response is in [sample-response.json](sample-res
 
 `POST /api/analyze` takes a form with `photo` (a file) or `photo_id` (the id of an earlier upload), and optionally `address` and `answers` (a JSON object such as `{"child_under_6_resides": true}`).
 
-**Photos.** Any format a phone sends is accepted, including HEIC. A photo wider than 1600 pixels is made smaller before the models see it, and a sideways one is turned upright. A file that isn't a photo or a video gets a 415 with a sentence to show the tenant.
+**Photos.** Any format a phone sends is accepted, including HEIC. A photo wider than 1600 pixels is made smaller before the models see it, and a sideways one is turned upright. Every photo is re-saved without its metadata (EXIF: GPS position, phone model and serial, capture date), so `/api/photos/{id}` serves the copy without it. The tenant's phone keeps the original; for court, that file is the one to keep. A file that isn't a photo or a video gets a 415 with a sentence to show the tenant.
 
 **Follow-ups.** The response's `photo.id` identifies the upload (a photo or a video). To send answers or an address for the same picture, send `photo_id` with that id and no file. For half an hour the models' reading of the picture is reused, so a follow-up takes under a second and the findings can't change between an answer and the next.
 
 `POST /api/analyze` also takes `note`: what the tenant typed. It is read for facts the rules use (a child's age, the year built) and returned as `facts_from_description`. It is never used to decide what the photo shows.
+
+**Chat.** `POST /api/ask` limits and fixed replies:
+- A `question` over 500 characters gets a **400**: "Keep your question under 500 characters." A request body over 64 KB (or without a `Content-Length`) gets a **413**. Neither uses a chat turn. A real `/api/analyze` response is well under the limit; of it, the chat reads at most 10 findings, and each text field is cut to 300 characters.
+- **Off topic:** `answer` is "I can only help with problems in your apartment and your rights as a tenant in New York City.", `citations` is `[]` and `covered` is `false`. Code gives this, with no model call, when neither the question nor an earlier question in `history` has a housing word and no case is attached. Otherwise the model judges it, and when it says off topic the same sentence is shown, with none of the model's own text.
+- **No source:** when the material doesn't answer it, `answer` is the stock reply with the free legal-aid lines ("I only answer from housing law and your case, so I won't guess. …"), with none of the model's own text.
+- Both still count as a chat turn against the caps below.
 
 **Limits.** A public demo caps the calls that cost money, for each client (its IP address). A request over a cap gets a 429 with a sentence to show, such as "You've reached your hourly limit. Try again later.": photos 5 an hour and 25 a day, videos (and follow-ups on a video) 2 and 4, case files 2 and 4, chat questions 20 and 100.
 

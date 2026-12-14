@@ -2,7 +2,7 @@
 import io
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat, PngImagePlugin
 
 from app import media
 
@@ -13,10 +13,47 @@ def picture(fmt: str, size: tuple[int, int], **save) -> bytes:
     return out.getvalue()
 
 
-def test_a_small_upright_photo_is_passed_through_untouched():
-    for fmt, mime in (("JPEG", "image/jpeg"), ("PNG", "image/png"), ("WEBP", "image/webp")):
-        data = picture(fmt, (800, 600))
-        assert media.prepare_image(data) == (data, mime)
+def with_gps() -> Image.Exif:
+    exif = Image.Exif()
+    exif[0x0110] = "Phone X"  # model
+    exif[0xA431] = "SERIAL-123"  # body serial number
+    exif.get_ifd(0x8825).update({1: "N", 2: (40.0, 48.0, 30.0), 3: "W", 4: (73.0, 56.0, 10.0)})  # GPS
+    return exif
+
+
+def noisy(size=(400, 300)) -> Image.Image:
+    im = Image.effect_noise(size, 40).convert("RGB")
+    return im
+
+
+def test_every_photo_is_resaved_with_no_metadata_and_looks_the_same():
+    """Task 007: GPS and the phone's serial never reach the stored copy, the photo URL or the model."""
+    src = noisy()
+    out = io.BytesIO()
+    src.save(out, "JPEG", quality=95, exif=with_gps())
+    assert Image.open(io.BytesIO(out.getvalue())).getexif().get_ifd(0x8825)  # the test photo does carry GPS
+    data, mime = media.prepare_image(out.getvalue())
+    got = Image.open(io.BytesIO(data))
+    assert mime == "image/jpeg" and got.format == "JPEG"
+    assert not got.getexif() and "exif" not in got.info and b"Exif" not in data[:2000]
+    diff = ImageChops.difference(got.convert("RGB"), Image.open(io.BytesIO(out.getvalue())).convert("RGB"))
+    assert sum(ImageStat.Stat(diff).mean) / 3 < 8  # within what a JPEG re-save changes
+
+
+def test_png_and_webp_keep_their_format_and_lose_their_metadata():
+    src = noisy()
+    meta = PngImagePlugin.PngInfo()
+    meta.add_text("Comment", "taken at 123 Main St")
+    out = io.BytesIO()
+    src.save(out, "PNG", pnginfo=meta, exif=with_gps())
+    data, mime = media.prepare_image(out.getvalue())
+    got = Image.open(io.BytesIO(data))
+    assert mime == "image/png" and not got.getexif() and "Comment" not in got.info and b"Main St" not in data
+    assert ImageChops.difference(got.convert("RGB"), src).getbbox() is None  # PNG is lossless: same pixels
+    out = io.BytesIO()
+    src.save(out, "WEBP", exif=with_gps())
+    data, mime = media.prepare_image(out.getvalue())
+    assert mime == "image/webp" and not Image.open(io.BytesIO(data)).getexif()
 
 
 def test_a_phone_sized_photo_is_made_smaller():

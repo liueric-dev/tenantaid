@@ -111,3 +111,17 @@ and the frontend's display of these fields.
   - a photo with GPS EXIF is stored without it;
   - a note saying "I smell gas" returns the emergency first;
   - an off-topic chat question gets the fixed reply.
+
+## Decisions (Dec 14)
+
+The owner narrowed this task to chat abuse and cost first:
+- **Built:** photo metadata stripped (the tenant's phone keeps the original, the stronger court evidence; phone-sized
+  photos were already re-saved without it). Chat relevance checked by code first (a housing-word list; no model call
+  when nothing matches and no case or earlier housing question is attached), then by `on_topic` on the answer call.
+  Off-topic and `covered: false` return only fixed text. Chat size limits: a question over 500 characters is refused
+  (400), a body over 64 KB is refused (413), and at most 10 findings with 300-character fields reach the prompt.
+- **Set aside for now:** emergencies (item 2) and the detector alarm line.
+- **Moved to discovery:** forged earlier answers, no legal strategy, invented contact details, and safety and crisis
+  words. `eval/chat_guardrails.jsonl` measures how the chat handles them today, without enforcing anything:
+  `eval/results/chat-guardrails.md`. It points to the crisis, threat and lockout words first, then the strategy referral.
+

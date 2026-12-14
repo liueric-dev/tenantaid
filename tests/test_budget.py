@@ -46,7 +46,7 @@ def test_the_note_reader_lets_it_through(capped, own_db):
 
 def test_the_support_check_lets_it_through_in_the_chat(capped, own_db, monkeypatch):
     def model(parts, schema, thinking):  # the answer itself was written before the cap
-        return {"covered": True, "answer": "x", "citations": []}
+        return {"on_topic": True, "covered": True, "answer": "x", "citations": []}
 
     def support(kept):
         raise llm.BudgetReached("limit")

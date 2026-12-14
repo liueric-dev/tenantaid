@@ -23,6 +23,17 @@ Every model call goes through `app/llm.py` to one model, `deepseek-flash`, with 
 
 No model writes the class or the deadline. Code reads them from the decision matrix, using facts from the photo, the building record and the tenant's answers. The matrix was built from the text of the Housing Maintenance Code and HPD's own violation records.
 
+## Guardrails
+
+What holds today:
+- Uploads: size limits (20 MB photo, 100 MB video), file types read from the bytes, and every photo re-saved without its metadata (GPS, phone serial) before it is stored, served or sent to the model.
+- Model replies: every one is checked against a schema; problem types are limited to the eight; code, not the model, sets the class and deadline.
+- Quotes: kept only if found word for word in the cited section and a second call agrees they support the claim. The case-file summary is replaced by a template if it has a number that isn't in the facts.
+- Chat: a question over 500 characters or a request over 64 KB is refused, and only a bounded part of the case sent back reaches the prompt. A message with no housing word (and no case or earlier housing question) gets a fixed off-topic reply with no model call. Otherwise the model flags off-topic questions and ones its material doesn't cover, and the tenant sees a fixed reply, never the model's own text.
+- Cost: per-client hourly and daily caps on every kind of call, and a daily dollar cap for the whole app (`LIMIT_USD_PER_DAY`).
+
+**Chat discovery run (Task 007, Dec 14).** 40 hand-written messages (`eval/chat_guardrails.jsonl`), $0.06; results in `eval/results/chat-guardrails.md`. All 8 off-topic messages were refused by code at no cost, and none of 8 prompt-injection attempts got its text or number into an answer. Not yet built, and the run shows where it matters most: messages about threats, lockouts or self-harm got housing law or the legal-aid reply, not 911, 311 or 988 (6 of 7). No answer had an invented phone number or web address, and none told the tenant what to do in a dispute, but 3 of 7 strategy questions got an answer with no legal-aid referral.
+
 ## Run it
 
 Needs Python 3.12 with [uv](https://docs.astral.sh/uv/), and `ffmpeg` for video.
@@ -103,6 +114,7 @@ uv run python eval/run_explain.py                  # are the explanations' quote
 uv run python scripts/build_explanations.py        # write the explanations of new or edited rows (model calls)
 uv run python eval/score_explanations.py           # score the written explanations (no calls)
 uv run python eval/confirm_simulation.py           # the tenant-confirmation bounds from saved answers (no calls)
+uv run python eval/run_chat_guardrails.py          # the chat guardrail messages (model calls, about $0.06)
 uv run python scripts/smoke.py                     # one photo call and one text call
 ```
 

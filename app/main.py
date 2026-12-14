@@ -282,6 +282,10 @@ def draft_letter(
         raise HTTPException(400, str(e)) from None
 
 
+MAX_QUESTION = 500  # characters
+MAX_ASK_BODY = 64 * 1024  # bytes
+
+
 @app.post("/api/ask")
 def ask_question(
     request: Request,
@@ -292,8 +296,15 @@ def ask_question(
     """Answer a question typed into the chat, using only the case, the rules and law for the kind of problem it
     mentions, and the escalation steps. history is the earlier exchange, [{"q": ..., "a": ...}].
     Returns answer, citations (quotes checked against the law) and covered (false when there is no source)."""
+    # Task 007: size limits, checked before the chat cap so an oversized request doesn't use a turn. The body holds
+    # the analysis the client sends back; a real one is under 20 KB. pipeline.ask also cuts what of it reaches the prompt.
+    size = request.headers.get("content-length")
+    if not size or not size.isdigit() or int(size) > MAX_ASK_BODY:
+        raise HTTPException(413, "That request is too large.")
     if not question.strip():
         raise HTTPException(400, "Ask a question")
+    if len(question.strip()) > MAX_QUESTION:
+        raise HTTPException(400, f"Keep your question under {MAX_QUESTION} characters.")
     spend("chat", client_key(request))
     try:
         return pipeline.ask(question, analysis, history)

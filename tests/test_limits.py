@@ -98,3 +98,12 @@ def test_a_video_follow_up_counts_as_a_video_and_a_question_as_chat(clock, monke
     assert client.post("/api/ask", json={"question": "Is mould a violation?"}).status_code == 429
     # the photo cap is untouched: a photo request gets past it (and fails only because the photo doesn't exist)
     assert client.post("/api/analyze", data={"photo_id": "nope"}).status_code == 404
+
+
+def test_an_oversized_chat_request_is_refused_without_using_a_turn(chat_of_one):
+    """Task 007: a question over 500 characters, or a body over 64 KB, is refused before the chat cap."""
+    long_q = chat_of_one.post("/api/ask", json={"question": "Is mould a violation? " + "x" * 500})
+    assert long_q.status_code == 400 and "500 characters" in long_q.json()["detail"]
+    stuffed = {"question": "Is mould a violation?", "analysis": {"findings": [{"description": "x" * 70_000}]}}
+    assert chat_of_one.post("/api/ask", json=stuffed).status_code == 413
+    assert ask(chat_of_one) == 200  # the cap of one is still unused
