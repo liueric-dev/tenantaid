@@ -1,0 +1,14 @@
+.env
+# Data that must not reach the public repo (see data/README.md)
+data/*/local/
+data/.venv/
+# Media (test photos and videos) lives in the hackathon repo, not here
+data/media/
+# Large regenerable download (NOAA hourly station file)
+data/open-data/raw/od-ncei-ghcnh-usw00094728-2026.psv
+# App build outputs and dependencies
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+var/

@@ -1,0 +1,9 @@
+.git
+.env
+.venv
+var
+**/__pycache__
+data/*/local
+data/media
+data/.venv
+data/open-data/raw
