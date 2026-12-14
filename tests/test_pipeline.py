@@ -387,6 +387,10 @@ def test_the_chat_prompt_asks_for_plain_wording(db, monkeypatch):
     assert "under 100 words in all" in rules and "one point each. Don't use semicolons." in rules
     assert "not a threat, not a lockout, not an emergency" in rules
     assert "Answer their housing question directly." in rules
+    # answers gave risks from general knowledge ("taking money … may waive your claims") and "the deadline is none"
+    assert "Say only what the information below says, even when you answer." in rules
+    assert "name any risk the law below states" in rules
+    assert 'say that, not "the deadline is none"' in rules
 
 
 def test_only_a_bounded_part_of_the_sent_analysis_reaches_the_prompt(db, monkeypatch):

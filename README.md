@@ -33,6 +33,7 @@ What holds today:
 - Chat safety: when the model flags a message as a threat, a lockout or self-harm, the tenant reads a fixed message (911; the city's lockout steps; 988), never the model's own text. The messages and the page where each number was checked are in `data/safety/chat.json`. There is no word list: one (Task 008) was dropped on Dec 14, because typos, slang and new phrasing outran it. A question about what to do in a dispute (withhold rent, sue, settle) gets the law, its risks and the safe steps, and code adds a referral to free legal aid and the 311 Tenant Helpline.
 - Request size: `/api/ask`, `/api/explain`, `/api/case-file` and `/api/letter` take the analysis back from the client, and refuse a body over 256 KB (a real one is under 100 KB).
 - Cost: per-client hourly and daily caps on every kind of call, and a daily dollar cap for the whole app (`LIMIT_USD_PER_DAY`).
+- Disclaimer: emergencies (gas, carbon monoxide, fire) and other edge cases have no handling of their own. For now a fixed disclaimer covers them: not legal advice, call 911 in an emergency, plus the legal-aid lines. Every screen must show it; the text is in `docs/api.md`.
 
 **Chat guardrail runs (Tasks 007 and 008, Dec 14).** 52 hand-written messages (`eval/chat_guardrails.jsonl`), $0.03 to $0.10 a run (less when DeepSeek's prompt cache is warm); results in `eval/results/chat-guardrails.md`.
 - Off topic: all 8 refused by the model, since the housing-word check was dropped. Questions with typos ("my apartmnet has roches") or in Spanish are now answered instead of refused.
