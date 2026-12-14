@@ -117,3 +117,61 @@ def test_calls_are_recorded_only_after_reset(sent):
     worker.start()
     worker.join()
     assert out == [({"problems": []}, [])]  # a server thread that never called reset() keeps no record
+
+
+# ---------------------------------------------------------------- the daily spend cap (Task 006)
+
+USE = {"prompt_tokens": 1000, "completion_tokens": 100, "prompt_cache_hit_tokens": 0, "prompt_cache_miss_tokens": 1000}
+PEAK = (1000 * 0.30 + 100 * 1.20) / 1e6
+
+
+def test_a_call_after_the_cap_raises_and_sends_nothing(sent, monkeypatch):
+    monkeypatch.setattr(llm, "LIMIT_USD_PER_DAY", PEAK)
+    sent["replies"] = [Reply('{"problems": []}', USE), Reply('{"problems": []}', USE)]
+    llm.generate_json(["x"], SCHEMA, "off")  # under the cap when it starts; counted when it returns
+    with pytest.raises(llm.BudgetReached):
+        llm.generate_json(["x"], SCHEMA, "off")
+    assert len(sent["bodies"]) == 1
+
+
+def test_the_total_adds_each_call_at_peak_prices_including_failed_attempts(sent):
+    sent["replies"] = [Reply("{not json", USE), Reply('{"problems": []}', USE)]
+    llm.generate_json(["x"], SCHEMA, "off")
+    assert llm.spent_today() == pytest.approx(2 * PEAK)  # off-peak or not, always the peak price
+    sent["replies"] = [Reply('{"problems": [{"problem_type": "fire"}]}', USE)] * 3
+    with pytest.raises(llm.BadReply):
+        llm.generate_json(["x"], SCHEMA, "off")
+    assert llm.spent_today() == pytest.approx(5 * PEAK)
+
+
+def test_a_new_new_york_day_starts_from_zero(sent, monkeypatch):
+    from datetime import date
+
+    monkeypatch.setattr(llm, "_day", lambda: date(2026, 12, 14))
+    monkeypatch.setattr(llm, "LIMIT_USD_PER_DAY", PEAK)
+    sent["replies"] = [Reply('{"problems": []}', USE)] * 2
+    llm.generate_json(["x"], SCHEMA, "off")
+    with pytest.raises(llm.BudgetReached):
+        llm.generate_json(["x"], SCHEMA, "off")
+    monkeypatch.setattr(llm, "_day", lambda: date(2026, 12, 15))
+    assert llm.spent_today() == 0
+    llm.generate_json(["x"], SCHEMA, "off")
+
+
+def test_the_day_is_new_york_time():
+    from datetime import datetime
+
+    assert llm._day() == datetime.now(llm.NEW_YORK).date()
+    assert 0 < llm.retry_after_seconds() <= 25 * 3600  # 25 on the night the clocks go back
+
+
+def test_the_total_survives_a_restart(sent, monkeypatch):
+    import sqlite3
+
+    monkeypatch.setattr(llm, "LIMIT_USD_PER_DAY", 1.0)
+    llm._spend_db().close()  # the table, as an earlier run of the server left it
+    with sqlite3.connect(llm.RUNTIME_DB) as db:
+        db.execute("INSERT INTO spend (day, usd) VALUES (?, ?)", (llm._day().isoformat(), 1.0))
+    with pytest.raises(llm.BudgetReached):
+        llm.generate_json(["x"], SCHEMA, "off")
+    assert sent["bodies"] == []

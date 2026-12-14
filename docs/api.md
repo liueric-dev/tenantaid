@@ -26,7 +26,11 @@ A filled-in example of the main response is in [sample-response.json](sample-res
 
 `POST /api/analyze` also takes `note`: what the tenant typed. It is read for facts the rules use (a child's age, the year built) and returned as `facts_from_description`. It is never used to decide what the photo shows.
 
-**Limits.** A public demo caps the calls that cost money. A request over a cap gets a 429 with a sentence to show: photos 5 an hour and 25 a day, videos (and follow-ups on a video) 2 and 4, case files 2 and 4, chat questions 60 and 300.
+**Limits.** A public demo caps the calls that cost money, for each client (its IP address). A request over a cap gets a 429 with a sentence to show, such as "You've reached your hourly limit. Try again later.": photos 5 an hour and 25 a day, videos (and follow-ups on a video) 2 and 4, case files 2 and 4, chat questions 20 and 100.
+
+**The day's limit.** The whole app's model spend is capped per day (New York time). Once it is reached, a request that needs the model gets a **503** with a `Retry-After` header (seconds until midnight in New York) and `{"detail": "TenantAid has reached its limit for today. Try again tomorrow."}`. Show that sentence and don't retry before then. These still work after it: a follow-up on a photo or video read in the last half hour (`photo_id` with answers or an address), `/api/explain` for rows with a written explanation, `/api/letter`, `/api/building` and reading a case file. A case file started after the limit is still built, with its summary written from a template. Other 503s (the model or the city's records not answering) have no `Retry-After` and can be retried.
+
+**Behind a proxy.** The host must set `TRUST_PROXY=1` when the app sits behind its proxy, so a client is the left-most address in `X-Forwarded-For`. Without it the header is ignored and the connection's address is used.
 
 Each item in a finding's `next_steps` has `title` (what to do, in plain words), `who`, `how`, `when`, `path` (which goal it serves, such as "Get it fixed") and `code`. Show `title`; the code is only an id.
 

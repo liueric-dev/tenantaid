@@ -234,3 +234,11 @@ def test_a_step_detail_given_as_headings_is_written_as_one_line():
     assert cf._detail_text({"Who": "Landlord", "Timeline": "Before going further."}) == \
         "Who: Landlord. Timeline: Before going further."
     assert cf._detail_text("Keep a copy.") == "Keep a copy." and cf._detail_text(None) == ""
+
+
+def test_the_summary_falls_back_to_the_template_when_the_days_limit_is_reached(monkeypatch):
+    def capped(*a, **k):
+        raise llm.BudgetReached("limit")
+    monkeypatch.setattr(llm, "generate_json", capped)
+    md = cf.write(CASE, RECORD, TODAY)
+    assert "written by a template" in md and "The tenant documented mould, pests at 39-06 114 STREET." in md

@@ -4,15 +4,17 @@ import json
 import logging
 import mimetypes
 import os
+import threading
 import time
 from collections import deque
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import BackgroundTasks, Body, FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi import BackgroundTasks, Body, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app import building, case_file, config, letter, media, pipeline, video
+from app import building, case_file, config, letter, llm, media, pipeline, video
 
 app = FastAPI(title="TenantAid")
 log = logging.getLogger("tenant")  # failures are written here with their cause; the tenant sees a plain sentence
@@ -21,28 +23,59 @@ app.add_middleware(CORSMiddleware, allow_origins=["https://hey-niia.github.io", 
                    allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
-# ---- caps on the calls that cost money, so a public link can't run up the model bill. Each kind has an hourly and
-# a daily cap (rolling windows), each set by an environment variable. The README gives the worst-case daily spend.
+# ---- caps on the calls that cost money. Each client has an hourly and a daily cap per kind (rolling windows), each
+# set by an environment variable, so one busy person can't use up the day for everyone. The whole app's model spend
+# is capped in dollars per day in app/llm.py (LIMIT_USD_PER_DAY). The README gives the worst-case daily spend.
 CAPS = {  # kind: ((variable, default) per hour, (variable, default) per day)
     "analyze": (("LIMIT_ANALYZE_PER_HOUR", 5), ("LIMIT_ANALYZE_PER_DAY", 25)),
     "video": (("LIMIT_VIDEO_PER_HOUR", 2), ("LIMIT_VIDEO_PER_DAY", 4)),
     "case": (("LIMIT_CASE_FILES_PER_HOUR", 2), ("LIMIT_CASE_FILES_PER_DAY", 4)),
-    "chat": (("LIMIT_CHAT_PER_HOUR", 60), ("LIMIT_CHAT_PER_DAY", 300)),
+    "chat": (("LIMIT_CHAT_PER_HOUR", 20), ("LIMIT_CHAT_PER_DAY", 100)),
 }
 LIMITS = {k: tuple(int(os.environ.get(name, str(default))) for name, default in v) for k, v in CAPS.items()}
-_calls: dict[str, deque] = {k: deque() for k in LIMITS}
+# Behind the host's proxy every request comes from the proxy, and the client's address is in X-Forwarded-For. That
+# header is trusted only when TRUST_PROXY=1; otherwise anyone could send a fake one and get fresh caps.
+TRUST_PROXY = os.environ.get("TRUST_PROXY") == "1"
+DAY = 24 * 3600
+_calls: dict[str, dict[str, deque]] = {}  # client: kind: times of its requests in the last day
+_calls_lock = threading.Lock()
 
 
-def spend(kind: str) -> None:
-    now, q = time.time(), _calls[kind]
-    while q and now - q[0] > 24 * 3600:
-        q.popleft()
-    per_hour, per_day = LIMITS[kind]
-    if len(q) >= per_day:
-        raise HTTPException(429, "This demo has reached its daily limit. Try again tomorrow.")
-    if sum(1 for t in q if now - t <= 3600) >= per_hour:
-        raise HTTPException(429, "This demo has reached its hourly limit. Try again later.")
-    q.append(now)
+def client_key(request: Request) -> str:
+    """Who a request is from, for the caps. An IP address today; a verified account id can replace it here.
+    An account id sent by the frontend is not used: without sign-in, changing it would give fresh caps."""
+    if TRUST_PROXY:
+        first = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if first:
+            return first
+    return request.client.host if request.client else "unknown"
+
+
+def spend(kind: str, client: str) -> None:
+    with _calls_lock:
+        now = time.time()
+        for c in [c for c, kinds in _calls.items() if all(not q or now - q[-1] > DAY for q in kinds.values())]:
+            del _calls[c]  # nothing in the last day: dropped, so memory stays bounded
+        q = _calls.setdefault(client, {k: deque() for k in LIMITS})[kind]
+        while q and now - q[0] > DAY:
+            q.popleft()
+        per_hour, per_day = LIMITS[kind]
+        if len(q) >= per_day:
+            raise HTTPException(429, "You've reached your daily limit. Try again tomorrow.")
+        if sum(1 for t in q if now - t <= 3600) >= per_hour:
+            raise HTTPException(429, "You've reached your hourly limit. Try again later.")
+        q.append(now)
+
+
+BUDGET_TEXT = "TenantAid has reached its limit for today. Try again tomorrow."
+
+
+@app.exception_handler(llm.BudgetReached)
+def budget_reached(request: Request, exc: llm.BudgetReached) -> JSONResponse:
+    """The whole app's model spend for the day has reached LIMIT_USD_PER_DAY. Requests that make no model call
+    (a follow-up on a saved reading, a written explanation, a letter) still work."""
+    return JSONResponse({"detail": BUDGET_TEXT}, status_code=503,
+                        headers={"Retry-After": str(llm.retry_after_seconds())})
 
 
 @app.get("/api/health")
@@ -116,6 +149,7 @@ def save_seen(media_id: str, seen: dict) -> None:
 
 @app.post("/api/analyze")
 def analyze(
+    request: Request,
     photo: Annotated[UploadFile | None, File()] = None,
     photo_id: Annotated[str | None, Form()] = None,
     address: Annotated[str | None, Form()] = None,
@@ -127,7 +161,7 @@ def analyze(
     and answers (a JSON object of fact name to value) to questions from an earlier response."""
     # a clip, or a follow-up on one, counts against the video cap; anything else against the photo cap
     about_video = (photo is not None and is_video(photo)) or (photo is None and (photo_id or "").startswith("video-"))
-    spend("video" if about_video else "analyze")
+    spend("video" if about_video else "analyze", client_key(request))
     try:
         parsed = json.loads(answers) if answers else {}
     except json.JSONDecodeError:
@@ -151,6 +185,8 @@ def analyze(
                                          note=note, seen=seen)
         except ValueError as e:
             raise HTTPException(415, str(e)) from None
+        except llm.BudgetReached:
+            raise
         except Exception as e:
             log.exception("video analysis failed")
             raise HTTPException(503, f"The video could not be analysed ({type(e).__name__}). Try again.") from None
@@ -176,6 +212,8 @@ def analyze(
     try:
         result = pipeline.analyze(found[0], found[1], address=address or None, answers=parsed, with_explanation=explain,
                                   note=note, seen=seen)
+    except llm.BudgetReached:
+        raise  # a 503, not the saved answer: the day's limit is not a dropped call
     except Exception as e:  # the venue network drops calls; fall back to the last good answer if there is one
         log.exception("photo analysis failed")
         if saved.exists():
@@ -196,6 +234,8 @@ def explain_findings(analysis: Annotated[dict, Body(embed=True)]) -> dict:
     Lets a screen show the class and deadline first, then fill this in when it arrives."""
     try:
         return pipeline.add_explanations(analysis)
+    except llm.BudgetReached:
+        raise
     except Exception as e:
         log.exception("explanation failed")
         raise HTTPException(503, f"The model service did not respond ({type(e).__name__}). Try again.") from None
@@ -203,6 +243,7 @@ def explain_findings(analysis: Annotated[dict, Body(embed=True)]) -> dict:
 
 @app.post("/api/case-file")
 def start_case_file(
+    request: Request,
     background: BackgroundTasks,
     analysis: Annotated[dict, Body(embed=True)],
     apartment: Annotated[str | None, Body(embed=True)] = None,
@@ -213,7 +254,7 @@ def start_case_file(
         case = case_file.build_case(analysis, apartment)
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
-    spend("case")
+    spend("case", client_key(request))
     case_id = case_file.start(case)
     background.add_task(case_file.build, case_id)
     return {"case_id": case_id, "status": "in_progress"}
@@ -243,6 +284,7 @@ def draft_letter(
 
 @app.post("/api/ask")
 def ask_question(
+    request: Request,
     question: Annotated[str, Body(embed=True)],
     analysis: Annotated[dict | None, Body(embed=True)] = None,
     history: Annotated[list[dict] | None, Body(embed=True)] = None,
@@ -252,9 +294,11 @@ def ask_question(
     Returns answer, citations (quotes checked against the law) and covered (false when there is no source)."""
     if not question.strip():
         raise HTTPException(400, "Ask a question")
-    spend("chat")
+    spend("chat", client_key(request))
     try:
         return pipeline.ask(question, analysis, history)
+    except llm.BudgetReached:
+        raise
     except Exception as e:
         log.exception("question failed")
         raise HTTPException(503, f"The model service did not respond ({type(e).__name__}). Try again.") from None

@@ -37,16 +37,20 @@ make test               # no network needed
 
 To host it, build the `Dockerfile`. One container serves the API and builds the database from `data/`. Set `DEEPSEEK_API_KEY` and `NYC_OPENDATA_APP_TOKEN` in the host's settings. After editing the decision matrix or the law text, run `uv run python scripts/build_explanations.py` (about $0.002 a changed row) and commit `data/problem-map/explanations.json`; until then the edited rows are explained live, with a warning in the log.
 
-**Caps and the worst-case bill.** Every call that costs money is capped per hour and per day (rolling), and a request over a cap gets a 429. Each cap is an environment variable:
+**Caps and the worst-case bill.** Two kinds of cap. Each client (an IP address) has an hourly and a daily cap per kind of request (rolling windows), so one busy person can't use up the day for everyone; a request over one gets a 429. And the whole app's model spend has a dollar cap per day, the backstop now that the total grows with the number of clients. Each cap is an environment variable:
 
-| Requests | Per hour | Per day | Cost of one (peak) | Worst day at the cap |
+| Requests, per client | Per hour | Per day | Cost of one (peak) | Worst day at the cap |
 |---|---|---|---|---|
 | Photos (`LIMIT_ANALYZE_PER_HOUR`, `LIMIT_ANALYZE_PER_DAY`) | 5 | 25 | $0.0013 measured; up to about $0.0045 with a note, a tie-break and a row explained live | $0.11 |
 | Videos and follow-ups on them (`LIMIT_VIDEO_PER_HOUR`, `LIMIT_VIDEO_PER_DAY`) | 2 | 4 | $0.0075 measured (22 clips); up to about $0.014 for 16 frames and 8 second looks | $0.06 |
 | Case files (`LIMIT_CASE_FILES_PER_HOUR`, `LIMIT_CASE_FILES_PER_DAY`) | 2 | 4 | about $0.002 (estimate) | $0.01 |
-| Chat questions (`LIMIT_CHAT_PER_HOUR`, `LIMIT_CHAT_PER_DAY`) | 60 | 300 | $0.0024 measured; up to about $0.004 with three topics | $1.20 |
+| Chat questions (`LIMIT_CHAT_PER_HOUR`, `LIMIT_CHAT_PER_DAY`) | 20 | 100 | $0.0024 measured; up to about $0.004 with three topics | $0.40 |
 
-**At the default caps the most a day can cost is about $1.38 at DeepSeek's peak prices, $0.69 off-peak**, most of it chat, against $20 to $70 a day under the old caps (300 analyses an hour, no daily cap). A follow-up (an answer, an address) counts against its cap but costs almost nothing, since the picture isn't read again. `/api/explain` has no cap; it calls the model only for a row without a current written explanation (today only EO-027, which has no law sections).
+**The worst day is about $0.58 for one client at every cap, and $10 for the whole app** (`LIMIT_USD_PER_DAY`, default `10`). A typical tenant's day (5 photos, 10 questions) is about $0.03, so $10 covers roughly 300 of them. Every model call's cost is added to the day's total (midnight to midnight, New York time) when it returns, always at DeepSeek's peak prices so the total never undercounts. Once it reaches the cap, no model call is sent until midnight: a request that needs one gets a 503, while a follow-up on a saved reading, a written explanation and a letter still work. Calls already in flight finish and are counted, so the most the total can pass the cap by is one video's frame calls (about $0.014). The total is kept in `var/runtime.db` (table `spend`), so a restart doesn't reset it; if the host wipes `var/` on each deploy, a deploy does.
+
+A follow-up (an answer, an address) counts against its cap but costs almost nothing, since the picture isn't read again. `/api/explain` has no count cap; it calls the model only for a row without a current written explanation (today only EO-027, which has no law sections). Eval runs and `scripts/build_explanations.py` on the same machine add to that machine's day total.
+
+**Behind a proxy, set `TRUST_PROXY=1`.** Then a client is the left-most address in `X-Forwarded-For`; without it, every request would come from the proxy and share one set of caps. Leave it unset when nothing sits in front of the app, or anyone could send a fake header and get fresh caps. Clients sharing an address (a building's wifi, a mobile carrier) share caps; the dollar cap still holds. There is no sign-in yet, so an account id sent by the frontend is not used.
 
 ## The evaluation
 

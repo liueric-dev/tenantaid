@@ -9,12 +9,19 @@ response_format json_object needs the word "json" in the prompt; thinking is on 
 
 For the evaluation, reset() starts a per-thread record of each call's tokens, cost and seconds, and calls() reads it.
 Threads that never call reset() keep no record.
+
+The daily spend cap (Task 006): every call's cost is added to the day's total (New York days, peak prices, kept in
+var/runtime.db), and once the total reaches LIMIT_USD_PER_DAY, generate_json raises BudgetReached without sending.
 """
 import base64
 import json
+import os
+import sqlite3
 import threading
 import time
+from datetime import date, datetime, timedelta
 from typing import NamedTuple
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -26,6 +33,9 @@ THINKING = {"off": {"thinking": {"type": "disabled"}},
             "low": {"thinking": {"type": "enabled"}, "reasoning_effort": "low"},
             "high": {"thinking": {"type": "enabled"}, "reasoning_effort": "high"}}
 ATTEMPTS = 3
+LIMIT_USD_PER_DAY = float(os.environ.get("LIMIT_USD_PER_DAY", "10"))
+RUNTIME_DB = config.VAR / "runtime.db"
+NEW_YORK = ZoneInfo("America/New_York")
 
 _local = threading.local()
 
@@ -37,6 +47,52 @@ class Image(NamedTuple):
 
 class BadReply(ValueError):
     """The reply was blank, not JSON, or didn't match the schema."""
+
+
+class BudgetReached(RuntimeError):
+    """The day's model spend has reached LIMIT_USD_PER_DAY; nothing was sent. Code that carries on after a failed
+    model call must let this through, so a request fails instead of quietly returning a weaker answer."""
+
+
+# ---------------------------------------------------------------- the day's spend
+
+def _day() -> date:
+    return datetime.now(NEW_YORK).date()
+
+
+def _spend_db() -> sqlite3.Connection:
+    RUNTIME_DB.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(RUNTIME_DB, timeout=10)
+    db.execute("CREATE TABLE IF NOT EXISTS spend (day TEXT PRIMARY KEY, usd REAL)")
+    return db
+
+
+def spent_today() -> float:
+    db = _spend_db()
+    try:
+        row = db.execute("SELECT usd FROM spend WHERE day = ?", (_day().isoformat(),)).fetchone()
+    finally:
+        db.close()
+    return row[0] if row else 0.0
+
+
+def _add_spend(usd: float) -> None:
+    if usd <= 0:
+        return
+    db = _spend_db()
+    try:
+        with db:
+            db.execute("INSERT INTO spend (day, usd) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET usd = usd + excluded.usd",
+                       (_day().isoformat(), usd))
+    finally:
+        db.close()
+
+
+def retry_after_seconds() -> int:
+    """Seconds until the next midnight in New York, when the day's total starts again from zero."""
+    now = datetime.now(NEW_YORK)
+    midnight = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), NEW_YORK)
+    return max(1, int((midnight - now).total_seconds()) + 1)
 
 
 # ---------------------------------------------------------------- the per-call record (evaluation only)
@@ -132,7 +188,10 @@ def request_body(parts: list, schema: dict, thinking: str) -> dict:
 
 
 def generate_json(parts: list, schema: dict, thinking: str) -> dict:
-    """One model call. parts: strings and Images, in order. thinking: "off", "low" or "high"."""
+    """One model call. parts: strings and Images, in order. thinking: "off", "low" or "high".
+    Raises BudgetReached, sending nothing, once the day's spend has reached the cap."""
+    if spent_today() >= LIMIT_USD_PER_DAY:
+        raise BudgetReached(f"the day's model spend has reached ${LIMIT_USD_PER_DAY:g}")
     body = request_body(parts, schema, thinking)
     headers = {"Authorization": f"Bearer {config.key('DEEPSEEK_API_KEY')}", "Content-Type": "application/json"}
     usage: dict = {}
@@ -158,10 +217,12 @@ def generate_json(parts: list, schema: dict, thinking: str) -> dict:
                 raise BadReply(f"not JSON: {e}") from None
             check(out, schema)
             _record(usage, attempt, t0)
+            _add_spend(cost(usage, PRICES["peak"]))  # always at peak, so the total never undercounts
             return out
         except (BadReply, httpx.HTTPError, KeyError, IndexError) as e:
             last = e
             if attempt < ATTEMPTS:
                 time.sleep(0.5 * 2 ** (attempt - 1))
     _record(usage, ATTEMPTS, t0, failed=True)
+    _add_spend(cost(usage, PRICES["peak"]))  # failed attempts are billed too
     raise BadReply(f"no usable reply after {ATTEMPTS} attempts: {last}")

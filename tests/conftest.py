@@ -22,3 +22,10 @@ def db(tmp_path_factory):
     conn = dbm.connect(path)
     yield conn
     conn.close()
+
+
+@pytest.fixture(autouse=True)
+def throwaway_spend_table(monkeypatch, tmp_path):
+    """Every test counts model spend in its own throwaway runtime.db, never var/runtime.db."""
+    from app import llm
+    monkeypatch.setattr(llm, "RUNTIME_DB", tmp_path / "spend" / "runtime.db")

@@ -1,6 +1,4 @@
-"""The caps on calls that cost money: each kind has an hourly and a daily cap (Task 005)."""
-from collections import deque
-
+"""The count caps on calls that cost money: each client has an hourly and a daily cap per kind (Tasks 005, 006)."""
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -10,49 +8,85 @@ from app import main
 
 @pytest.fixture
 def clock(monkeypatch):
-    """A clock the test moves by hand; every cap starts empty."""
+    """A clock the test moves by hand; no client has used anything yet."""
     now = [1_000_000.0]
     monkeypatch.setattr(main.time, "time", lambda: now[0])
-    for k in main.LIMITS:
-        monkeypatch.setitem(main._calls, k, deque())
+    monkeypatch.setattr(main, "_calls", {})
     return now
 
 
-def test_the_defaults_are_the_task_005_caps():
+def test_the_defaults_are_per_client_with_a_smaller_chat_cap():
     assert {k: tuple(d for _, d in v) for k, v in main.CAPS.items()} == {
-        "analyze": (5, 25), "video": (2, 4), "case": (2, 4), "chat": (60, 300)}
-    assert main.CAPS["analyze"][0][0] == "LIMIT_ANALYZE_PER_HOUR"  # today's variable keeps its name
+        "analyze": (5, 25), "video": (2, 4), "case": (2, 4), "chat": (20, 100)}
+    assert main.CAPS["analyze"][0][0] == "LIMIT_ANALYZE_PER_HOUR"  # the variables keep their names
 
 
 @pytest.mark.parametrize("kind", ["analyze", "video", "case", "chat"])
-def test_each_cap_stops_at_its_hourly_limit_and_frees_up_an_hour_later(clock, monkeypatch, kind):
+def test_each_hourly_cap_is_per_client_and_frees_up_an_hour_later(clock, monkeypatch, kind):
     monkeypatch.setitem(main.LIMITS, kind, (3, 100))
     for _ in range(3):
-        main.spend(kind)
+        main.spend(kind, "1.1.1.1")
     with pytest.raises(HTTPException) as e:
-        main.spend(kind)
-    assert e.value.status_code == 429 and "hourly" in e.value.detail
+        main.spend(kind, "1.1.1.1")
+    assert e.value.status_code == 429 and e.value.detail == "You've reached your hourly limit. Try again later."
+    main.spend(kind, "2.2.2.2")  # another client is served
     clock[0] += 3601
-    main.spend(kind)
+    main.spend(kind, "1.1.1.1")
 
 
 @pytest.mark.parametrize("kind", ["analyze", "video", "case", "chat"])
-def test_each_cap_stops_at_its_daily_limit_even_when_the_hour_is_free(clock, monkeypatch, kind):
+def test_each_daily_cap_is_per_client_even_when_the_hour_is_free(clock, monkeypatch, kind):
     monkeypatch.setitem(main.LIMITS, kind, (3, 5))
     for _ in range(5):
-        main.spend(kind)
+        main.spend(kind, "1.1.1.1")
         clock[0] += 3601  # each call in its own hour
     with pytest.raises(HTTPException) as e:
-        main.spend(kind)
-    assert e.value.status_code == 429 and "daily" in e.value.detail
+        main.spend(kind, "1.1.1.1")
+    assert e.value.status_code == 429 and e.value.detail == "You've reached your daily limit. Try again tomorrow."
+    main.spend(kind, "2.2.2.2")
     clock[0] += 24 * 3600
-    main.spend(kind)
+    main.spend(kind, "1.1.1.1")
 
 
 def test_kinds_are_counted_apart(clock, monkeypatch):
     monkeypatch.setitem(main.LIMITS, "analyze", (1, 1))
-    main.spend("analyze")
-    main.spend("chat")  # a full photo cap doesn't stop the chat
+    main.spend("analyze", "1.1.1.1")
+    main.spend("chat", "1.1.1.1")  # a full photo cap doesn't stop the chat
+
+
+def test_idle_clients_are_pruned(clock):
+    main.spend("chat", "1.1.1.1")
+    clock[0] += 3600
+    main.spend("analyze", "2.2.2.2")
+    clock[0] += 23 * 3600 + 1  # 1.1.1.1 has had nothing for a day; 2.2.2.2 had a request 23 hours ago
+    main.spend("chat", "3.3.3.3")
+    assert set(main._calls) == {"2.2.2.2", "3.3.3.3"}
+
+
+def ask(client, ip=None):
+    headers = {"X-Forwarded-For": f"{ip}, 10.0.0.1"} if ip else {}
+    return client.post("/api/ask", json={"question": "Is mould a violation?"}, headers=headers).status_code
+
+
+@pytest.fixture
+def chat_of_one(clock, monkeypatch):
+    monkeypatch.setitem(main.LIMITS, "chat", (1, 1))
+    monkeypatch.setattr(main.pipeline, "ask", lambda *a: {"answer": "x", "citations": [], "covered": True})
+    return TestClient(main.app)
+
+
+def test_forwarded_for_is_ignored_without_trust_proxy(chat_of_one, monkeypatch):
+    monkeypatch.setattr(main, "TRUST_PROXY", False)
+    assert ask(chat_of_one, "5.5.5.5") == 200
+    assert ask(chat_of_one, "6.6.6.6") == 429  # a fake header doesn't buy fresh caps: both are the connection's address
+
+
+def test_forwarded_for_names_the_client_with_trust_proxy(chat_of_one, monkeypatch):
+    monkeypatch.setattr(main, "TRUST_PROXY", True)
+    assert ask(chat_of_one, "5.5.5.5") == 200
+    assert ask(chat_of_one, "5.5.5.5") == 429
+    assert ask(chat_of_one, "6.6.6.6") == 200  # the left-most address, not the proxy's
+    assert ask(chat_of_one) == 200  # no header: the connection's address
 
 
 def test_a_video_follow_up_counts_as_a_video_and_a_question_as_chat(clock, monkeypatch):

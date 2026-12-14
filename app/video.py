@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app import building as building_mod
-from app import media, pipeline
+from app import llm, media, pipeline
 
 VIDEO_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".m4v": "video/x-m4v"}
 log = logging.getLogger("tenant")
@@ -102,6 +102,8 @@ def analyze_video(path: Path, address: str | None = None, answers: dict | None =
     if note and note.strip():
         try:
             said = pipeline.facts_from_note(note)
+        except llm.BudgetReached:
+            raise
         except Exception:  # noqa: BLE001 - reading the note is a convenience; the answer doesn't depend on it
             said = {}
     answers = {**said, **(answers or {})}
@@ -114,6 +116,8 @@ def analyze_video(path: Path, address: str | None = None, answers: dict | None =
         if "desc" not in got:
             try:
                 got = {"desc": pipeline.propose(data, "image/jpeg")}
+            except llm.BudgetReached:
+                raise
             except Exception:  # one frame the model didn't answer for must not lose the other fifteen
                 log.warning("frame at %.1f s failed", t, exc_info=True)
                 return None
@@ -137,6 +141,8 @@ def analyze_video(path: Path, address: str | None = None, answers: dict | None =
         if "check" not in frame_seen:
             try:
                 frame_seen["check"] = pipeline.second_look(by_time[t], "image/jpeg", looks[t])
+            except llm.BudgetReached:
+                raise
             except Exception:  # logged; without it the facts are asked of the tenant instead
                 log.warning("second look at %.1f s failed", t, exc_info=True)
                 frame_seen["check"] = {}
@@ -144,6 +150,8 @@ def analyze_video(path: Path, address: str | None = None, answers: dict | None =
         try:
             return t, pipeline.analyze(by_time[t], "image/jpeg", answers=answers, with_explanation=False,
                                        building=bld, seen={"desc": mine, "check": frame_seen["check"]})
+        except llm.BudgetReached:
+            raise
         except Exception:  # one problem that can't be decided must not lose the others
             log.warning("deciding the frame at %.1f s failed", t, exc_info=True)
             return None

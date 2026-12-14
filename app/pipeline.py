@@ -621,6 +621,8 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
     kept, dropped = check_citations(out.get("citations", []), sections)
     try:
         support = check_support(kept)
+    except llm.BudgetReached:
+        raise
     except Exception:  # noqa: BLE001 - if the support check itself fails, say so instead of dropping quotes
         support = [None] * len(kept)
     kept = [{**c, "support": ok} for c, ok in zip(kept, support, strict=True) if ok is not False]
@@ -651,6 +653,8 @@ def look(image: bytes, mime_type: str, timings: dict | None = None) -> dict:
         t = time.perf_counter()
         try:
             check = second_look(image, mime_type, proposed)
+        except llm.BudgetReached:
+            raise
         except Exception:  # logged; without it the checked types go unconfirmed and facts are asked instead
             log.warning("second look failed", exc_info=True)
         timings["check_s"] = round(time.perf_counter() - t, 2)
@@ -695,6 +699,8 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
                 bld_error = "The city's building records could not be reached just now."
         try:
             said = f_note.result() if f_note else {}
+        except llm.BudgetReached:
+            raise
         except Exception:  # noqa: BLE001 - reading the note is a convenience; the answer doesn't depend on it
             said = {}
     direct = answers  # only these can confirm a problem; the note never decides what the photo shows
@@ -866,6 +872,8 @@ def add_explanations(result: dict) -> dict:
         kept, dropped = check_citations(w.get("citations", []), {s["id"]: s for s in it["sections"]})
         try:
             support = check_support(kept)
+        except llm.BudgetReached:
+            raise
         except Exception:  # noqa: BLE001 - if the support check itself fails, say so instead of dropping quotes
             support = [None] * len(kept)
         for c, ok in zip(kept, support, strict=True):
