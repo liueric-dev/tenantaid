@@ -9,6 +9,8 @@ before any call. Raw numbers are in `deepseek-trial.json`.
 - **Photos: fail** with both thinking settings. DeepSeek finds the real problems as well as production does, but it
   lists extra problems alongside the right one, so far fewer photos come out exactly right.
 - **Explanations: pass** with both settings, by a wide margin, and faster than the Gemini timing on record.
+- **Follow-up, production's proposing prompt: still fails on photos.** Thinking low comes closest: 40 of 55 exactly
+  right (44 needed), the most problems found of any run (34/39), 2.0 s, $0.0006 a photo.
 
 ## Photos (55 dev photos: every fourth item of `load_dev(220)`)
 
@@ -32,6 +34,20 @@ What went wrong, by kind of mistake (photos not exactly right):
 
 Thinking off found none of the 3 smoke detectors. Thinking low found 1. Mould (3 photos) and heat (1) are too few to
 judge by type. The dev labels are unreviewed drafts.
+
+## Follow-up: production's proposing prompt (p1), no confirming step
+
+Added after the first run failed, and recorded in the spec before it ran. Same 55 photos, same pass rule.
+
+| | Exactly right | Problems found | False alarms: clean / look-alike | Failed calls | Median / slowest 10% | Cost per photo (peak) |
+|---|---|---|---|---|---|---|
+| **To pass** | **≥ 44** | **≥ 33/39** | **≤ 2/14, ≤ 1/7** | **≤ 1** | **< 6 s** | |
+| DeepSeek, thinking off | 34 ✗ | 32/39 ✗ | 2/14 ✓, 5/7 ✗ | 0 ✓ | 1.3 s / 1.8 s ✓ | $0.00028 |
+| DeepSeek, thinking low | 40 ✗ | 34/39 ✓ | 2/14 ✓, 1/7 ✓ | 0 ✓ | 2.0 s / 5.1 s ✓ | $0.00063 |
+| Gemini Argon or Hydrogen, same prompt, no confirming step (cached) | 43 | 34/39 | 1/14, 0/7 | 0 | | |
+
+Thinking low misses only on exactly right. Its remaining extras are mostly wall-ceiling-damage (7 false reports)
+and peeling-paint (4). Production's Decisions API step filters exactly these two types (cut-offs 0.85 and 0.65).
 
 ## Explanations (69 decision-matrix rules, the app's own explain step and quote check)
 

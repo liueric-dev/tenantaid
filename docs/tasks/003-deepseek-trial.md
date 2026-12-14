@@ -61,6 +61,14 @@ DeepSeek passes if one thinking setting meets all of these:
 
 Where both settings pass, choose the cheaper one. Also report the per-type numbers, noting which types have too few photos to judge.
 
+## Follow-up: production's proposing prompt (added 2026-12-14, before running it)
+
+The single-call run failed on photos because DeepSeek listed extra types next to the right one. Production's
+proposing prompt (`pipeline.propose`, version p1: "list only the problems that are clearly visible; most photos show
+one or none") was written against exactly that. It is run on the same 55 photos with both thinking settings
+(`--prompt propose`), with no confirming step, and judged by the same photo pass rule above. Gemini with this prompt
+and no confirming step scores 43/55 exactly right, 34/39 found, and 1/14 and 0/7 false alarms (cached).
+
 ## Data
 
 The dev photos are public, licensed images (`load_dev` already excludes copyrighted and `fallback/` items) that were

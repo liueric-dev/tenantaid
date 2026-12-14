@@ -146,6 +146,17 @@ def deepseek_baseline_predict(item: dict) -> dict:
     return {**out, "_calls": deepseek.calls()}
 
 
+def deepseek_propose_predict(item: dict) -> dict:
+    """Production's proposing prompt (pipeline.propose) on DeepSeek, with no confirming step after it."""
+    deepseek.reset()
+    out = pipeline.propose(item["file"].read_bytes(), MIME[item["file"].suffix.lower()])
+    return {**out, "_calls": deepseek.calls()}
+
+
+def proposed_labels(res: dict) -> list[str]:
+    return sorted({f["problem_type"] for f in res.get("findings", []) if f["problem_type"] in CORE})
+
+
 def run_all(items: list[dict], name: str, fn, out_dir: Path, workers: int) -> dict[str, dict]:
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -308,6 +319,8 @@ def main() -> None:
     ap.add_argument("--every", type=int, default=1, help="DeepSeek only: score every Nth item")
     ap.add_argument("--provider", choices=["gemini", "deepseek"], default="gemini")
     ap.add_argument("--thinking", choices=sorted(deepseek.THINKING), default="off", help="DeepSeek only")
+    ap.add_argument("--prompt", choices=["baseline", "propose"], default="baseline",
+                    help="DeepSeek only: the single-call baseline prompt, or production's proposing prompt")
     args = ap.parse_args()
     if args.provider == "deepseek":
         if args.set != "dev":
@@ -370,18 +383,22 @@ def main() -> None:
 def run_deepseek(args) -> None:
     pipeline._generate_json = deepseek.generator(args.thinking)
     items = load_dev(args.limit)[0][:: args.every]
-    name = f"baseline-{deepseek.MODEL}-{args.thinking}"
+    if args.prompt == "propose":
+        name, predict, labels = f"propose-{deepseek.MODEL}-{args.thinking}-{config.PROPOSE_VERSION}", deepseek_propose_predict, proposed_labels
+    else:
+        name, predict, labels = f"baseline-{deepseek.MODEL}-{args.thinking}", deepseek_baseline_predict, baseline_labels
     print(f"dev: {len(items)} photos on {deepseek.MODEL}, thinking {args.thinking}")
-    res = run_all(items, name, deepseek_baseline_predict, config.VAR / "eval" / "dev" / name, args.workers)
+    res = run_all(items, name, predict, config.VAR / "eval" / "dev" / name, args.workers)
     ok = {i: r["result"] for i, r in res.items() if r["ok"]}
     secs = sorted(r["seconds"] for r in res.values() if r["ok"])
     records = [c for r in ok.values() for c in r.get("_calls", [])]
     spend = deepseek.summarise(records)
     report = {
         "set": "dev", "items": len(items), "every": args.every, "model": deepseek.MODEL, "thinking": args.thinking,
+        "prompt": args.prompt,
         "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "detection": score_detection(items, {i: baseline_labels(r) for i, r in ok.items()}),
-        "mold": score_mold(items, {i: baseline_bin(r) for i, r in ok.items()}),
+        "detection": score_detection(items, {i: labels(r) for i, r in ok.items()}),
+        "mold": score_mold(items, {i: baseline_bin(r) for i, r in ok.items()}) if args.prompt == "baseline" else None,
         "errors": {i: r["error"] for i, r in res.items() if not r["ok"]},
         "seconds": {"median": secs[len(secs) // 2] if secs else None,
                     "p90": secs[max(0, int(0.9 * len(secs)) - 1)] if secs else None},
