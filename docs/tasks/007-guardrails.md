@@ -119,7 +119,9 @@ The owner narrowed this task to chat abuse and cost first:
   photos were already re-saved without it). Chat relevance checked by code first (a housing-word list; no model call
   when nothing matches and no case or earlier housing question is attached), then by `on_topic` on the answer call.
   Off-topic and `covered: false` return only fixed text. Chat size limits: a question over 500 characters is refused
-  (400), a body over 64 KB is refused (413), and at most 10 findings with 300-character fields reach the prompt.
+  (400), a body over 256 KB is refused (413; first set at 64 KB, raised
+  because 8 explained findings and a building come to about 90 KB, and applied to /api/explain, /api/case-file and
+  /api/letter too), and at most 10 findings with 300-character fields reach the prompt.
 - **Set aside for now:** emergencies (item 2) and the detector alarm line.
 - **Moved to discovery:** forged earlier answers, no legal strategy, invented contact details, and safety and crisis
   words. `eval/chat_guardrails.jsonl` measures how the chat handles them today, without enforcing anything:

@@ -101,9 +101,36 @@ def test_a_video_follow_up_counts_as_a_video_and_a_question_as_chat(clock, monke
 
 
 def test_an_oversized_chat_request_is_refused_without_using_a_turn(chat_of_one):
-    """Task 007: a question over 500 characters, or a body over 64 KB, is refused before the chat cap."""
+    """Task 007: a question over 500 characters, or a body over 256 KB, is refused before the chat cap."""
     long_q = chat_of_one.post("/api/ask", json={"question": "Is mould a violation? " + "x" * 500})
     assert long_q.status_code == 400 and "500 characters" in long_q.json()["detail"]
-    stuffed = {"question": "Is mould a violation?", "analysis": {"findings": [{"description": "x" * 70_000}]}}
+    stuffed = {"question": "Is mould a violation?", "analysis": {"findings": [{"description": "x" * 300_000}]}}
     assert chat_of_one.post("/api/ask", json=stuffed).status_code == 413
     assert ask(chat_of_one) == 200  # the cap of one is still unused
+
+
+def test_a_large_real_analysis_is_not_refused(chat_of_one):
+    """8 explained findings (about 10 KB each) and a building record come to under 100 KB, well inside the limit."""
+    big = {"question": "Is mould a violation?",
+           "analysis": {"findings": [{"description": "x" * 10_500} for _ in range(8)], "building": {"a": "x" * 6_500}}}
+    assert chat_of_one.post("/api/ask", json=big).status_code == 200
+
+
+def test_every_endpoint_that_takes_an_analysis_back_refuses_an_oversized_one(monkeypatch):
+    called = []
+    monkeypatch.setattr(main.pipeline, "add_explanations", lambda a: called.append("explain") or a)
+    monkeypatch.setattr(main.case_file, "build_case", lambda a, apt: called.append("case") or {})
+    monkeypatch.setattr(main.letter, "draft", lambda *a: called.append("letter") or {})
+    client = TestClient(main.app)
+    stuffed = {"analysis": {"findings": [{"description": "x" * 300_000}]}}
+    for path in ("/api/explain", "/api/case-file", "/api/letter"):
+        assert client.post(path, json=stuffed).status_code == 413
+    assert called == []
+
+
+def test_the_size_check_runs_before_the_body_is_read_and_a_browser_can_read_it():
+    """Checked from Content-Length in middleware: an oversized body is refused even when it isn't valid, and the
+    413 carries the CORS header so the chat frontend on another origin sees the message."""
+    r = TestClient(main.app).post("/api/ask", content=b"{" + b"x" * 300_000,
+                                  headers={"content-type": "application/json", "origin": "https://hey-niia.github.io"})
+    assert r.status_code == 413 and r.headers.get("access-control-allow-origin") == "https://hey-niia.github.io"

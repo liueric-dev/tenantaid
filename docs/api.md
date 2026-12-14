@@ -27,10 +27,12 @@ A filled-in example of the main response is in [sample-response.json](sample-res
 `POST /api/analyze` also takes `note`: what the tenant typed. It is read for facts the rules use (a child's age, the year built) and returned as `facts_from_description`. It is never used to decide what the photo shows.
 
 **Chat.** `POST /api/ask` limits and fixed replies:
-- A `question` over 500 characters gets a **400**: "Keep your question under 500 characters." A request body over 64 KB (or without a `Content-Length`) gets a **413**. Neither uses a chat turn. A real `/api/analyze` response is well under the limit; of it, the chat reads at most 10 findings, and each text field is cut to 300 characters.
+- A `question` over 500 characters gets a **400**: "Keep your question under 500 characters." Like an oversized body (below), it doesn't use a chat turn. Of the analysis sent, the chat reads at most 10 findings, and each text field is cut to 300 characters.
 - **Off topic:** `answer` is "I can only help with problems in your apartment and your rights as a tenant in New York City.", `citations` is `[]` and `covered` is `false`. Code gives this, with no model call, when neither the question nor an earlier question in `history` has a housing word and no case is attached. Otherwise the model judges it, and when it says off topic the same sentence is shown, with none of the model's own text.
 - **No source:** when the material doesn't answer it, `answer` is the stock reply with the free legal-aid lines ("I only answer from housing law and your case, so I won't guess. …"), with none of the model's own text.
 - Both still count as a chat turn against the caps below.
+
+**Request size.** `/api/ask`, `/api/explain`, `/api/case-file` and `/api/letter` take an `/api/analyze` response back. A body over 256 KB, or one without a `Content-Length`, gets a **413**: "That request is too large." A real response is under 100 KB (about 10 KB per explained finding, at most 8, plus the building).
 
 **Limits.** A public demo caps the calls that cost money, for each client (its IP address). A request over a cap gets a 429 with a sentence to show, such as "You've reached your hourly limit. Try again later.": photos 5 an hour and 25 a day, videos (and follow-ups on a video) 2 and 4, case files 2 and 4, chat questions 20 and 100.
 

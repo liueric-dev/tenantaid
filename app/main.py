@@ -13,11 +13,30 @@ from typing import Annotated
 from fastapi import BackgroundTasks, Body, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app import building, case_file, config, letter, llm, media, pipeline, video
 
 app = FastAPI(title="TenantAid")
 log = logging.getLogger("tenant")  # failures are written here with their cause; the tenant sees a plain sentence
+
+# The endpoints that take an /api/analyze response back from the client refuse a body over MAX_BODY (Task 007). It is
+# checked from Content-Length before the body is read, so a padded request is never read in or parsed. A real response
+# is under 100 KB: about 10 KB per explained finding, at most 8 findings, and the building record. The chat also cuts
+# what of it reaches the prompt (pipeline.MAX_FINDINGS, MAX_FIELD).
+MAX_BODY = 256 * 1024  # bytes
+SIZED_PATHS = {"/api/ask", "/api/explain", "/api/case-file", "/api/letter"}
+
+
+async def limit_body(request: Request, call_next):
+    if request.method == "POST" and request.url.path in SIZED_PATHS:
+        size = request.headers.get("content-length")
+        if not size or not size.isdigit() or int(size) > MAX_BODY:
+            return JSONResponse({"detail": "That request is too large."}, status_code=413)
+    return await call_next(request)
+
+
+app.add_middleware(BaseHTTPMiddleware, dispatch=limit_body)  # added first, so it runs inside CORS
 # The chat prototype (hey-niia/tenard) is served from another origin and calls this API from the browser.
 app.add_middleware(CORSMiddleware, allow_origins=["https://hey-niia.github.io", "http://localhost:5180"],
                    allow_methods=["GET", "POST"], allow_headers=["*"])
@@ -283,7 +302,6 @@ def draft_letter(
 
 
 MAX_QUESTION = 500  # characters
-MAX_ASK_BODY = 64 * 1024  # bytes
 
 
 @app.post("/api/ask")
@@ -296,11 +314,8 @@ def ask_question(
     """Answer a question typed into the chat, using only the case, the rules and law for the kind of problem it
     mentions, and the escalation steps. history is the earlier exchange, [{"q": ..., "a": ...}].
     Returns answer, citations (quotes checked against the law) and covered (false when there is no source)."""
-    # Task 007: size limits, checked before the chat cap so an oversized request doesn't use a turn. The body holds
-    # the analysis the client sends back; a real one is under 20 KB. pipeline.ask also cuts what of it reaches the prompt.
-    size = request.headers.get("content-length")
-    if not size or not size.isdigit() or int(size) > MAX_ASK_BODY:
-        raise HTTPException(413, "That request is too large.")
+    # Task 007: checked before the chat cap so an oversized question doesn't use a turn (the body size is checked
+    # earlier, by limit_body)
     if not question.strip():
         raise HTTPException(400, "Ask a question")
     if len(question.strip()) > MAX_QUESTION:
