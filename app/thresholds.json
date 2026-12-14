@@ -1,5 +1,5 @@
 {
-  "_about": "Cut-offs used by app/pipeline.py. `confirm` is the Decisions API probability a model-proposed problem must reach to be reported; `detect` is the old detector-alone cut-off, kept for comparison. Set by eval/tune.py from dev-split photos by a rule fixed in advance; that script and the photos are in the hackathon repo, liueric-dev/gemini4-nyc. `quality` and `support` are untuned (0.5): no photos are labelled for evidence quality.",
+  "_about": "Cut-offs used by app/pipeline.py. `confirm` is the Decisions API probability a model-proposed problem must reach to be reported; `detect` is the old detector-alone cut-off, kept for comparison. Set by eval/tune.py from dev-split photos by a rule fixed in advance. `quality` and `support` are untuned (0.5): no photos are labelled for evidence quality.",
   "detect": {
     "default": 0.5
   },

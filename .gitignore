@@ -2,8 +2,11 @@
 # Data that must not reach the public repo (see data/README.md)
 data/*/local/
 data/.venv/
-# Media (test photos and videos) lives in the hackathon repo, not here
-data/media/
+# Test media is not committed (1.2 GB, mixed licences); manifest.jsonl records each item's source_url and sha256.
+# The redistributable subset in data/media/samples/ is committed. local/ (licence unsure) is covered above.
+data/media/images/
+data/media/videos/
+data/media/fallback/
 # Large regenerable download (NOAA hourly station file)
 data/open-data/raw/od-ncei-ghcnh-usw00094728-2026.psv
 # App build outputs and dependencies
