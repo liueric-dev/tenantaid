@@ -17,6 +17,14 @@ before any call. Raw numbers are in `deepseek-trial.json`.
 - **Follow-up 3, thinking high, on a third 55 photos: fails by more.** 37 of 55 exactly right (43 needed), 36/41 found
   (38 needed). Across the three 55-photo sets, DeepSeek's runs are 116 of 165 against production's 129.
 
+## Decision (2026-12-14)
+
+DeepSeek failed the photo pass rule in every setup tried. The owner chose DeepSeek for every job anyway, accepting the
+loss on photos: about 3 to 6 fewer photos exactly right per 55, almost all from extra problems reported rather than
+real problems missed, in exchange for a much cheaper and faster analysis. The setup carried forward is production's
+proposing prompt with thinking low, plus the yes/no check for wall-ceiling-damage and peeling-paint (Task 004). It is
+measured once on the frozen test set before release.
+
 ## Photos (55 dev photos: every fourth item of `load_dev(220)`)
 
 Same single-call prompt (`BASELINE_PROMPT`) that the Argon baseline was scored on.

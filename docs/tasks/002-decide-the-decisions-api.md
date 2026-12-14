@@ -1,5 +1,7 @@
 # Task 002: Decide whether to keep the Decisions API, using the dev photos
 
+**Superseded by Task 004** (2026-12-14): the app moves to DeepSeek for every job, so the Decisions API goes away with the rest of Gemini. Part A's replacements are carried into Task 004.
+
 ## Why
 
 The Decisions API (`gemini-decision-1`) is v1beta only, its price and latency weren't published as of the
