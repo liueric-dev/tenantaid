@@ -41,12 +41,12 @@ To host it, build the `Dockerfile`. One container serves the API and builds the 
 
 | Requests | Per hour | Per day | Cost of one (peak) | Worst day at the cap |
 |---|---|---|---|---|
-| Photos (`LIMIT_ANALYZE_PER_HOUR`, `LIMIT_ANALYZE_PER_DAY`) | 60 | 300 | $0.0013 measured; up to about $0.0045 with a note, a tie-break and a row explained live | $1.35 |
-| Videos and follow-ups on them (`LIMIT_VIDEO_PER_HOUR`, `LIMIT_VIDEO_PER_DAY`) | 10 | 40 | $0.0075 measured (22 clips); up to about $0.014 for 16 frames and 8 second looks | $0.56 |
-| Case files (`LIMIT_CASE_FILES_PER_HOUR`, `LIMIT_CASE_FILES_PER_DAY`) | 10 | 40 | about $0.002 (estimate) | $0.08 |
+| Photos (`LIMIT_ANALYZE_PER_HOUR`, `LIMIT_ANALYZE_PER_DAY`) | 5 | 25 | $0.0013 measured; up to about $0.0045 with a note, a tie-break and a row explained live | $0.11 |
+| Videos and follow-ups on them (`LIMIT_VIDEO_PER_HOUR`, `LIMIT_VIDEO_PER_DAY`) | 2 | 4 | $0.0075 measured (22 clips); up to about $0.014 for 16 frames and 8 second looks | $0.06 |
+| Case files (`LIMIT_CASE_FILES_PER_HOUR`, `LIMIT_CASE_FILES_PER_DAY`) | 2 | 4 | about $0.002 (estimate) | $0.01 |
 | Chat questions (`LIMIT_CHAT_PER_HOUR`, `LIMIT_CHAT_PER_DAY`) | 60 | 300 | $0.0024 measured; up to about $0.004 with three topics | $1.20 |
 
-**At the default caps the most a day can cost is about $3.20 at DeepSeek's peak prices, $1.60 off-peak**, against $20 to $70 a day under the old caps (300 analyses an hour, no daily cap). A follow-up (an answer, an address) counts against its cap but costs almost nothing, since the picture isn't read again. `/api/explain` has no cap; it calls the model only for a row without a current written explanation (today only EO-027, which has no law sections).
+**At the default caps the most a day can cost is about $1.38 at DeepSeek's peak prices, $0.69 off-peak**, most of it chat, against $20 to $70 a day under the old caps (300 analyses an hour, no daily cap). A follow-up (an answer, an address) counts against its cap but costs almost nothing, since the picture isn't read again. `/api/explain` has no cap; it calls the model only for a row without a current written explanation (today only EO-027, which has no law sections).
 
 ## The evaluation
 

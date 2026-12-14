@@ -26,7 +26,7 @@ A filled-in example of the main response is in [sample-response.json](sample-res
 
 `POST /api/analyze` also takes `note`: what the tenant typed. It is read for facts the rules use (a child's age, the year built) and returned as `facts_from_description`. It is never used to decide what the photo shows.
 
-**Limits.** A public demo caps the calls that cost money. A request over a cap gets a 429 with a sentence to show: photos 60 an hour and 300 a day, videos (and follow-ups on a video) 10 and 40, case files 10 and 40, chat questions 60 and 300.
+**Limits.** A public demo caps the calls that cost money. A request over a cap gets a 429 with a sentence to show: photos 5 an hour and 25 a day, videos (and follow-ups on a video) 2 and 4, case files 2 and 4, chat questions 60 and 300.
 
 Each item in a finding's `next_steps` has `title` (what to do, in plain words), `who`, `how`, `when`, `path` (which goal it serves, such as "Get it fixed") and `code`. Show `title`; the code is only an id.
 

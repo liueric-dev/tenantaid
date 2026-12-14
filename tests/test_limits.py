@@ -20,7 +20,7 @@ def clock(monkeypatch):
 
 def test_the_defaults_are_the_task_005_caps():
     assert {k: tuple(d for _, d in v) for k, v in main.CAPS.items()} == {
-        "analyze": (60, 300), "video": (10, 40), "case": (10, 40), "chat": (60, 300)}
+        "analyze": (5, 25), "video": (2, 4), "case": (2, 4), "chat": (60, 300)}
     assert main.CAPS["analyze"][0][0] == "LIMIT_ANALYZE_PER_HOUR"  # today's variable keeps its name
 
 

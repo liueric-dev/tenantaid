@@ -24,9 +24,9 @@ app.add_middleware(CORSMiddleware, allow_origins=["https://hey-niia.github.io", 
 # ---- caps on the calls that cost money, so a public link can't run up the model bill. Each kind has an hourly and
 # a daily cap (rolling windows), each set by an environment variable. The README gives the worst-case daily spend.
 CAPS = {  # kind: ((variable, default) per hour, (variable, default) per day)
-    "analyze": (("LIMIT_ANALYZE_PER_HOUR", 60), ("LIMIT_ANALYZE_PER_DAY", 300)),
-    "video": (("LIMIT_VIDEO_PER_HOUR", 10), ("LIMIT_VIDEO_PER_DAY", 40)),
-    "case": (("LIMIT_CASE_FILES_PER_HOUR", 10), ("LIMIT_CASE_FILES_PER_DAY", 40)),
+    "analyze": (("LIMIT_ANALYZE_PER_HOUR", 5), ("LIMIT_ANALYZE_PER_DAY", 25)),
+    "video": (("LIMIT_VIDEO_PER_HOUR", 2), ("LIMIT_VIDEO_PER_DAY", 4)),
+    "case": (("LIMIT_CASE_FILES_PER_HOUR", 2), ("LIMIT_CASE_FILES_PER_DAY", 4)),
     "chat": (("LIMIT_CHAT_PER_HOUR", 60), ("LIMIT_CHAT_PER_DAY", 300)),
 }
 LIMITS = {k: tuple(int(os.environ.get(name, str(default))) for name, default in v) for k, v in CAPS.items()}
