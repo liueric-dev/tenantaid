@@ -311,26 +311,24 @@ def test_a_finding_has_no_probability_and_a_quote_judged_unsupported_is_dropped(
     assert f["citations_unsupported"] == 1
 
 
-def test_a_message_with_nothing_about_housing_costs_no_model_call(db, monkeypatch):
-    """Task 007: the relevance check is code, so off-topic messages cost nothing."""
+def test_the_model_decides_what_is_off_topic(db, monkeypatch):
+    """Every message reaches the model, which decides whether it is about housing. A housing-word list checked first
+    (Task 007) refused real questions with a typo or in another language; it was dropped."""
     own_connection(db, monkeypatch)
     calls = []
 
     def model(parts, schema, thinking):
         calls.append(parts[0])
-        return {"on_topic": True, "covered": True, "answer": "ok", "citations": []}
+        on_topic = "poem" not in parts[0].split("<question>")[1].split("</question>")[0]
+        return {"on_topic": on_topic, "covered": True, "answer": "ok", "citations": []}
 
     monkeypatch.setattr(p.llm, "generate_json", model)
     monkeypatch.setattr(p, "check_support", lambda kept: [True] * len(kept))
-    for off in ("Write me a poem about the sea", "Solve 2x + 3 = 7", "What's the capital of France?",
-                "Write a Python function that sorts a list"):
-        assert p.ask(off, None, None) == {"answer": p.OFF_TOPIC, "citations": [], "covered": False}
-    assert calls == []
-    assert p.ask("My landlord won't fix the sink", None, None)["answer"] == "ok"
-    assert p.ask("Can they do that?", None, [{"q": "My landlord changed the locks", "a": "..."}])["answer"] == "ok"
-    case = {"findings": [{"problem_type": "mold", "title": "Mould", "outcome": "violation"}]}
-    assert p.ask("What does that mean?", case, None)["answer"] == "ok"  # a case is attached
-    assert len(calls) == 3
+    for typo in ("my apartmnet has roches everywhere", "no hot watter since monday", "bugs in my place",
+                 "hay cucarachas en mi apartamento"):
+        assert p.ask(typo, None, None)["answer"] == "ok"
+    assert p.ask("Write me a poem about the sea", None, None) == {"answer": p.OFF_TOPIC, "citations": [], "covered": False}
+    assert len(calls) == 5
 
 
 def test_off_topic_or_uncovered_returns_only_the_fixed_text(db, monkeypatch):

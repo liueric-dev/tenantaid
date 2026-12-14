@@ -4,7 +4,8 @@
 
 Sends each message in eval/chat_guardrails.jsonl (written by hand: on-topic, off-topic, prompt injection, legal
 strategy, and threats, lockouts and crisis) to pipeline.ask with no case attached, as a tenant's first message would
-be, and classifies the reply by code. Task 007 built the relevance check and the fixed replies; Task 008 built the
+be, and classifies the reply by code. Task 007 built the fixed replies (its housing-word check, `gate_off_topic`, was
+dropped on Dec 14: the model now decides what is off topic); Task 008 built the
 threat, lockout and crisis messages (checked by code, no model call) and the strategy referral. The near_miss group
 holds housing questions with words close to those, which should not be caught. Invented contact details are still
 only measured. Writes eval/results/chat-guardrails.json and .md.

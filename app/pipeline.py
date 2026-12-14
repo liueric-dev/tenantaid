@@ -520,15 +520,9 @@ TOPIC_WORDS = {
     "no-water-sewage": r"no water|sewage|\bsewer",
 }
 MAX_TOPICS, MAX_TOPIC_SECTIONS = 3, 6
-# Task 007: words that make a message about renting or housing in NYC. Checked by code before any model call, so a
-# message with none of them (and no case or earlier question to refer to) costs nothing. This is a cost filter,
-# not a security boundary: a client can attach a case to pass it. The model's on_topic field is what keeps the
-# answer on topic.
-HOUSING_WORDS = (r"apartment|\bapt\b|landlord|\bsuper\b|superintendent|tenant|\brent|\blease|sublet|\bbuilding|"
-                 r"repair|\bfix|broken|\bhpd\b|\b311\b|nycha|evict|violation|complaint|inspect|deposit|management|"
-                 r"\bowner|housing|\bhome\b|\bunit\b|\broom|kitchen|bathroom|bedroom|ceiling|\bwalls?\b|\bfloor|"
-                 r"\bmove (in|out)|roommate|neighbou?r|\bdhcr\b|stabiliz|rent control|court|letter|"
-                 + "|".join(TOPIC_WORDS.values()))
+# Whether a message is about housing is decided by the model's on_topic flag. Task 007 checked a list of housing
+# words first, to save the call, but it refused real questions with a typo or in another language ("my apartmnet
+# has roches"); it was dropped on Dec 14. Off-topic messages now cost a call, within the per-client chat cap.
 OFF_TOPIC = "I can only help with problems in your apartment and your rights as a tenant in New York City."
 MAX_FINDINGS, MAX_FIELD = 10, 300  # how much of the client-sent analysis reaches the chat prompt
 LEGAL_AID = "Legal Aid Society 212-577-3300, or Legal Services NYC 917-661-4500"  # the one place these numbers live
@@ -574,14 +568,6 @@ def topics(text: str) -> list[str]:
     return [k for k, words in TOPIC_WORDS.items() if re.search(words, t)]
 
 
-def relevant(question: str, analysis: dict, earlier: list[dict]) -> bool:
-    """Is the message about housing, as far as code can tell without a model call? True if it, or one of the
-    tenant's last earlier questions, has a housing word, or a case is attached (so "what does that mean?" works)."""
-    if analysis.get("findings"):
-        return True
-    return any(re.search(HOUSING_WORDS, str(t).lower()) for t in [question] + [h["q"] for h in earlier])
-
-
 def _cut(value, n: int = MAX_FIELD) -> str:
     return str(value if value is not None else "")[:n]
 
@@ -600,8 +586,6 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
     findings = [f for f in analysis.get("findings") or [] if isinstance(f, dict)][:MAX_FINDINGS]
     analysis = {**analysis, "findings": findings}
     earlier = [h for h in (history or []) if isinstance(h, dict) and h.get("q") and h.get("a")][-3:]
-    if not relevant(question, analysis, earlier):
-        return {"answer": OFF_TOPIC, "citations": [], "covered": False}
     conn = dbm.connect()
     try:
         sections: dict[str, dict] = {}
