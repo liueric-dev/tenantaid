@@ -2,7 +2,9 @@
 
     uv run python eval/run.py --set dev --limit 80          # while building; uses dev-split photos only
     uv run python eval/run.py --set test                     # the frozen test set; run once, at the end
+    uv run python eval/run.py --set dev --limit 220 --every 4 --provider deepseek --thinking off   # Task 003
     options: --only system|baseline   --law (also score citations on correct detections)   --workers N
+    --provider deepseek runs the single-call baseline on DeepSeek (eval/deepseek.py), dev photos only.
 
 Follows data/media/review/scoring-rules.md. The answer key for the test set is decisions.json with
 freeze-addendum.json applied on top; neither file is ever written to. Each item's raw result is cached
@@ -22,6 +24,7 @@ from google.genai import types
 
 from app import config, pipeline
 from app import db as dbm
+from eval import deepseek
 
 MEDIA = config.DATA / "media"
 REVIEW = MEDIA / "review"
@@ -134,6 +137,13 @@ def baseline_predict(item: dict) -> dict:
     data = item["file"].read_bytes()
     part = types.Part.from_bytes(data=data, mime_type=MIME[item["file"].suffix.lower()])
     return pipeline._generate_json(config.MODEL_BASELINE, [part, BASELINE_PROMPT], BASELINE_SCHEMA, "LOW")
+
+
+def deepseek_baseline_predict(item: dict) -> dict:
+    """The same single call, sent to DeepSeek (pipeline._generate_json is replaced in main), with its token record."""
+    deepseek.reset()
+    out = baseline_predict(item)
+    return {**out, "_calls": deepseek.calls()}
 
 
 def run_all(items: list[dict], name: str, fn, out_dir: Path, workers: int) -> dict[str, dict]:
@@ -295,7 +305,14 @@ def main() -> None:
     ap.add_argument("--limit", type=int)
     ap.add_argument("--only", choices=["system", "baseline"])
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--every", type=int, default=1, help="DeepSeek only: score every Nth item")
+    ap.add_argument("--provider", choices=["gemini", "deepseek"], default="gemini")
+    ap.add_argument("--thinking", choices=sorted(deepseek.THINKING), default="off", help="DeepSeek only")
     args = ap.parse_args()
+    if args.provider == "deepseek":
+        if args.set != "dev":
+            ap.error("--provider deepseek is for dev photos only (Task 003)")
+        return run_deepseek(args)
 
     items, skipped = load_test() if args.set == "test" else load_dev(args.limit)
     root = config.VAR / "eval" / args.set
@@ -347,6 +364,45 @@ def main() -> None:
             c = report[name]["citations"]
             print(f"   citations on correct detections: real section {pct(c['citation_is_a_real_section'])}, "
                   f"law for that problem {pct(c['citation_is_law_for_that_problem'])}")
+    print(f"\nwrote {out}")
+
+
+def run_deepseek(args) -> None:
+    pipeline._generate_json = deepseek.generator(args.thinking)
+    items = load_dev(args.limit)[0][:: args.every]
+    name = f"baseline-{deepseek.MODEL}-{args.thinking}"
+    print(f"dev: {len(items)} photos on {deepseek.MODEL}, thinking {args.thinking}")
+    res = run_all(items, name, deepseek_baseline_predict, config.VAR / "eval" / "dev" / name, args.workers)
+    ok = {i: r["result"] for i, r in res.items() if r["ok"]}
+    secs = sorted(r["seconds"] for r in res.values() if r["ok"])
+    records = [c for r in ok.values() for c in r.get("_calls", [])]
+    spend = deepseek.summarise(records)
+    report = {
+        "set": "dev", "items": len(items), "every": args.every, "model": deepseek.MODEL, "thinking": args.thinking,
+        "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "detection": score_detection(items, {i: baseline_labels(r) for i, r in ok.items()}),
+        "mold": score_mold(items, {i: baseline_bin(r) for i, r in ok.items()}),
+        "errors": {i: r["error"] for i, r in res.items() if not r["ok"]},
+        "seconds": {"median": secs[len(secs) // 2] if secs else None,
+                    "p90": secs[max(0, int(0.9 * len(secs)) - 1)] if secs else None},
+        "tokens_and_cost": spend,
+        "per_photo": {k: round(spend[k] / len(ok), 6) if ok else None
+                      for k in ("prompt_tokens", "completion_tokens", "reasoning_tokens", "usd_peak", "usd_off_peak")},
+    }
+    out = config.VAR / "eval" / f"dev-results-{name}.json"
+    out.write_text(json.dumps(report, indent=1))
+    d = report["detection"]
+    print(f"\n== {name}  ({d['items_scored']} scored, {d['calls_failed']} failed calls, "
+          f"median {report['seconds']['median']} s, slowest 10% {report['seconds']['p90']} s)")
+    print(f"   exact match {pct(d['exact_match'])} | found {pct(d['recall'])} of real problems | "
+          f"{pct(d['precision'])} of reports were right")
+    print("   false alarms: " + ", ".join(f"{k} {pct(v)}" for k, v in d["false_alarms"].items()))
+    print("   per type (found, false reports): " + "; ".join(
+        f"{t} {v['found'][0]}/{v['found'][1]}, {v['false_reports']}" for t, v in d["per_type"].items()))
+    pp = report["per_photo"]
+    print(f"   per photo: {pp['prompt_tokens']} input, {pp['completion_tokens']} output "
+          f"({pp['reasoning_tokens']} thinking) tokens; ${pp['usd_peak']} peak, ${pp['usd_off_peak']} off-peak; "
+          f"{spend['attempts'] - len(records)} retries")
     print(f"\nwrote {out}")
 
 
