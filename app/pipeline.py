@@ -506,7 +506,7 @@ TOPIC_WORDS = {
     "pests": r"roach|\bmouse\b|\bmice\b|\brats?\b|bed ?bug|\bpests?\b|vermin|infest|exterminat|rodent",
     "smoke-co-detector": r"smoke|carbon monoxide|detector|\balarm",
     "window": r"window",
-    "heat-hot-water": r"\bheat|hot water|boiler|\bcold\b|freezing|temperature",
+    "heat-hot-water": r"\bheat|\bwarm|hot water|boiler|\bcold\b|freezing|temperature",
     "exposed-wiring": r"wiring|\bwires?\b|outlet|electrical",
     "plumbing-fixture": r"toilet|\bsink\b|faucet|bathtub|plumbing",
     "radiator": r"radiator",

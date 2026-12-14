@@ -240,6 +240,7 @@ def test_a_question_gets_the_rules_and_law_for_what_it_is_about(db, monkeypatch)
     own_connection(db, monkeypatch)
     assert p.topics("There are roaches in my kitchen") == ["pests"]
     assert p.topics("Can my landlord raise my rent?") == []  # "landlord" is not "lead"
+    assert p.topics("How warm does my apartment have to be in the winter?") == ["heat-hot-water"]
     sent = {}
 
     def model(parts, schema, thinking):
