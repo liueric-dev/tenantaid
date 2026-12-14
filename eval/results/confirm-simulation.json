@@ -1,0 +1,517 @@
+{
+ "about": "What the tenant's confirmation (Task 005) does to photo accuracy, from saved model answers: no model calls.",
+ "dev": {
+  "photos": 165,
+  "model_check_task_004": {
+   "items_scored": 165,
+   "calls_failed": 0,
+   "exact_match": [
+    115,
+    165
+   ],
+   "precision": [
+    98,
+    140
+   ],
+   "recall": [
+    98,
+    120
+   ],
+   "false_alarms": {
+    "no-problem": [
+     5,
+     42
+    ],
+    "look-alike": [
+     5,
+     18
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      8,
+      10
+     ],
+     "false_reports": 3
+    },
+    "mold": {
+     "found": [
+      7,
+      9
+     ],
+     "false_reports": 4
+    },
+    "peeling-paint": {
+     "found": [
+      11,
+      14
+     ],
+     "false_reports": 17
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      15,
+      17
+     ],
+     "false_reports": 14
+    },
+    "pests": {
+     "found": [
+      21,
+      23
+     ],
+     "false_reports": 2
+    },
+    "smoke-co-detector": {
+     "found": [
+      6,
+      9
+     ],
+     "false_reports": 1
+    },
+    "window": {
+     "found": [
+      24,
+      31
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      6,
+      7
+     ],
+     "false_reports": 1
+    }
+   }
+  },
+  "tenant_always_yes": {
+   "items_scored": 165,
+   "calls_failed": 0,
+   "exact_match": [
+    112,
+    165
+   ],
+   "precision": [
+    98,
+    143
+   ],
+   "recall": [
+    98,
+    120
+   ],
+   "false_alarms": {
+    "no-problem": [
+     5,
+     42
+    ],
+    "look-alike": [
+     7,
+     18
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      8,
+      10
+     ],
+     "false_reports": 3
+    },
+    "mold": {
+     "found": [
+      7,
+      9
+     ],
+     "false_reports": 4
+    },
+    "peeling-paint": {
+     "found": [
+      11,
+      14
+     ],
+     "false_reports": 19
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      15,
+      17
+     ],
+     "false_reports": 15
+    },
+    "pests": {
+     "found": [
+      21,
+      23
+     ],
+     "false_reports": 2
+    },
+    "smoke-co-detector": {
+     "found": [
+      6,
+      9
+     ],
+     "false_reports": 1
+    },
+    "window": {
+     "found": [
+      24,
+      31
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      6,
+      7
+     ],
+     "false_reports": 1
+    }
+   }
+  },
+  "tenant_truthful": {
+   "items_scored": 165,
+   "calls_failed": 0,
+   "exact_match": [
+    144,
+    165
+   ],
+   "precision": [
+    98,
+    98
+   ],
+   "recall": [
+    98,
+    120
+   ],
+   "false_alarms": {
+    "no-problem": [
+     0,
+     42
+    ],
+    "look-alike": [
+     0,
+     18
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      8,
+      10
+     ],
+     "false_reports": 0
+    },
+    "mold": {
+     "found": [
+      7,
+      9
+     ],
+     "false_reports": 0
+    },
+    "peeling-paint": {
+     "found": [
+      11,
+      14
+     ],
+     "false_reports": 0
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      15,
+      17
+     ],
+     "false_reports": 0
+    },
+    "pests": {
+     "found": [
+      21,
+      23
+     ],
+     "false_reports": 0
+    },
+    "smoke-co-detector": {
+     "found": [
+      6,
+      9
+     ],
+     "false_reports": 0
+    },
+    "window": {
+     "found": [
+      24,
+      31
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      6,
+      7
+     ],
+     "false_reports": 0
+    }
+   }
+  },
+  "confirm_questions_per_photo": 0.87,
+  "photos_with_a_missed_problem": 21
+ },
+ "test": {
+  "photos": 175,
+  "model_check_task_004": {
+   "items_scored": 175,
+   "calls_failed": 0,
+   "exact_match": [
+    119,
+    175
+   ],
+   "precision": [
+    79,
+    129
+   ],
+   "recall": [
+    79,
+    98
+   ],
+   "false_alarms": {
+    "no-problem": [
+     13,
+     66
+    ],
+    "look-alike": [
+     10,
+     24
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      7,
+      12
+     ],
+     "false_reports": 14
+    },
+    "mold": {
+     "found": [
+      21,
+      29
+     ],
+     "false_reports": 4
+    },
+    "peeling-paint": {
+     "found": [
+      10,
+      12
+     ],
+     "false_reports": 9
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 8
+    },
+    "pests": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 4
+    },
+    "smoke-co-detector": {
+     "found": [
+      8,
+      9
+     ],
+     "false_reports": 8
+    },
+    "window": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      6,
+      6
+     ],
+     "false_reports": 3
+    }
+   }
+  },
+  "tenant_always_yes": {
+   "items_scored": 175,
+   "calls_failed": 0,
+   "exact_match": [
+    118,
+    175
+   ],
+   "precision": [
+    81,
+    134
+   ],
+   "recall": [
+    81,
+    98
+   ],
+   "false_alarms": {
+    "no-problem": [
+     15,
+     66
+    ],
+    "look-alike": [
+     11,
+     24
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      7,
+      12
+     ],
+     "false_reports": 14
+    },
+    "mold": {
+     "found": [
+      21,
+      29
+     ],
+     "false_reports": 4
+    },
+    "peeling-paint": {
+     "found": [
+      12,
+      12
+     ],
+     "false_reports": 11
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 9
+    },
+    "pests": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 4
+    },
+    "smoke-co-detector": {
+     "found": [
+      8,
+      9
+     ],
+     "false_reports": 8
+    },
+    "window": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      6,
+      6
+     ],
+     "false_reports": 3
+    }
+   }
+  },
+  "tenant_truthful": {
+   "items_scored": 175,
+   "calls_failed": 0,
+   "exact_match": [
+    158,
+    175
+   ],
+   "precision": [
+    81,
+    81
+   ],
+   "recall": [
+    81,
+    98
+   ],
+   "false_alarms": {
+    "no-problem": [
+     2,
+     66
+    ],
+    "look-alike": [
+     0,
+     24
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      7,
+      12
+     ],
+     "false_reports": 0
+    },
+    "mold": {
+     "found": [
+      21,
+      29
+     ],
+     "false_reports": 0
+    },
+    "peeling-paint": {
+     "found": [
+      12,
+      12
+     ],
+     "false_reports": 0
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 0
+    },
+    "pests": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 0
+    },
+    "smoke-co-detector": {
+     "found": [
+      8,
+      9
+     ],
+     "false_reports": 0
+    },
+    "window": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      6,
+      6
+     ],
+     "false_reports": 0
+    }
+   }
+  },
+  "confirm_questions_per_photo": 0.77,
+  "photos_with_a_missed_problem": 17
+ }
+}

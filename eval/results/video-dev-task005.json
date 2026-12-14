@@ -1,0 +1,292 @@
+{
+ "set": "dev-video",
+ "items": 12,
+ "skipped": {},
+ "run_at": "2026-12-14T08:30:05-0500",
+ "video_settings": {
+  "seconds_per_frame": 3,
+  "max_frames": 16,
+  "min_frames": 4,
+  "min_confirming_frames": 2
+ },
+ "system": {
+  "model": "deepseek-flash",
+  "photo_thinking": "low",
+  "detection": {
+   "items_scored": 12,
+   "calls_failed": 0,
+   "exact_match": [
+    11,
+    12
+   ],
+   "precision": [
+    7,
+    8
+   ],
+   "recall": [
+    7,
+    7
+   ],
+   "false_alarms": {
+    "no-problem": [
+     0,
+     5
+    ],
+    "look-alike": [
+     1,
+     2
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "mold": {
+     "found": [
+      0,
+      0
+     ],
+     "false_reports": 0
+    },
+    "peeling-paint": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 1
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      2,
+      2
+     ],
+     "false_reports": 0
+    },
+    "pests": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "smoke-co-detector": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "window": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      0,
+      0
+     ],
+     "false_reports": 0
+    }
+   }
+  },
+  "truthful_tenant": {
+   "items_scored": 12,
+   "calls_failed": 0,
+   "exact_match": [
+    12,
+    12
+   ],
+   "precision": [
+    7,
+    7
+   ],
+   "recall": [
+    7,
+    7
+   ],
+   "false_alarms": {
+    "no-problem": [
+     0,
+     5
+    ],
+    "look-alike": [
+     0,
+     2
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "mold": {
+     "found": [
+      0,
+      0
+     ],
+     "false_reports": 0
+    },
+    "peeling-paint": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      2,
+      2
+     ],
+     "false_reports": 0
+    },
+    "pests": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "smoke-co-detector": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "window": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      0,
+      0
+     ],
+     "false_reports": 0
+    }
+   }
+  },
+  "confirm_questions_per_clip": 0.67,
+  "calls_per_clip": {
+   "proposals": 8.92,
+   "second_looks": 0.67
+  },
+  "timestamps": [
+   7,
+   7
+  ],
+  "any_one_frame_variant": {
+   "items_scored": 12,
+   "calls_failed": 0,
+   "exact_match": [
+    9,
+    12
+   ],
+   "precision": [
+    7,
+    10
+   ],
+   "recall": [
+    7,
+    7
+   ],
+   "false_alarms": {
+    "no-problem": [
+     0,
+     5
+    ],
+    "look-alike": [
+     1,
+     2
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 1
+    },
+    "mold": {
+     "found": [
+      0,
+      0
+     ],
+     "false_reports": 1
+    },
+    "peeling-paint": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 1
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      2,
+      2
+     ],
+     "false_reports": 0
+    },
+    "pests": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "smoke-co-detector": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "window": {
+     "found": [
+      1,
+      1
+     ],
+     "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      0,
+      0
+     ],
+     "false_reports": 0
+    }
+   }
+  },
+  "errors": {},
+  "median_seconds": 6.93,
+  "tokens_and_cost": {
+   "prompt_tokens": 106633,
+   "completion_tokens": 34274,
+   "reasoning_tokens": 27301,
+   "prompt_cache_hit_tokens": 1792,
+   "attempts": 115,
+   "usd_peak": 0.072591852,
+   "usd_off_peak": 0.036295926
+  },
+  "usd_per_clip": {
+   "usd_peak": 0.006049,
+   "usd_off_peak": 0.003025
+  }
+ }
+}

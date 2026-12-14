@@ -1,0 +1,21 @@
+{
+ "model": "deepseek-flash",
+ "text_thinking": "off",
+ "run_at": "2026-12-14T08:29:58-0500",
+ "rows_with_sections": 91,
+ "already_up_to_date": 0,
+ "written_now": 91,
+ "failed": {},
+ "quotes_written": 259,
+ "removed_not_word_for_word": 1,
+ "removed_unsupported": 18,
+ "tokens_and_cost": {
+  "prompt_tokens": 419437,
+  "completion_tokens": 48406,
+  "reasoning_tokens": 0,
+  "prompt_cache_hit_tokens": 128,
+  "attempts": 182,
+  "usd_peak": 0.183880668,
+  "usd_off_peak": 0.091940334
+ }
+}

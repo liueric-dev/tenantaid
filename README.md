@@ -9,12 +9,13 @@ This repo is the backend, the rules and the evaluation: the law text, the decisi
 | Step | Who does it | What happens |
 |---|---|---|
 | Propose | DeepSeek **deepseek-flash** | Looks at the photo and says which of eight housing problems it shows, with a description of each |
-| Second look | DeepSeek **deepseek-flash** | Made only when something was proposed. One call confirms wall and ceiling damage and peeling paint (yes or no; the other types are kept as proposed), reads facts from the photo such as mould size and which pest, and answers four photo-quality questions. If the photo isn't sharp, close enough or showing scale, the tenant is asked for a better one |
-| Video | Code | A clip is cut into stills, about one every 3 seconds. Each goes through the steps above, and a problem is reported only if two or more frames confirm it, shown at a frame judged good enough for evidence |
+| Second look | DeepSeek **deepseek-flash** | Made only when something was proposed. One call reads facts from the photo such as mould size and which pest, and answers four photo-quality questions. If the photo isn't sharp, close enough or showing scale, the tenant is asked for a better one |
+| Confirm | The tenant | Nothing is reported until the tenant says yes to it: one yes/no question per proposed problem, asked with any fact questions. DeepSeek's mistakes are mostly problems it reports that aren't there, and the tenant knows their own apartment |
+| Video | Code | A clip is cut into stills, about one every 3 seconds, and each gets the proposal. A problem is reported only if two or more frames show it; it gets one second look, on the middle frame that showed it, and then the tenant's yes |
 | Building facts | Code, NYC Open Data | The address gives year built, units, building type and open HPD violations |
 | Decide | Code, no model | The problem type and the facts select a row of a 92-row decision matrix: class, deadline, law sections. If a fact is missing, the app asks the tenant |
-| Explain | DeepSeek **deepseek-flash** | Writes the tenant's rights and the landlord's duties from only the law sections for that row |
-| Check | Code and DeepSeek | A quote is kept only if it appears word for word in the cited section and a second call agrees it supports the claim |
+| Explain | Written once by DeepSeek | The tenant's rights and the landlord's duties for each row, written from only that row's law sections by `scripts/build_explanations.py` and committed in `data/problem-map/explanations.json`, where a person can correct them. A row edited since is explained live |
+| Check | Code and DeepSeek | A quote is kept only if it appears word for word in the cited section and a second call agrees it supports the claim. For the written explanations this happened when they were written |
 | Letter | Code | Fills in a letter to the landlord and a 311 complaint from the checked results |
 | Case file | Code, NYC Open Data, and one DeepSeek call | Code pulls the building's HPD record, matches the tenant's problems to violations on file, checks deadlines, counts neighbours' complaints and writes the file. The model writes only the summary and picks the next step; a summary with a number that isn't in the facts is replaced by a template |
 
@@ -34,7 +35,18 @@ make dev                # API on http://localhost:8000 (docs at /docs)
 make test               # no network needed
 ```
 
-To host it, build the `Dockerfile`. One container serves the API and builds the database from `data/`. Set `DEEPSEEK_API_KEY` and `NYC_OPENDATA_APP_TOKEN` in the host's settings. `LIMIT_ANALYZE_PER_HOUR` (default 300) and `LIMIT_CASE_FILES_PER_HOUR` (default 30) cap the calls that cost money.
+To host it, build the `Dockerfile`. One container serves the API and builds the database from `data/`. Set `DEEPSEEK_API_KEY` and `NYC_OPENDATA_APP_TOKEN` in the host's settings. After editing the decision matrix or the law text, run `uv run python scripts/build_explanations.py` (about $0.002 a changed row) and commit `data/problem-map/explanations.json`; until then the edited rows are explained live, with a warning in the log.
+
+**Caps and the worst-case bill.** Every call that costs money is capped per hour and per day (rolling), and a request over a cap gets a 429. Each cap is an environment variable:
+
+| Requests | Per hour | Per day | Cost of one (peak) | Worst day at the cap |
+|---|---|---|---|---|
+| Photos (`LIMIT_ANALYZE_PER_HOUR`, `LIMIT_ANALYZE_PER_DAY`) | 60 | 300 | $0.0013 measured; up to about $0.0045 with a note, a tie-break and a row explained live | $1.35 |
+| Videos and follow-ups on them (`LIMIT_VIDEO_PER_HOUR`, `LIMIT_VIDEO_PER_DAY`) | 10 | 40 | $0.0075 measured (22 clips); up to about $0.014 for 16 frames and 8 second looks | $0.56 |
+| Case files (`LIMIT_CASE_FILES_PER_HOUR`, `LIMIT_CASE_FILES_PER_DAY`) | 10 | 40 | about $0.002 (estimate) | $0.08 |
+| Chat questions (`LIMIT_CHAT_PER_HOUR`, `LIMIT_CHAT_PER_DAY`) | 60 | 300 | $0.0024 measured; up to about $0.004 with three topics | $1.20 |
+
+**At the default caps the most a day can cost is about $3.20 at DeepSeek's peak prices, $1.60 off-peak**, against $20 to $70 a day under the old caps (300 analyses an hour, no daily cap). A follow-up (an answer, an address) counts against its cap but costs almost nothing, since the picture isn't read again. `/api/explain` has no cap; it calls the model only for a row without a current written explanation (today only EO-027, which has no law sections).
 
 ## The evaluation
 
@@ -53,12 +65,40 @@ The photo pipeline is scored against a frozen test set: 179 photos and 24 videos
 
 **The move to DeepSeek lost 28 photos.** Of the 33 photos only Gemini got right, 28 come from DeepSeek reporting a problem that isn't there, most often a smoke or CO detector, peeling paint or a leak, and 9 from missing one (4 do both). DeepSeek got 5 right that Gemini missed. The yes/no check on wall damage and peeling paint gained one photo over the proposals alone (118). Practice photos had put the gap at about 8 points; on the test set Gemini did better than on practice photos, so the gap is 16. The owner chose DeepSeek for cost, for a low-traffic demo (`eval/results/deepseek-trial.md`). Full results are in `eval/results/`, the Gemini runs in `eval/results/gemini/`; scoring rules are in `data/media/review/scoring-rules.md`.
 
+### Task 005: cost, and the tenant's confirmation (Dec 14)
+
+**The tenant now confirms every problem.** Since DeepSeek's mistakes are mostly reports of problems that aren't there, a yes/no question to the tenant replaces the model's own check. Real tenants can't be replayed, so `eval/confirm_simulation.py` gives the two bounds from saved answers, with no new calls:
+
+| | Model's own check (Task 004) | Tenant always says yes | Tenant answers truthfully | Questions per photo |
+|---|---|---|---|---|
+| Test photos (175) | 119 (68%) | 118 (67%) | **158 (90%)** | 0.77 |
+| Dev photos (165, draft labels) | 115 (70%) | 112 (68%) | 144 (87%) | 0.87 |
+
+A truthful tenant would put DeepSeek above the Gemini hackathon setup (147). Asking can't fix a problem the model missed: 17 test photos have one.
+
+**Video: one second look per reported problem.** Every frame still gets the proposal; the second look is made once per problem, on its middle frame, so a clip averages 0.6 second looks instead of one per frame that proposed something.
+
+| Reviewed test clips (22), run once | Task 005 | Task 004 |
+|---|---|---|
+| Exactly right, tenant always says yes | 16 | 18 |
+| Exactly right, tenant answers truthfully | 19 | |
+| False alarms: no problem / look-alike | 1 of 7 / 1 of 3 | 0 of 7 / 1 of 3 |
+| Timestamp inside the reviewer's range | 10 of 10 | 11 of 11 |
+| Cost per clip (peak) | **$0.0075** | $0.0103 |
+
+The two lost clips are not from the second look, which no longer decides what is reported. In Task 004 the per-frame check changed only one clip, and that one was wrong either way, so Task 004's proposals alone also got 18. The difference is in the proposals: this run missed a leak and a smoke detector Task 004 found, reported a detector that isn't there, and found the wall damage Task 004 missed. DeepSeek doesn't answer the same way twice, and `deepseek-flash` moved to DeepSeek-V4.1-Flash-1214 on Dec 14. On 12 dev clips: 11 exactly right, $0.0060 a clip. Results: `eval/results/video-test-task005.json`, `video-dev-task005.json`.
+
+**Explanations are written once per row.** All 91 rows with law sections: 258 of 259 quotes word for word, 240 of 258 supported (the 18 that weren't were removed), 90 of 91 rows with a verified quote; written for $0.18. A photo with a finding now costs about $0.0013 instead of $0.0034. Five rows are shown next to the live explanations in `eval/results/explanations-sample.md`; the score is in `explanations-score.json`.
+
 ```
 uv run python eval/run.py --set dev --limit 220    # practice photos (model calls)
 uv run python eval/run.py --set test --only system # the frozen test set (model calls)
 uv run python eval/run_video.py --set test         # the reviewed test clips (model calls)
 uv run python eval/report.py                       # write eval/results/ from cached results (no calls)
 uv run python eval/run_explain.py                  # are the explanations' quotes word for word? (model calls)
+uv run python scripts/build_explanations.py        # write the explanations of new or edited rows (model calls)
+uv run python eval/score_explanations.py           # score the written explanations (no calls)
+uv run python eval/confirm_simulation.py           # the tenant-confirmation bounds from saved answers (no calls)
 uv run python scripts/smoke.py                     # one photo call and one text call
 ```
 
@@ -70,7 +110,7 @@ Use it whenever the model or a prompt changes: try the change on dev photos firs
 
 | Path | What |
 |---|---|
-| `app/pipeline.py`, `app/video.py` | The pipeline: propose, second look, decide, explain, check. Video is cut into frames |
+| `app/pipeline.py`, `app/video.py` | The pipeline: propose, second look, the tenant's confirmation, decide, explain, check. Video is cut into frames |
 | `app/llm.py` | The model client: every model call, the JSON check and retries, token and cost records |
 | `app/db.py`, `app/rule_conditions.json` | The decision matrix lookups and the conditions that select a row |
 | `app/thresholds.json` | How many questions to ask, and how many video frames to read and require |
@@ -78,6 +118,7 @@ Use it whenever the model or a prompt changes: try the change on dev photos firs
 | `app/letter.py` | The letter and 311 drafts |
 | `app/case_file.py`, `app/hpd_record.py` | The case file, and the building's HPD record it is built from |
 | `scripts/build_db.py` | Builds the SQLite database from `data/` |
+| `scripts/build_explanations.py`, `data/problem-map/explanations.json` | The explanation of each matrix row, written once and checked |
 | `eval/` | Baseline, scoring, results (the Gemini-era results are in `eval/results/gemini/`) |
 | `docs/plan.md` | The system design, from the hackathon plan |
 | `docs/api.md`, `docs/sample-response.json` | What the backend returns |
@@ -90,7 +131,7 @@ Use it whenever the model or a prompt changes: try the change on dev photos firs
 
 ## Working in this repo
 
-- `data/problem-map/expected-outcomes.csv` is the source of truth for classes and deadlines. It is still a draft: 41 of 92 rows are settled. After changing it, run `make db` and `scripts/render_decision_matrix.py`.
+- `data/problem-map/expected-outcomes.csv` is the source of truth for classes and deadlines. It is still a draft: 41 of 92 rows are settled. After changing it, run `make db`, `scripts/render_decision_matrix.py` and `scripts/build_explanations.py`.
 - Some data exists only on the machine where it was collected and is git-ignored: every `data/*/local/` folder (secondary sources, nyc.gov process pages, the rent-stabilized building list, test media with unsure licences), the full test media, the cached eval results in `var/eval/`, and `.env`. Without the rent-stabilized list the app can't say whether a building is rent-stabilized.
 - `data/README.md` is the original collection spec, kept as a record.
 - Don't commit `.env` or any `local/` folder.

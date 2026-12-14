@@ -1,0 +1,38 @@
+{
+ "rows_with_sections": 91,
+ "covered_up_to_date": [
+  91,
+  91
+ ],
+ "quotes_word_for_word": [
+  258,
+  259
+ ],
+ "supported_quotes": [
+  240,
+  258
+ ],
+ "kept_quotes_still_word_for_word": [
+  240,
+  240
+ ],
+ "rows_with_a_verified_quote": [
+  90,
+  91
+ ],
+ "build": {
+  "model": "deepseek-flash",
+  "run_at": "2026-12-14T08:29:58-0500",
+  "written_now": 91,
+  "failed": {},
+  "tokens_and_cost": {
+   "prompt_tokens": 419437,
+   "completion_tokens": 48406,
+   "reasoning_tokens": 0,
+   "prompt_cache_hit_tokens": 128,
+   "attempts": 182,
+   "usd_peak": 0.183880668,
+   "usd_off_peak": 0.091940334
+  }
+ }
+}
