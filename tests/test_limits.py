@@ -109,6 +109,21 @@ def test_an_oversized_chat_request_is_refused_without_using_a_turn(chat_of_one):
     assert ask(chat_of_one) == 200  # the cap of one is still unused
 
 
+def test_a_crisis_threat_or_lockout_message_gets_its_reply_before_the_cap(chat_of_one, monkeypatch):
+    """Task 008: someone locked out or in crisis never reads "You've reached your hourly limit", and the reply
+    uses no chat turn and no model call."""
+    monkeypatch.setattr(main.pipeline, "ask", lambda *a: pytest.fail("the chat ran"))
+    for _ in range(3):
+        r = chat_of_one.post("/api/ask", json={"question": "my landlord changed the locks"})
+        assert r.status_code == 200
+        assert r.json()["answer"].startswith("Locking you out") and r.json()["covered"] is False
+    monkeypatch.setattr(main.pipeline, "ask", lambda *a: {"answer": "x", "citations": [], "covered": True})
+    assert ask(chat_of_one) == 200  # the cap of one is still unused
+    main.LIMITS["chat"] = (0, 0)  # restored by monkeypatch.setitem in chat_of_one
+    r = chat_of_one.post("/api/ask", json={"question": "I want to end my life"})
+    assert r.status_code == 200 and "988" in r.json()["answer"]  # even with the cap used up
+
+
 def test_a_large_real_analysis_is_not_refused(chat_of_one):
     """8 explained findings (about 10 KB each) and a building record come to under 100 KB, well inside the limit."""
     big = {"question": "Is mould a violation?",

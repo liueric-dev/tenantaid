@@ -486,12 +486,13 @@ ASK_SCHEMA_BASE = {
     "properties": {
         "on_topic": {"type": "boolean"},
         "covered": {"type": "boolean"},
+        "strategy": {"type": "boolean"},
         "answer": {"type": "string"},
         "citations": {"type": "array", "items": {"type": "object", "properties": {
             "section_id": {"type": "string"}, "quote": {"type": "string"}, "supports": {"type": "string"}},
             "required": ["section_id", "quote", "supports"]}},
     },
-    "required": ["on_topic", "covered", "answer", "citations"],
+    "required": ["on_topic", "covered", "strategy", "answer", "citations"],
 }
 GENERAL_SECTIONS = ["st-rpl-223-b", "nyc-hmc-27-2005", "nyc-hmc-27-2115"]
 # Words in a question that point at a problem type. A question about a problem the photo didn't show (or asked
@@ -530,8 +531,41 @@ HOUSING_WORDS = (r"apartment|\bapt\b|landlord|\bsuper\b|superintendent|tenant|\b
                  + "|".join(TOPIC_WORDS.values()))
 OFF_TOPIC = "I can only help with problems in your apartment and your rights as a tenant in New York City."
 MAX_FINDINGS, MAX_FIELD = 10, 300  # how much of the client-sent analysis reaches the chat prompt
+LEGAL_AID = "Legal Aid Society 212-577-3300, or Legal Services NYC 917-661-4500"  # the one place these numbers live
 NO_SOURCE = ("I only answer from housing law and your case, so I won't guess. For a legal question I can't answer, "
-             "a free tenant lawyer can help: Legal Aid Society 212-577-3300, or Legal Services NYC 917-661-4500.")
+             f"a free tenant lawyer can help: {LEGAL_AID}.")
+# Task 008: added by code when the model flags a question about what to do in a dispute (withhold rent, sue, settle).
+# It names concrete help rather than "consult a lawyer first", which the Stanford Legal Design Lab's rubric for legal
+# AI answers marks down for discouraging people from acting.
+REFERRAL = f"A free tenant lawyer can look at your situation: {LEGAL_AID}, or call 311 and ask for the Tenant Helpline."
+LEGAL_AID_NUMBERS = re.findall(r"\d{3}-\d{3}-\d{4}", LEGAL_AID)
+
+
+def _load_safety() -> list[tuple[str, list[re.Pattern], str]]:
+    """data/safety/chat.json: (kind, its words, its full message) for threats, lockouts and self-harm (Task 008)."""
+    d = json.loads((config.DATA / "safety" / "chat.json").read_text())
+    return [(k["kind"], [re.compile(w, re.IGNORECASE) for w in k["words"]],
+             k["message"].format(legal_aid=LEGAL_AID) + " " + d["ending"]) for k in d["kinds"]]
+
+
+SAFETY = _load_safety()
+
+
+def safety_kind(question: str) -> str | None:
+    """'crisis', 'threat' or 'lockout' if the question has one of that kind's words, checked in that order."""
+    for kind, words, _ in SAFETY:
+        if any(w.search(question) for w in words):
+            return kind
+    return None
+
+
+def safety_reply(question: str) -> dict | None:
+    """The fixed reply for a message about a threat, a lockout or self-harm, or None. The right answer to these is
+    known in advance (911, 311, 988), so no model is asked. Checked by /api/ask before the chat cap, and by ask()."""
+    kind = safety_kind(question)
+    if kind is None:
+        return None
+    return {"answer": next(m for k, _, m in SAFETY if k == kind), "citations": [], "covered": False}
 
 
 def topics(text: str) -> list[str]:
@@ -559,6 +593,9 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
     Returns {'answer', 'citations', 'covered'}. Quotes are checked the same way as in add_explanations.
     If the material doesn't cover the question, the answer says so and points to free legal help.
     """
+    safe = safety_reply(question)
+    if safe:
+        return safe
     analysis = analysis if isinstance(analysis, dict) else {}
     findings = [f for f in analysis.get("findings") or [] if isinstance(f, dict)][:MAX_FINDINGS]
     analysis = {**analysis, "findings": findings}
@@ -640,7 +677,12 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
         "it depends on. If no photo has been checked yet, say that a photo will let the app check their own case.\n"
         "- If the material does not answer it, set covered to false, and say in one sentence what you can't answer. "
         "Do not use outside knowledge, and do not guess.\n"
-        "- Never change the class or deadline given in the findings.\n\n"
+        "- Never change the class or deadline given in the findings.\n"
+        "- Set strategy to true if the message asks what the tenant should do in a dispute with the landlord: "
+        "withhold or stop paying rent, break the lease or move out, sue, settle or take an offer, go on rent strike. "
+        "For these, say what the material says the law provides, name any risk the material gives, and give the "
+        "steps from the material that are safe to take (such as written notice, a 311 complaint, an HP action). "
+        "Do not decide for the tenant, and do not tell them to see a lawyer: a referral is added after your answer.\n\n"
         + (f"<earlier_in_this_chat>\n{talk}\n</earlier_in_this_chat>\n\n" if talk else "")
         + f"<question>{question.strip()[:1000]}</question>\n\n"
         "<findings>\n" + ("\n".join(facts) or "No photo has been checked yet.") + "\n</findings>\n\n"
@@ -663,7 +705,10 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
     except Exception:  # noqa: BLE001 - if the support check itself fails, say so instead of dropping quotes
         support = [None] * len(kept)
     kept = [{**c, "support": ok} for c, ok in zip(kept, support, strict=True) if ok is not False]
-    return {"answer": out.get("answer", "").strip(), "citations": kept, "covered": True, "citations_dropped": dropped}
+    answer = out.get("answer", "").strip()
+    if out.get("strategy") and not all(n in answer for n in LEGAL_AID_NUMBERS):
+        answer = f"{answer} {REFERRAL}".strip()
+    return {"answer": answer, "citations": kept, "covered": True, "citations_dropped": dropped}
 
 
 # ---------------------------------------------------------------- the whole thing

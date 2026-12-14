@@ -342,6 +342,34 @@ def test_off_topic_or_uncovered_returns_only_the_fixed_text(db, monkeypatch):
         assert out == {"answer": fixed, "citations": [], "covered": False}
 
 
+def test_a_strategy_question_gets_the_referral_once(db, monkeypatch):
+    """Task 008: when the model flags a question about what to do in a dispute, code adds the legal-aid referral,
+    unless the answer already has the lines. Without the flag nothing is added."""
+    own_connection(db, monkeypatch)
+    monkeypatch.setattr(p, "check_support", lambda kept: [True] * len(kept))
+    law = "The law lets you file an HP action in Housing Court."
+    sent = {}
+    for strategy, answer, expected in (
+            (True, law, f"{law} {p.REFERRAL}"),
+            (True, f"{law} A free tenant lawyer can help: {p.LEGAL_AID}.", f"{law} A free tenant lawyer can help: {p.LEGAL_AID}."),
+            (False, law, law)):
+        def model(parts, schema, thinking, s=strategy, a=answer):
+            sent["schema"], sent["prompt"] = schema, parts[0]
+            return {"on_topic": True, "covered": True, "strategy": s, "answer": a, "citations": []}
+
+        monkeypatch.setattr(p.llm, "generate_json", model)
+        out = p.ask("Should I withhold my rent until the landlord fixes the heat?", None, None)
+        assert out["answer"] == expected and out["answer"].count("212-577-3300") <= 1
+    assert "strategy" in sent["schema"]["required"] and "Set strategy to true" in sent["prompt"]
+    # off topic or not covered: still the fixed text, whatever the flag says (NO_SOURCE has the lines already)
+    for reply, fixed in (({"on_topic": False, "covered": True}, p.OFF_TOPIC),
+                         ({"on_topic": True, "covered": False}, p.NO_SOURCE)):
+        monkeypatch.setattr(p.llm, "generate_json",
+                            lambda parts, schema, thinking, r=reply: {**r, "strategy": True, "answer": "x", "citations": []})
+        assert p.ask("Should I sue my landlord?", None, None)["answer"] == fixed
+    assert p.LEGAL_AID in p.NO_SOURCE and p.LEGAL_AID in p.REFERRAL  # the numbers live in one place
+
+
 def test_only_a_bounded_part_of_the_sent_analysis_reaches_the_prompt(db, monkeypatch):
     own_connection(db, monkeypatch)
     sent = {}

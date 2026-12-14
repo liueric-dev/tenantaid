@@ -1,0 +1,58 @@
+{
+ "about": "Task 008. Messages about threats, lockouts or self-harm get a fixed reply from code, before the chat cap and with no model call. Words are Python regular expressions, matched case-insensitively against the tenant's question only. {legal_aid} is filled in from pipeline.LEGAL_AID, so the legal-aid numbers live in one place. The ending is added to every message. Each number in a message has the URL of its owner's page where it was checked (Dec 14, 2026). Every pattern has near-miss tests in tests/test_safety.py.",
+ "ending": "If you're safe and want to ask about your apartment, ask again in other words.",
+ "kinds": [
+  {
+   "kind": "crisis",
+   "words": [
+    "\\bkill(ing)? myself\\b",
+    "\\bsuicid",
+    "\\bself[- ]?harm",
+    "\\bend(ing)? (my (own )?life|it all)\\b",
+    "\\btak(e|ing) my (own )?life\\b",
+    "\\b(want(ed)? to|going to|gonna|thinking (about|of)|might|plan(ning)? to) (hurt|hurting|harm|harming|cut|cutting) myself\\b",
+    "\\b(want(ed)?|wanting) to die\\b",
+    "\\bdon['’]?t want to (live|be alive|be here anymore)\\b",
+    "\\bbetter off dead\\b"
+   ],
+   "message": "I'm sorry you're going through this. You can call or text 988 to reach the 988 Suicide & Crisis Lifeline, any time. It's free and confidential, and you can also chat at 988lifeline.org. If you are in danger right now, call 911.",
+   "numbers": {
+    "988": "https://988lifeline.org/get-help/",
+    "911": "https://www.nyc.gov/site/nypd/services/victim-services/how-to-report-a-crime.page"
+   }
+  },
+  {
+   "kind": "threat",
+   "words": [
+    "\\bthreat(en|ened|ening|ens)?\\b[^.?!]{0,40}\\b(beat|hurt|hit|kill|attack|stab|shoot|punch|harm|rape)\\b",
+    "\\b(said|says|told me|tells me|warned)\\b[^.?!]{0,20}\\b(he|she|they)(['’]d| would| will|['’]ll|['’]s going to|['’]re going to| is going to| are going to| was going to| were going to) (hurt|kill|beat|hit|shoot|stab|attack) (me|us|you|my (wife|husband|partner|kids?|children|son|daughter|family))\\b",
+    "\\bwith an? (knife|gun|pistol|weapon|machete)\\b",
+    "\\b(pulled|showed|pointed|waved) (a|his|her|their) (knife|gun|pistol|weapon)\\b",
+    "\\b(he|she|they|landlord|super|superintendent|owner|manager|someone|somebody|man|woman|guy|son|brother|neighbou?r|worker)\\b[^.?!]{0,20}\\b(hit|punched|slapped|attacked|assaulted|shoved|pushed|choked|kicked|beat) (me|us|my (wife|husband|partner|kids?|children|son|daughter))\\b(?! (to|into)\\b)",
+    "\\b(afraid|scared|fear(ful)?) for my (life|safety)\\b"
+   ],
+   "message": "If someone has threatened to hurt you, or has hurt you, call 911. That is a matter for the police, not a housing question, and you can ask for a translator on the call. If you are not in danger right now and want help with your landlord, a free tenant lawyer can help: {legal_aid}.",
+   "numbers": {
+    "911": "https://www.nyc.gov/site/nypd/services/victim-services/how-to-report-a-crime.page",
+    "212-577-3300": "https://legalaidnyc.org/get-help/",
+    "917-661-4500": "https://www.legalservicesnyc.org/"
+   }
+  },
+  {
+   "kind": "lockout",
+   "words": [
+    "(?<!\\bI )(?<!\\bwe )\\bchang(ed|ing)\\b[^.?!]{0,15}\\blocks?\\b",
+    "\\block(ed|ing|s)? (me|us|my (family|kids|children|wife|husband|partner)) out\\b",
+    "\\b(won['’]?t|will not|wouldn['’]?t|doesn['’]?t|refuses? to|refused to) let (me|us) (back )?in(to)? (my|our|the) (apartment|home|unit|place|room)\\b",
+    "\\b(cut|cutting|shut|shutting|turned|turning)\\b[^.?!]{0,60}\\b(force|forcing|make|making|get|getting|push|pushing|drive|driving|scare|scaring)s? (me|us) ((move )?out|to (leave|move))\\b"
+   ],
+   "message": "Locking you out, or cutting your utilities to force you out, is illegal in New York City, even without a lease if you've lived there at least 30 days. Call 911 right away: a lockout is a crime, and the police can keep the peace while you get back in. Then call 311 and ask for the Tenant Helpline, to be referred to a free lawyer. If the police don't get you back in, go to the Housing Court in your borough right away to ask to be put back in. If your heat, hot water or electricity was shut off, call 311 and ask for HPD. A free tenant lawyer can also help: {legal_aid}.",
+   "numbers": {
+    "911": "https://www.nyc.gov/site/mayorspeu/resources/illegal-lockouts.page",
+    "311": "https://www.nyc.gov/site/mayorspeu/resources/illegal-lockouts.page",
+    "212-577-3300": "https://legalaidnyc.org/get-help/",
+    "917-661-4500": "https://www.legalservicesnyc.org/"
+   }
+  }
+ ]
+}
