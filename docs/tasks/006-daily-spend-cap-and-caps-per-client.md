@@ -80,5 +80,7 @@ the hosting decision. Any of these can be proposed as a later task.
 
 - `make lint` and `make test` pass.
 - README and `docs/api.md` are updated.
-- On the dev server, using a throwaway `runtime.db` (not the one in `var/`): with `LIMIT_USD_PER_DAY=0.001`, the first
-  photo is answered, the next new photo gets 503, and a follow-up answer on the first still works.
+- On the dev server, using a throwaway `runtime.db` (not the one in `var/`): with `LIMIT_USD_PER_DAY=0.002`, the first
+  photo is answered, the next new photo gets 503, and a follow-up answer on the first still works. (The cap is checked
+  before each call, so it has to fit one whole photo: a photo with a problem is two calls, about $0.0013 and $0.0006.
+  At $0.001 the first call alone reaches the cap, so the second look is refused and even the first photo gets 503.)
