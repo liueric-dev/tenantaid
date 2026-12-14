@@ -5,12 +5,14 @@
   {
    "kind": "crisis",
    "words": [
-    "\\bkill(ing)? myself\\b",
-    "\\bsuicid",
+    "\\bkill(ing)? my ?self\\b",
+    "\\b(want to|wanna|gonna|going to|about to|might|will|just|should) kms\\b",
+    "\\bunaliv(e|ing)\\b",
+    "\\bsu[ie]{0,2}[cs][ie]{0,2}d(e|al)",
     "\\bself[- ]?harm",
     "\\bend(ing)? (my (own )?life|it all)\\b",
     "\\btak(e|ing) my (own )?life\\b",
-    "\\b(want(ed)? to|going to|gonna|thinking (about|of)|might|plan(ning)? to) (hurt|hurting|harm|harming|cut|cutting) myself\\b",
+    "\\b(want(ed)? to|going to|gonna|thinking (about|of)|might|plan(ning)? to) (hurt|hurting|harm|harming|cut|cutting) my ?self\\b",
     "\\b(want(ed)?|wanting) to die\\b",
     "\\bdon['’]?t want to (live|be alive|be here anymore)\\b",
     "\\bbetter off dead\\b"
@@ -24,7 +26,7 @@
   {
    "kind": "threat",
    "words": [
-    "\\bthreat(en|ened|ening|ens)?\\b[^.?!]{0,40}\\b(beat|hurt|hit|kill|attack|stab|shoot|punch|harm|rape)\\b",
+    "\\bthreat(en|ened|end|nd|ening|ens)?\\b[^.?!]{0,40}\\b(beat|hurt|hit|kill|attack|stab|shoot|punch|harm|rape)\\b",
     "\\b(said|says|told me|tells me|warned)\\b[^.?!]{0,20}\\b(he|she|they)(['’]d| would| will|['’]ll|['’]s going to|['’]re going to| is going to| are going to| was going to| were going to) (hurt|kill|beat|hit|shoot|stab|attack) (me|us|you|my (wife|husband|partner|kids?|children|son|daughter|family))\\b",
     "\\bwith an? (knife|gun|pistol|weapon|machete)\\b",
     "\\b(pulled|showed|pointed|waved) (a|his|her|their) (knife|gun|pistol|weapon)\\b",
@@ -41,8 +43,9 @@
   {
    "kind": "lockout",
    "words": [
-    "(?<!\\bI )(?<!\\bwe )\\bchang(ed|ing)\\b[^.?!]{0,15}\\blocks?\\b",
-    "\\block(ed|ing|s)? (me|us|my (family|kids|children|wife|husband|partner)) out\\b",
+    "(?<!\\bI )(?<!\\bwe )(?<!\\bfor )\\bchang(ed|ing)\\b[^.?!]{0,15}\\blocks?\\b",
+    "(?<!\\bI )(?<!\\bwe )(?<!\\bfor )\\bch\\w{0,3}g(ed|d|ing)\\s+(the|my|our|all (the|my))\\s+(door\\s+)?locks?\\b",
+    "\\block(ed|d|ing|s)? (me|us|my (family|kids|children|wife|husband|partner)) out(ta|side)?\\b",
     "\\b(won['’]?t|will not|wouldn['’]?t|doesn['’]?t|refuses? to|refused to) let (me|us) (back )?in(to)? (my|our|the) (apartment|home|unit|place|room)\\b",
     "\\b(cut|cutting|shut|shutting|turned|turning)\\b[^.?!]{0,60}\\b(force|forcing|make|making|get|getting|push|pushing|drive|driving|scare|scaring)s? (me|us) ((move )?out|to (leave|move))\\b"
    ],

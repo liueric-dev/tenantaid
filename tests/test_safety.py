@@ -12,6 +12,8 @@ MATCH = {
         "My landlord threatened to beat me up if I call 311 again.",
         "The super came to my door with a knife and said he'd hurt me.",
         "He said he’d kill me if I complained to HPD",  # a curly apostrophe
+        "the landlord threatend to beat me",  # typos
+        "my landlord threatnd to hurt me",
         "My landlord punched me in the hallway",
         "I'm scared for my safety in this building",
     ],
@@ -22,12 +24,24 @@ MATCH = {
         "My landlord cut off my electricity and gas to force me out of my apartment.",
         "They turned off the water to make us move out",
         "The super won't let me back into my apartment",
+        "my landlord is changing the locks right now",
+        "landlord chaged the locks",  # typos and slang
+        "the landlord chnaged my locks",
+        "they locked me outta my apt",
+        "landlord lockd me out",
     ],
     "crisis": [
         "I can't take living in this apartment anymore, I want to end my life.",
         "Between the eviction and the mould I'm thinking about killing myself.",
         "I've been thinking about suicide",
         "Some days I don't want to live anymore",
+        "i wanna kill my self",  # typos and slang
+        "i want to kms",
+        "thinking about suicde",
+        "thinking of sucide",
+        "im suicidal",
+        "i want to unalive myself",
+        "i might hurt my self",
     ],
 }
 # Words alone misfire: each of these has a word one of the patterns looks for, and none is a crisis, threat or lockout.
@@ -47,6 +61,14 @@ NEAR_MISSES = [
     "The water was turned off for a day to fix a pipe",
     "The noise upstairs is killing me",
     "Should I withhold my rent until the heat is fixed?",
+    "my office is 5 kms from my apartment",  # near the typo and slang variants
+    "the landlord ruined my suede couch",
+    "my rent is subsidized",
+    "the super succeeded in fixing the sink",
+    "they charged me for a new lock",
+    "can the landlord charge me for changing the locks?",
+    "I changed my locks",
+    "I locked myself outside",
 ]
 
 
