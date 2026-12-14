@@ -13,7 +13,7 @@ COPY scripts ./scripts
 COPY data ./data
 RUN uv run python scripts/build_db.py
 
-# Set GEMINI_API_KEY and NYC_OPENDATA_APP_TOKEN in the host's settings; never bake them into the image.
+# Set DEEPSEEK_API_KEY and NYC_OPENDATA_APP_TOKEN in the host's settings; never bake them into the image.
 ENV PORT=8000
 EXPOSE 8000
 CMD ["sh", "-c", "uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

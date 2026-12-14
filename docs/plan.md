@@ -110,11 +110,11 @@ One function, `analyze(photo, address)`, called by both the app and the evaluati
 | # | Step | What does it | What it does |
 |---|---|---|---|
 | 1 | Intake | Code | Takes a photo, from the grid of held-out test items or by upload. |
-| 2 | Detect | Decisions API (`gemini-decision-1`) | One yes/no question per problem type, plus a size-bin choice for mould. Thresholds are set from the dev set. If nothing clears a threshold, the answer is "nothing found". |
-| 3 | Describe | Gemini 4 Hydrogen | For each detected problem: what it is, where it is in the frame, how bad it looks. |
+| 2 | Detect | Decisions API (`gemini-decision-1`); since Task 004, DeepSeek `deepseek-flash` | One yes/no question per problem type, plus a size-bin choice for mould. Thresholds are set from the dev set. If nothing clears a threshold, the answer is "nothing found". (Since Task 004: the model proposes problems, and one second call confirms two look-alike-prone types and reads the facts and photo quality; no thresholds.) |
+| 3 | Describe | Gemini 4 Hydrogen; since Task 004, `deepseek-flash` | For each detected problem: what it is, where it is in the frame, how bad it looks. |
 | 4 | Facts | Code, live city data | A typed address gives year built, units, rent-stabilized status and open violations. The tenant is asked a question only when a rule depends on it (for example a child under 6). |
 | 5 | Map to the law | Code, no model | Problem type plus facts selects rows in the problem map: HPD order, class, deadline and section ids. Unsettled rows are shown as "class not settled". |
-| 6 | Explain and draft | Gemini 4 Argon (Carbon measured at about 100 s per answer on the day) | Writes rights, duties, next steps and the letter from only the matched sections. Code rejects any citation or quote that isn't in the text it was given. |
+| 6 | Explain and draft | Gemini 4 Argon (Carbon measured at about 100 s per answer on the day); since Task 004, `deepseek-flash` with thinking off | Writes rights, duties, next steps and the letter from only the matched sections. Code rejects any citation or quote that isn't in the text it was given. |
 | 7 | Case record | Code | Drafting the letter saves the building, problem, class and deadline. |
 | 8 | Follow-up agent | Managed Agents (replaced by code and one model call in Task 001, `app/case_file.py`) | Takes a case record, checks HPD's records for the building, and drafts the next step. It drafts and never sends. Triggered by hand in the demo. |
 | 9 | Screens | Web page | Findings (evidence, law text, deadline, next step) and proof (numbers against the baseline, failures). |

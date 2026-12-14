@@ -43,8 +43,8 @@
     {
       "problem_type": "mold",
       "title": "Mould",
-      "probability": 0.88,
-      "confidence": "high",
+      "probability": null,
+      "confidence": null,
       "description": "Dark mould growth across the lower half of the wall beside the window, with staining at the baseboard.",
       "where": "Lower half of the wall, left of the window",
       "outcome": "violation",
@@ -66,8 +66,7 @@
           "name": "mold_area_sqft",
           "label": "Mould area",
           "value": 12,
-          "source": "photo",
-          "confidence": 0.42
+          "source": "photo"
         },
         {
           "name": "building_kind",
@@ -84,7 +83,8 @@
           "quote": "the exact words quoted from the section go here",
           "supports": "The class for mould of this size",
           "checked": true,
-          "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/..."
+          "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/...",
+          "support": true
         }
       ],
       "explanation": {
@@ -115,17 +115,17 @@
   "unclear": [
     {
       "problem_type": "peeling-paint",
-      "probability": 0.31,
+      "probability": null,
       "what_was_seen": "Some lifting at the edge of the paint near the baseboard.",
       "request": "Take a closer photo of the paint in good light, at an angle that shows it lifting from the surface."
     }
   ],
   "photo_quality": {
     "scores": {
-      "sharp_and_lit": 0.91,
-      "close_enough": 0.84,
-      "shows_location": 0.77,
-      "has_scale_reference": 0.12
+      "sharp_and_lit": true,
+      "close_enough": true,
+      "shows_location": true,
+      "has_scale_reference": false
     },
     "good_for_evidence": false,
     "retake_requests": [
@@ -141,16 +141,12 @@
       "not_settled": "The app found the problem but the sources don't settle the outcome. Show next_steps only.",
       "needs_answer": "The app can't choose until the tenant answers the items in questions. Show them as a short form, then call again with the answers."
     },
-    "confidence_values": [
-      "high",
-      "medium",
-      "low"
-    ],
     "nothing_found": "When true, findings is empty. Say so plainly.",
     "out_of_scope": "When the photo shows something outside the decision tree, this is {description, tenant_responsibility}. It is where a Shopify suggestion would attach.",
     "no_boxes": "The models describe where a problem is in words (the where field). They don't return coordinates, so don't design boxes drawn on the photo.",
     "arrival_order": "Parts arrive at different times: detection at about 1 second, description at about 6, the law explanation at about 13. Design each part to appear when ready.",
     "unclear": "Problems the app thought it saw but couldn't confirm. Not reported as problems. Show the request and let the tenant add another photo.",
-    "photo_quality": "Advice about the photo as evidence. The problem is still reported. Show retake_requests when good_for_evidence is false."
+    "photo_quality": "Advice about the photo as evidence. The problem is still reported. Show retake_requests when good_for_evidence is false.",
+    "probability_and_confidence": "Always null, and probabilities is always {}: the model answers yes or no and gives no probability. The keys stay so older screens keep working."
   }
 }

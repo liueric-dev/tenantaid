@@ -11,27 +11,21 @@ DB_PATH = VAR / "tenant.db"
 
 load_dotenv(ROOT / ".env")
 
-# Model ids, from docs/GEMINI.md. Each has one job.
-# Proposes which problems a photo shows and describes them. On 220 dev photos, confirmed by the Decisions
-# API: Hydrogen as proposer matched the key on 74%; Argon's proposals projected to about 80%.
-MODEL_DESCRIBE = "gemini-4-argon"
-# Bump when the proposing prompt changes, so cached evaluation results are not reused.
-# p1: "list only the problems that are clearly visible" (74% exact on 220 dev photos). p2: "list every problem
-# that is visible" scored 69%, with more false reports, so p1 was kept.
-PROPOSE_VERSION = "p1"
-# Step 6: explain the law and draft. Measured Nov 21 on one finding: Argon 10.6 s, Hydrogen 17.2 s,
-# Carbon 103.8 s, all with every quote verified. Carbon is too slow for a live answer today.
-MODEL_EXPLAIN = "gemini-4-argon"
-MODEL_BASELINE = "gemini-4-argon"  # the single-call baseline uses the same model the system reasons with
-DECISIONS_TIMEOUT_S = 15  # normally about 1 second
+# The model, and who serves it. Every model call goes through app/llm.py. Chosen in Task 004 from the trial in
+# eval/results/deepseek-trial.md. Before deploying, decide who serves production traffic: DeepSeek's own API is run
+# from China. Changing host is this URL (and the key).
+MODEL = "deepseek-flash"
+LLM_BASE_URL = "https://api.deepseek.com"
 MODEL_TIMEOUT_S = 60
-DESCRIBE_THINKING = "LOW"
-EXPLAIN_THINKING = "LOW"
-MODEL_DECIDE = "gemini-decision-1"  # step 2: yes/no and choice verdicts with probabilities
-# The Decisions API exists only on v1beta; the SDK's default version returns 404 for it.
-DECISIONS_API_VERSION = "v1beta"
+# Thinking per kind of job, as measured in the trial: photos read better with some thinking; text doesn't need it.
+PHOTO_THINKING = "low"
+TEXT_THINKING = "off"
+# Bump when the proposing prompt changes, so cached evaluation results are not reused.
+# p1: "list only the problems that are clearly visible" (74% exact on 220 dev photos with Gemini). p2: "list every
+# problem that is visible" scored 69%, with more false reports, so p1 was kept.
+PROPOSE_VERSION = "p1"
 
-REQUIRED_KEYS = ["GEMINI_API_KEY", "NYC_OPENDATA_APP_TOKEN"]
+REQUIRED_KEYS = ["DEEPSEEK_API_KEY", "NYC_OPENDATA_APP_TOKEN"]
 
 
 def key(name: str) -> str:

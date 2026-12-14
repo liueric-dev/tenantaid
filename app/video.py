@@ -59,21 +59,26 @@ def confirming_frames_needed(frame_count: int) -> int:
 
 
 def merge(per_frame: list[tuple[float, dict]]) -> tuple[list[dict], dict]:
-    """Group frame findings by problem type. Returns (reported findings, counts of everything seen)."""
-    seen: dict[str, list[tuple[float, dict]]] = {}
+    """Group frame findings by problem type. Returns (reported findings, counts of everything seen).
+
+    The frame shown for a finding is the first one the model judged good enough for evidence, else the middle one;
+    findings seen in more frames come first."""
+    seen: dict[str, list[tuple[float, dict, bool]]] = {}
     for t, res in per_frame:
+        good = bool((res.get("photo_quality") or {}).get("good_for_evidence"))
         for f in res["findings"]:
-            seen.setdefault(f["problem_type"], []).append((t, f))
+            seen.setdefault(f["problem_type"], []).append((t, f, good))
     need = confirming_frames_needed(len(per_frame))
     out = []
     for hits in seen.values():
         if len(hits) < need:
             continue
-        t_best, best = max(hits, key=lambda h: h[1]["probability"])
-        times = sorted(t for t, _ in hits)
+        hits.sort(key=lambda h: h[0])
+        t_best, best, _ = next((h for h in hits if h[2]), hits[len(hits) // 2])
+        times = [t for t, _, _ in hits]
         out.append({**best, "time_s": t_best, "seen_at_s": times, "time_range_s": [times[0], times[-1]],
                     "frames_confirming": len(hits)})
-    out.sort(key=lambda f: -f["probability"])
+    out.sort(key=lambda f: -f["frames_confirming"])
     return out, {k: len(v) for k, v in seen.items()}
 
 

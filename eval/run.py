@@ -2,13 +2,15 @@
 
     uv run python eval/run.py --set dev --limit 80          # while building; uses dev-split photos only
     uv run python eval/run.py --set test                     # the frozen test set; run once, at the end
-    uv run python eval/run.py --set dev --limit 220 --every 4 --provider deepseek --thinking off   # Task 003
-    options: --only system|baseline   --law (also score citations on correct detections)   --workers N
-    --provider deepseek runs the single-call baseline on DeepSeek (eval/deepseek.py), dev photos only.
+    uv run python eval/run.py --set dev --limit 220 --every 4               # a quarter of the dev photos
+    options: --only system|baseline   --workers N   --every N --start K (score every Nth item from the Kth)
 
 Follows data/media/review/scoring-rules.md. The answer key for the test set is decisions.json with
 freeze-addendum.json applied on top; neither file is ever written to. Each item's raw result is cached
 under var/eval/ so an interrupted run resumes, and every failed call is counted and reported.
+Every call goes to config.MODEL through app/llm.py; the token record and cost of each item is kept with its result.
+The Gemini runs of Nov 2026 are in eval/results/gemini/ (Task 003 explored DeepSeek setups with options removed
+since; see eval/results/deepseek-trial.md and git history).
 """
 import argparse
 import json
@@ -20,11 +22,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from google.genai import types
-
-from app import config, pipeline
+from app import config, llm, pipeline
 from app import db as dbm
-from eval import deepseek
 
 MEDIA = config.DATA / "media"
 REVIEW = MEDIA / "review"
@@ -95,12 +94,11 @@ def load_dev(limit: int | None) -> tuple[list[dict], dict]:
 # ---------------------------------------------------------------- the two predictors
 
 def system_predict(item: dict) -> dict:
-    data, mime = item["file"].read_bytes(), MIME[item["file"].suffix.lower()]
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        det, prop = pool.submit(pipeline.detect, data, mime), pool.submit(pipeline.propose, data, mime)
-        det, prop = det.result(), prop.result()
-    return {"probabilities": det["probabilities"], "answers": det["answers"],
-            "proposed": [f["problem_type"] for f in prop["findings"]]}
+    """The production photo path: pipeline.look (the proposal, then the second look if anything was proposed)."""
+    llm.reset()
+    seen = pipeline.look(item["file"].read_bytes(), MIME[item["file"].suffix.lower()])
+    return {"proposed": [f["problem_type"] for f in seen["desc"].get("findings", [])], "check": seen["check"],
+            "_calls": llm.calls()}
 
 
 BASELINE_SCHEMA = {
@@ -134,49 +132,10 @@ BASELINE_PROMPT = (
 
 
 def baseline_predict(item: dict) -> dict:
-    data = item["file"].read_bytes()
-    part = types.Part.from_bytes(data=data, mime_type=MIME[item["file"].suffix.lower()])
-    return pipeline._generate_json(config.MODEL_BASELINE, [part, BASELINE_PROMPT], BASELINE_SCHEMA, "LOW")
-
-
-def deepseek_baseline_predict(item: dict) -> dict:
-    """The same single call, sent to DeepSeek (pipeline._generate_json is replaced in main), with its token record."""
-    deepseek.reset()
-    out = baseline_predict(item)
-    return {**out, "_calls": deepseek.calls()}
-
-
-def deepseek_propose_predict(item: dict) -> dict:
-    """Production's proposing prompt (pipeline.propose) on DeepSeek, with no confirming step after it."""
-    deepseek.reset()
-    out = pipeline.propose(item["file"].read_bytes(), MIME[item["file"].suffix.lower()])
-    return {**out, "_calls": deepseek.calls()}
-
-
-VERIFY_TYPES = ("wall-ceiling-damage", "peeling-paint")
-
-
-def deepseek_verify_predict(item: dict) -> dict:
-    """Propose with production's prompt, then one yes/no call for any proposed type in VERIFY_TYPES (Task 003)."""
-    deepseek.reset()
-    data, mime = item["file"].read_bytes(), MIME[item["file"].suffix.lower()]
-    out = pipeline.propose(data, mime)
-    proposed = sorted({f["problem_type"] for f in out.get("findings", []) if f["problem_type"] in CORE})
-    ask = [t for t in proposed if t in VERIFY_TYPES]
-    answers = {}
-    if ask:
-        lines = "\n".join(f"- {t}: {pipeline.DEFINITIONS[t]}" for t in ask)
-        prompt = ("This is a photo from a rented apartment. For each problem below, answer true only if the photo clearly "
-                  f"shows that problem itself, and false if it doesn't or you aren't sure.\n{lines}")
-        schema = {"type": "object", "properties": {t: {"type": "boolean"} for t in ask}, "required": ask}
-        answers = pipeline._generate_json(config.MODEL_DESCRIBE, [types.Part.from_bytes(data=data, mime_type=mime), prompt],
-                                          schema, "LOW")
-    kept = [t for t in proposed if t not in VERIFY_TYPES or answers.get(t) is True]
-    return {"proposed": proposed, "verify_answers": answers, "kept": kept, "_calls": deepseek.calls()}
-
-
-def proposed_labels(res: dict) -> list[str]:
-    return sorted({f["problem_type"] for f in res.get("findings", []) if f["problem_type"] in CORE})
+    llm.reset()
+    image = llm.Image(item["file"].read_bytes(), MIME[item["file"].suffix.lower()])
+    out = llm.generate_json([image, BASELINE_PROMPT], BASELINE_SCHEMA, config.PHOTO_THINKING)
+    return {**out, "_calls": llm.calls()}
 
 
 def run_all(items: list[dict], name: str, fn, out_dir: Path, workers: int) -> dict[str, dict]:
@@ -209,21 +168,14 @@ def run_all(items: list[dict], name: str, fn, out_dir: Path, workers: int) -> di
 # ---------------------------------------------------------------- scoring
 
 def system_labels(res: dict) -> list[str]:
-    return sorted(pipeline.confirmed_types(res["proposed"], res["probabilities"]))
-
-
-def detector_only_labels(res: dict) -> list[str]:
-    """The first design, kept so the report can show what changed: the Decisions API alone."""
-    return sorted(pipeline.detected_types(res["probabilities"]))
+    return sorted(t for t in pipeline.confirmed_types(res["proposed"], res["check"]) if t in CORE)
 
 
 def system_bin(res: dict) -> str:
-    a, cut = res["answers"], pipeline.THRESHOLDS["fact"]
-    tile = (a.get("f_mold_tile_only") or {}).get("noul", 0)
-    if tile >= max(cut, 0.5):
+    c = res["check"]
+    if c.get("f_mold_tile_only") == "yes":
         return "tile-grout"
-    size = a.get("f_mold_size") or {}
-    return SYSTEM_BIN.get(size.get("choice"), "cant-tell") if size.get("confidence", 0) >= cut else "cant-tell"
+    return SYSTEM_BIN.get(c.get("f_mold_size"), "cant-tell")
 
 
 def baseline_labels(res: dict) -> list[str]:
@@ -328,6 +280,17 @@ def score_baseline_citations(items: list[dict], results: dict[str, dict]) -> dic
             "citation_is_law_for_that_problem": [right, total]}
 
 
+def timing_and_cost(res: dict[str, dict]) -> dict:
+    ok = [r for r in res.values() if r["ok"]]
+    secs = sorted(r["seconds"] for r in ok)
+    spend = llm.summarise([c for r in ok for c in r["result"].get("_calls", [])])
+    return {"median_seconds": secs[len(secs) // 2] if secs else None,
+            "p90_seconds": secs[max(0, int(0.9 * len(secs)) - 1)] if secs else None,
+            "tokens_and_cost": spend,
+            "per_photo": {k: round(spend[k] / len(ok), 6) if ok else None
+                          for k in ("prompt_tokens", "completion_tokens", "reasoning_tokens", "usd_peak", "usd_off_peak")}}
+
+
 def pct(pair) -> str:
     return f"{pair[0]}/{pair[1]}" + (f" ({100 * pair[0] / pair[1]:.0f}%)" if pair[1] else "")
 
@@ -338,46 +301,41 @@ def main() -> None:
     ap.add_argument("--limit", type=int)
     ap.add_argument("--only", choices=["system", "baseline"])
     ap.add_argument("--workers", type=int, default=8)
-    ap.add_argument("--every", type=int, default=1, help="DeepSeek only: score every Nth item")
-    ap.add_argument("--provider", choices=["gemini", "deepseek"], default="gemini")
-    ap.add_argument("--thinking", choices=sorted(deepseek.THINKING), default="off", help="DeepSeek only")
-    ap.add_argument("--prompt", choices=["baseline", "propose", "propose-verify"], default="baseline",
-                    help="DeepSeek only: the single-call baseline prompt, production's proposing prompt, or that "
-                         "plus a yes/no check for wall-ceiling-damage and peeling-paint")
-    ap.add_argument("--start", type=int, default=0, help="DeepSeek only: with --every, the first item to take")
+    ap.add_argument("--every", type=int, default=1, help="score every Nth item")
+    ap.add_argument("--start", type=int, default=0, help="with --every, the first item to take")
     args = ap.parse_args()
-    if args.provider == "deepseek":
-        if args.set != "dev":
-            ap.error("--provider deepseek is for dev photos only (Task 003)")
-        return run_deepseek(args)
+    if args.set == "test" and (args.every != 1 or args.start):
+        ap.error("the test set is scored whole")
 
     items, skipped = load_test() if args.set == "test" else load_dev(args.limit)
+    items = items[args.start :: args.every]
     root = config.VAR / "eval" / args.set
     report: dict = {"set": args.set, "items": len(items), "skipped": skipped,
                     "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                    "thresholds": pipeline.THRESHOLDS,
-                    "models": {"detect": config.MODEL_DECIDE, "baseline": config.MODEL_BASELINE}}
+                    "model": config.MODEL, "photo_thinking": config.PHOTO_THINKING,
+                    "propose_version": config.PROPOSE_VERSION}
     print(f"{args.set}: {len(items)} photos", skipped or "")
 
     if args.only != "baseline":
-        res = run_all(items, "system", system_predict, root / f"system-{config.MODEL_DESCRIBE}-{config.PROPOSE_VERSION}", args.workers)
+        res = run_all(items, "system", system_predict, root / f"system-{config.MODEL}-{config.PROPOSE_VERSION}", args.workers)
         ok = {i: r["result"] for i, r in res.items() if r["ok"]}
-        report["detector_only_v1"] = {"detection": score_detection(items, {i: detector_only_labels(r) for i, r in ok.items()})}
         report["system"] = {
             "detection": score_detection(items, {i: system_labels(r) for i, r in ok.items()}),
+            "proposals_alone": score_detection(items, {i: sorted({t for t in r["proposed"] if t in CORE})
+                                                       for i, r in ok.items()}),
             "mold": score_mold(items, {i: system_bin(r) for i, r in ok.items()}),
             "errors": {i: r["error"] for i, r in res.items() if not r["ok"]},
-            "median_seconds": sorted(r["seconds"] for r in res.values())[len(res) // 2] if res else None,
+            **timing_and_cost(res),
         }
     if args.only != "system":
-        res = run_all(items, "baseline", baseline_predict, root / "baseline", args.workers)
+        res = run_all(items, "baseline", baseline_predict, root / f"baseline-{config.MODEL}", args.workers)
         ok = {i: r["result"] for i, r in res.items() if r["ok"]}
         report["baseline"] = {
             "detection": score_detection(items, {i: baseline_labels(r) for i, r in ok.items()}),
             "mold": score_mold(items, {i: baseline_bin(r) for i, r in ok.items()}),
             "citations": score_baseline_citations(items, res),
             "errors": {i: r["error"] for i, r in res.items() if not r["ok"]},
-            "median_seconds": sorted(r["seconds"] for r in res.values())[len(res) // 2] if res else None,
+            **timing_and_cost(res),
         }
 
     out = config.VAR / "eval" / f"{args.set}-results.json"
@@ -392,6 +350,12 @@ def main() -> None:
         print("   false alarms: " + ", ".join(f"{k} {pct(v)}" for k, v in d["false_alarms"].items()))
         print("   per type (found, false reports): " + "; ".join(
             f"{t} {v['found'][0]}/{v['found'][1]}, {v['false_reports']}" for t, v in d["per_type"].items()))
+        if "proposals_alone" in report[name]:
+            a = report[name]["proposals_alone"]
+            print(f"   proposals alone, without the check: exact {pct(a['exact_match'])}, found {pct(a['recall'])}")
+        pp = report[name]["per_photo"]
+        print(f"   per photo: {pp['prompt_tokens']} input, {pp['completion_tokens']} output tokens; "
+              f"${pp['usd_peak']} peak, ${pp['usd_off_peak']} off-peak; slowest 10% {report[name]['p90_seconds']} s")
         m = report[name]["mold"]
         if m["exact_agreement"][1] or m["abstained_when_reviewer_could_not_tell"][1]:
             print(f"   mould size: exact {pct(m['exact_agreement'])}, within one bin {pct(m['within_one_bin'])}, "
@@ -401,58 +365,6 @@ def main() -> None:
             c = report[name]["citations"]
             print(f"   citations on correct detections: real section {pct(c['citation_is_a_real_section'])}, "
                   f"law for that problem {pct(c['citation_is_law_for_that_problem'])}")
-    print(f"\nwrote {out}")
-
-
-def run_deepseek(args) -> None:
-    pipeline._generate_json = deepseek.generator(args.thinking)
-    items = load_dev(args.limit)[0][args.start :: args.every]
-    if args.prompt == "propose-verify":
-        name, predict, labels = (f"propose-verify-{deepseek.MODEL}-{args.thinking}-{config.PROPOSE_VERSION}",
-                                 deepseek_verify_predict, lambda r: r["kept"])
-    elif args.prompt == "propose":
-        name, predict, labels = f"propose-{deepseek.MODEL}-{args.thinking}-{config.PROPOSE_VERSION}", deepseek_propose_predict, proposed_labels
-    else:
-        name, predict, labels = f"baseline-{deepseek.MODEL}-{args.thinking}", deepseek_baseline_predict, baseline_labels
-    print(f"dev: {len(items)} photos on {deepseek.MODEL}, thinking {args.thinking}")
-    res = run_all(items, name, predict, config.VAR / "eval" / "dev" / name, args.workers)
-    ok = {i: r["result"] for i, r in res.items() if r["ok"]}
-    secs = sorted(r["seconds"] for r in res.values() if r["ok"])
-    records = [c for r in ok.values() for c in r.get("_calls", [])]
-    spend = deepseek.summarise(records)
-    report = {
-        "set": "dev", "items": len(items), "every": args.every, "model": deepseek.MODEL, "thinking": args.thinking,
-        "prompt": args.prompt, "start": args.start,
-        "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "detection": score_detection(items, {i: labels(r) for i, r in ok.items()}),
-        "mold": score_mold(items, {i: baseline_bin(r) for i, r in ok.items()}) if args.prompt == "baseline" else None,
-        "proposals_alone": (score_detection(items, {i: r["proposed"] for i, r in ok.items()})
-                            if args.prompt == "propose-verify" else None),
-        "errors": {i: r["error"] for i, r in res.items() if not r["ok"]},
-        "seconds": {"median": secs[len(secs) // 2] if secs else None,
-                    "p90": secs[max(0, int(0.9 * len(secs)) - 1)] if secs else None},
-        "tokens_and_cost": spend,
-        "per_photo": {k: round(spend[k] / len(ok), 6) if ok else None
-                      for k in ("prompt_tokens", "completion_tokens", "reasoning_tokens", "usd_peak", "usd_off_peak")},
-    }
-    out = config.VAR / "eval" / f"dev-results-{name}.json"
-    out.write_text(json.dumps(report, indent=1))
-    d = report["detection"]
-    print(f"\n== {name}  ({d['items_scored']} scored, {d['calls_failed']} failed calls, "
-          f"median {report['seconds']['median']} s, slowest 10% {report['seconds']['p90']} s)")
-    print(f"   exact match {pct(d['exact_match'])} | found {pct(d['recall'])} of real problems | "
-          f"{pct(d['precision'])} of reports were right")
-    print("   false alarms: " + ", ".join(f"{k} {pct(v)}" for k, v in d["false_alarms"].items()))
-    print("   per type (found, false reports): " + "; ".join(
-        f"{t} {v['found'][0]}/{v['found'][1]}, {v['false_reports']}" for t, v in d["per_type"].items()))
-    if report["proposals_alone"]:
-        a = report["proposals_alone"]
-        print(f"   proposals alone, without the check: exact {pct(a['exact_match'])}, found {pct(a['recall'])}, "
-              "false alarms " + ", ".join(f"{k} {pct(v)}" for k, v in a["false_alarms"].items()))
-    pp = report["per_photo"]
-    print(f"   per photo: {pp['prompt_tokens']} input, {pp['completion_tokens']} output "
-          f"({pp['reasoning_tokens']} thinking) tokens; ${pp['usd_peak']} peak, ${pp['usd_off_peak']} off-peak; "
-          f"{spend['attempts'] - len(records)} retries")
     print(f"\nwrote {out}")
 
 

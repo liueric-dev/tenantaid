@@ -19,7 +19,7 @@ import uuid
 from datetime import date, timedelta
 from fnmatch import fnmatch
 
-from app import config, hpd_record, pipeline
+from app import config, hpd_record, llm
 from app import db as dbm
 
 log = logging.getLogger("tenant")
@@ -108,6 +108,13 @@ def status(case_id: str) -> dict | None:
 
 # ---------------------------------------------------------------- the case
 
+def _detail_text(detail) -> str:
+    """A step's detail as one line. The analysis gives it as {heading: text}."""
+    if isinstance(detail, dict):
+        return " ".join(f"{k}: {str(v).rstrip('.')}." for k, v in detail.items() if v)
+    return detail or ""
+
+
 def build_case(analysis: dict, apartment: str | None = None) -> dict:
     """Turn an analyze() result into the small case record the file is built from."""
     b = analysis.get("building")
@@ -129,7 +136,8 @@ def build_case(analysis: dict, apartment: str | None = None) -> dict:
             "citations": [{"citation": c["citation"], "quote": c["quote"]} for c in f.get("citations", [])],
         })
         for s in f.get("next_steps", []):
-            next_steps[s["code"]] = {"code": s["code"], "path": s["path"], "step": s["title"], "detail": s["detail"]}
+            next_steps[s["code"]] = {"code": s["code"], "path": s["path"], "step": s["title"],
+                                     "detail": _detail_text(s.get("detail"))}
     b3 = steps.get("B3")
     return {
         "prepared_on": date.today().isoformat(),
@@ -288,7 +296,7 @@ def prose(facts: dict, next_steps: list[dict]) -> dict:
         f"<facts>\n{json.dumps(facts, indent=1)}\n</facts>\n\n<steps>\n{json.dumps(next_steps, indent=1)}\n</steps>"
     )
     try:
-        out = pipeline._generate_json(config.MODEL_EXPLAIN, [prompt], schema, config.EXPLAIN_THINKING)
+        out = llm.generate_json([prompt], schema, config.TEXT_THINKING)
     except Exception:  # the file is still useful without the model's prose
         log.warning("case file prose failed", exc_info=True)
         return fallback

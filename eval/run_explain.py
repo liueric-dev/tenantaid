@@ -1,6 +1,6 @@
-"""Score the explanation step on DeepSeek: does each quote appear word for word in the law it cites? (Task 003)
+"""Score the explanation step: does each quote appear word for word in the law it cites? (Task 003)
 
-    uv run python eval/run_explain.py --provider deepseek --thinking off
+    uv run python eval/run_explain.py --thinking off
 
 Runs pipeline.explain once for each decision-matrix rule of the eight core problem types that has law sections, with
 the problem's definition as the photo description, and checks the result with pipeline.check_citations, the check
@@ -16,9 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import config, pipeline
+from app import config, llm, pipeline
 from app import db as dbm
-from eval import deepseek
 
 FIELDS = ("summary", "landlord_duties", "tenant_rights", "tenant_responsibilities")
 
@@ -43,7 +42,7 @@ def one(item: dict, out_dir: Path) -> dict:
     cache = out_dir / f"{item['rule']['id']}.json"
     if cache.exists():
         return json.loads(cache.read_text())
-    deepseek.reset()
+    llm.reset()
     t = time.perf_counter()
     try:
         w = pipeline.explain([item]).get(item["problem_type"])
@@ -56,7 +55,7 @@ def one(item: dict, out_dir: Path) -> dict:
         res = {"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}"}
     res.update({"rule_id": item["rule"]["id"], "problem_type": item["problem_type"],
                 "scenario": item["rule"]["scenario"], "seconds": round(time.perf_counter() - t, 2),
-                "calls": deepseek.calls()})
+                "calls": llm.calls()})
     if res["ok"]:
         cache.write_text(json.dumps(res))
     return res
@@ -64,17 +63,16 @@ def one(item: dict, out_dir: Path) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=["deepseek"], required=True)
-    ap.add_argument("--thinking", choices=sorted(deepseek.THINKING), default="off")
+    ap.add_argument("--thinking", choices=sorted(llm.THINKING), default=config.TEXT_THINKING)
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
-    pipeline._generate_json = deepseek.generator(args.thinking)
+    config.TEXT_THINKING = args.thinking  # pipeline.explain reads it at call time
 
-    name = f"{deepseek.MODEL}-{args.thinking}"
+    name = f"{config.MODEL}-{args.thinking}"
     out_dir = config.VAR / "eval" / "explain" / name
     out_dir.mkdir(parents=True, exist_ok=True)
     items = rules()
-    print(f"{len(items)} rules on {deepseek.MODEL}, thinking {args.thinking}")
+    print(f"{len(items)} rules on {config.MODEL}, thinking {args.thinking}")
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         results = list(pool.map(lambda it: one(it, out_dir), items))
 
@@ -82,9 +80,9 @@ def main() -> None:
     kept = sum(r["kept"] for r in ok)
     quotes = kept + sum(r["dropped"] for r in ok)
     secs = sorted(r["seconds"] for r in ok)
-    spend = deepseek.summarise([c for r in ok for c in r["calls"]])
+    spend = llm.summarise([c for r in ok for c in r["calls"]])
     summary = {
-        "model": deepseek.MODEL, "thinking": args.thinking, "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "model": config.MODEL, "thinking": args.thinking, "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "rules": len(items), "failed": len(items) - len(ok),
         "quotes_word_for_word": [kept, quotes],
         "rules_with_a_verified_quote": [sum(1 for r in ok if r["kept"]), len(items)],
@@ -98,7 +96,7 @@ def main() -> None:
     (config.VAR / "eval" / f"explain-results-{name}.json").write_text(json.dumps(summary, indent=1))
 
     sample = ok[:: max(1, len(ok) // 10)][:10]
-    lines = [f"# Explanations from {deepseek.MODEL} (thinking {args.thinking}): 10 of {len(items)} rules", ""]
+    lines = [f"# Explanations from {config.MODEL} (thinking {args.thinking}): 10 of {len(items)} rules", ""]
     for r in sample:
         lines += [f"## {r['rule_id']} ({r['problem_type']}): {r['scenario']}", ""]
         lines += [f"**{k.replace('_', ' ').capitalize()}.** {r['explanation'][k]}" for k in FIELDS]

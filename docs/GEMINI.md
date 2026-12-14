@@ -1,5 +1,7 @@
 # Gemini 4 capabilities
 
+> **The hackathon record, no longer what runs.** Since Task 004 every model call goes to DeepSeek's `deepseek-flash` through `app/llm.py`; see `docs/tasks/004-move-to-deepseek.md` and `eval/results/deepseek-trial.md`. This page stays as the record of what the hackathon build used.
+
 From the Gemini API docs (https://aistudio.google.com/docs), checked 2026-11-19 and 2026-11-20. "Not stated" means the docs read didn't say. Fuller notes with quotes: `../../gemini4/api-facts.md`.
 
 ## The four Gemini 4 models

@@ -9,241 +9,207 @@
   "videos_not_attempted": 22,
   "unmapped": []
  },
- "run_at": "2026-11-21T14:02:54-0500",
- "thresholds": {
-  "_about": "Cut-offs used by app/pipeline.py. `confirm` is the Decisions API probability a model-proposed problem must reach to be reported; `detect` is the old detector-alone cut-off, kept for comparison. Untuned defaults until eval/tune.py sets them from dev-split photos by a rule fixed in advance.",
-  "detect": {
-   "default": 0.5
-  },
-  "fact": 0.5,
-  "confidence": {
-   "high": 0.8,
-   "medium": 0.6
-  },
-  "max_questions": 3,
-  "confirm": {
-   "default": 0.5,
-   "leak": 0.05,
-   "mold": 0.05,
-   "peeling-paint": 0.65,
-   "wall-ceiling-damage": 0.85,
-   "pests": 0.05,
-   "smoke-co-detector": 0.05,
-   "window": 0.35,
-   "heat-hot-water": 0.05
-  },
-  "_tuned": {
-   "rule": "per-type",
-   "dev_photos": 220,
-   "proposer": "system-gemini-4-argon-p1",
-   "cross_validated_exact_match": [
-    169,
-    220
-   ]
-  }
- },
- "models": {
-  "detect": "gemini-decision-1",
-  "baseline": "gemini-4-argon"
- },
- "detector_only_v1": {
-  "detection": {
-   "items_scored": 175,
-   "calls_failed": 0,
-   "exact_match": [
-    110,
-    175
-   ],
-   "precision": [
-    88,
-    171
-   ],
-   "recall": [
-    88,
-    98
-   ],
-   "false_alarms": {
-    "no-problem": [
-     6,
-     66
-    ],
-    "look-alike": [
-     5,
-     24
-    ]
-   },
-   "per_type": {
-    "leak": {
-     "found": [
-      10,
-      12
-     ],
-     "false_reports": 31
-    },
-    "mold": {
-     "found": [
-      29,
-      29
-     ],
-     "false_reports": 3
-    },
-    "peeling-paint": {
-     "found": [
-      12,
-      12
-     ],
-     "false_reports": 18
-    },
-    "wall-ceiling-damage": {
-     "found": [
-      9,
-      10
-     ],
-     "false_reports": 22
-    },
-    "pests": {
-     "found": [
-      10,
-      10
-     ],
-     "false_reports": 2
-    },
-    "smoke-co-detector": {
-     "found": [
-      5,
-      9
-     ],
-     "false_reports": 4
-    },
-    "window": {
-     "found": [
-      10,
-      10
-     ],
-     "false_reports": 2
-    },
-    "heat-hot-water": {
-     "found": [
-      3,
-      6
-     ],
-     "false_reports": 1
-    }
-   }
-  }
- },
+ "run_at": "2026-12-14T00:32:13-0500",
+ "model": "deepseek-flash",
+ "photo_thinking": "low",
+ "propose_version": "p1",
  "system": {
   "detection": {
    "items_scored": 175,
    "calls_failed": 0,
    "exact_match": [
-    147,
+    119,
     175
    ],
    "precision": [
-    85,
-    112
+    79,
+    129
    ],
    "recall": [
-    85,
+    79,
     98
    ],
    "false_alarms": {
     "no-problem": [
-     4,
+     13,
      66
     ],
     "look-alike": [
-     3,
+     10,
      24
     ]
    },
    "per_type": {
     "leak": {
      "found": [
-      8,
+      7,
       12
      ],
-     "false_reports": 13
+     "false_reports": 14
     },
     "mold": {
      "found": [
-      25,
+      21,
       29
      ],
-     "false_reports": 0
+     "false_reports": 4
     },
     "peeling-paint": {
      "found": [
-      12,
+      10,
       12
      ],
-     "false_reports": 5
+     "false_reports": 9
     },
     "wall-ceiling-damage": {
      "found": [
       9,
       10
      ],
-     "false_reports": 4
+     "false_reports": 8
     },
     "pests": {
      "found": [
-      10,
+      9,
       10
      ],
-     "false_reports": 2
+     "false_reports": 4
     },
     "smoke-co-detector": {
      "found": [
-      6,
+      8,
       9
      ],
-     "false_reports": 1
+     "false_reports": 8
     },
     "window": {
      "found": [
-      10,
+      9,
       10
      ],
-     "false_reports": 2
+     "false_reports": 0
     },
     "heat-hot-water": {
      "found": [
-      5,
+      6,
       6
      ],
+     "false_reports": 3
+    }
+   }
+  },
+  "proposals_alone": {
+   "items_scored": 175,
+   "calls_failed": 0,
+   "exact_match": [
+    118,
+    175
+   ],
+   "precision": [
+    81,
+    134
+   ],
+   "recall": [
+    81,
+    98
+   ],
+   "false_alarms": {
+    "no-problem": [
+     15,
+     66
+    ],
+    "look-alike": [
+     11,
+     24
+    ]
+   },
+   "per_type": {
+    "leak": {
+     "found": [
+      7,
+      12
+     ],
+     "false_reports": 14
+    },
+    "mold": {
+     "found": [
+      21,
+      29
+     ],
+     "false_reports": 4
+    },
+    "peeling-paint": {
+     "found": [
+      12,
+      12
+     ],
+     "false_reports": 11
+    },
+    "wall-ceiling-damage": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 9
+    },
+    "pests": {
+     "found": [
+      9,
+      10
+     ],
+     "false_reports": 4
+    },
+    "smoke-co-detector": {
+     "found": [
+      8,
+      9
+     ],
+     "false_reports": 8
+    },
+    "window": {
+     "found": [
+      9,
+      10
+     ],
      "false_reports": 0
+    },
+    "heat-hot-water": {
+     "found": [
+      6,
+      6
+     ],
+     "false_reports": 3
     }
    }
   },
   "mold": {
    "reviewer_bin_by_system_bin": {
     "A": {
-     "A": 6,
-     "cant-tell": 4
+     "A": 5,
+     "cant-tell": 5
     },
     "C": {
-     "C": 3,
-     "cant-tell": 4
+     "C": 6,
+     "cant-tell": 1
     },
     "cant-tell": {
      "cant-tell": 5
     },
     "B": {
-     "cant-tell": 4,
-     "A": 2
+     "B": 2,
+     "A": 2,
+     "cant-tell": 2
     },
     "tile-grout": {
      "tile-grout": 1
     }
    },
    "exact_agreement": [
-    10,
+    14,
     24
    ],
    "within_one_bin": [
-    12,
+    16,
     24
    ],
    "abstained_when_reviewer_could_not_tell": [
@@ -251,150 +217,28 @@
     5
    ],
    "abstained_when_reviewer_judged": [
-    12,
+    8,
     24
    ]
   },
   "errors": {},
-  "median_seconds": 6.23
- },
- "baseline": {
-  "detection": {
-   "items_scored": 175,
-   "calls_failed": 0,
-   "exact_match": [
-    145,
-    175
-   ],
-   "precision": [
-    91,
-    132
-   ],
-   "recall": [
-    91,
-    98
-   ],
-   "false_alarms": {
-    "no-problem": [
-     3,
-     66
-    ],
-    "look-alike": [
-     7,
-     24
-    ]
-   },
-   "per_type": {
-    "leak": {
-     "found": [
-      9,
-      12
-     ],
-     "false_reports": 9
-    },
-    "mold": {
-     "found": [
-      27,
-      29
-     ],
-     "false_reports": 3
-    },
-    "peeling-paint": {
-     "found": [
-      11,
-      12
-     ],
-     "false_reports": 9
-    },
-    "wall-ceiling-damage": {
-     "found": [
-      9,
-      10
-     ],
-     "false_reports": 11
-    },
-    "pests": {
-     "found": [
-      10,
-      10
-     ],
-     "false_reports": 3
-    },
-    "smoke-co-detector": {
-     "found": [
-      9,
-      9
-     ],
-     "false_reports": 1
-    },
-    "window": {
-     "found": [
-      10,
-      10
-     ],
-     "false_reports": 3
-    },
-    "heat-hot-water": {
-     "found": [
-      6,
-      6
-     ],
-     "false_reports": 2
-    }
-   }
+  "median_seconds": 4.41,
+  "p90_seconds": 10.35,
+  "tokens_and_cost": {
+   "prompt_tokens": 302414,
+   "completion_tokens": 120307,
+   "reasoning_tokens": 104339,
+   "prompt_cache_hit_tokens": 45440,
+   "attempts": 282,
+   "usd_peak": 0.22173324,
+   "usd_off_peak": 0.11086662
   },
-  "mold": {
-   "reviewer_bin_by_system_bin": {
-    "A": {
-     "A": 8,
-     "cant-tell": 2
-    },
-    "C": {
-     "C": 5,
-     "B": 1,
-     "cant-tell": 1
-    },
-    "cant-tell": {
-     "A": 2,
-     "cant-tell": 3
-    },
-    "B": {
-     "B": 1,
-     "A": 5
-    },
-    "tile-grout": {
-     "tile-grout": 1
-    }
-   },
-   "exact_agreement": [
-    15,
-    24
-   ],
-   "within_one_bin": [
-    21,
-    24
-   ],
-   "abstained_when_reviewer_could_not_tell": [
-    3,
-    5
-   ],
-   "abstained_when_reviewer_judged": [
-    3,
-    24
-   ]
-  },
-  "citations": {
-   "correct_detections_with_a_citation": 91,
-   "citation_is_a_real_section": [
-    90,
-    91
-   ],
-   "citation_is_law_for_that_problem": [
-    84,
-    91
-   ]
-  },
-  "errors": {},
-  "median_seconds": 5.6
+  "per_photo": {
+   "prompt_tokens": 1728.08,
+   "completion_tokens": 687.468571,
+   "reasoning_tokens": 596.222857,
+   "usd_peak": 0.001267,
+   "usd_off_peak": 0.000634
+  }
  }
 }

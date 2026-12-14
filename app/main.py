@@ -21,7 +21,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["https://hey-niia.github.io", 
                    allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
-# ---- a cap on the calls that cost money, so a public link can't drain the Gemini quota
+# ---- a cap on the calls that cost money, so a public link can't run up the model bill
 LIMITS = {"analyze": int(os.environ.get("LIMIT_ANALYZE_PER_HOUR", "300")),
           "case": int(os.environ.get("LIMIT_CASE_FILES_PER_HOUR", "30"))}
 _calls: dict[str, deque] = {"analyze": deque(), "case": deque()}

@@ -68,7 +68,7 @@ A video takes longer than a photo: roughly 15 to 40 seconds before the explanati
 
 - **Boxes on the photo.** The models describe where a problem is in words. They don't return coordinates.
 - **A deadline date before HPD acts.** The deadline is a length of time (30 days), and the clock starts when HPD issues a violation notice. Don't show a calendar date as if it were already running.
-- **One overall confidence.** There is a probability for each problem type.
+- **A probability or confidence.** The model answers yes or no. `probabilities` is always `{}`, and a finding's `probability` and `confidence` (and an `unclear` item's `probability`) are always `null`. The keys stay so screens built for the Gemini version keep working.
 
 ## Timing
 
@@ -76,9 +76,11 @@ A video takes longer than a photo: roughly 15 to 40 seconds before the explanati
 
 **If the network fails:** for test photos, `/api/analyze` returns the last good answer for that photo with `from_cache: true` and a `cache_note`. Show the note when it's present.
 
-Each citation has a `support` score (0 to 1) from a second check that the quote supports the statement. Quotes that fail it are removed before you see them.
+Each citation has `support`: `true` when a second check agreed the quote supports the statement, or `null` if that check couldn't be made. Quotes it judged `false` are removed before you see them; `citations_unsupported` counts them.
 
-A full answer takes about 10 to 15 seconds. The parts arrive at different times: detection in about 1 second, the description in about 6, the building facts in 1 to 5, and the law explanation last. Design each part to appear when it is ready.
+`photo_quality.scores` values are `true` or `false`; each `false` comes with a line in `retake_requests`.
+
+A full answer takes about 10 to 15 seconds. The parts arrive at different times: the photo read in about 4 seconds (10 for the slowest tenth), the building facts in 1 to 5, and the law explanation last. Design each part to appear when it is ready.
 
 ## `GET /api/building`
 

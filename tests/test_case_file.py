@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app import case_file as cf
 from app import db as dbm
-from app import hpd_record, pipeline
+from app import hpd_record, llm
 from app.main import app
 
 TODAY = date(2026, 12, 13)
@@ -77,11 +77,11 @@ def isolated(db, monkeypatch, tmp_path):
 
     def no_model(*a, **k):
         raise RuntimeError("no model in tests")
-    monkeypatch.setattr(pipeline, "_generate_json", no_model)
+    monkeypatch.setattr(llm, "generate_json", no_model)
 
 
 def model_says(monkeypatch, out):
-    monkeypatch.setattr(pipeline, "_generate_json", lambda *a, **k: out)
+    monkeypatch.setattr(llm, "generate_json", lambda *a, **k: out)
 
 
 # ---------------------------------------------------------------- pieces
@@ -228,3 +228,9 @@ def test_a_failed_record_fetch_is_saved_as_failed(monkeypatch):
 def test_case_file_needs_a_building():
     r = TestClient(app).post("/api/case-file", json={"analysis": {"findings": []}})
     assert r.status_code == 400
+
+
+def test_a_step_detail_given_as_headings_is_written_as_one_line():
+    assert cf._detail_text({"Who": "Landlord", "Timeline": "Before going further."}) == \
+        "Who: Landlord. Timeline: Before going further."
+    assert cf._detail_text("Keep a copy.") == "Keep a copy." and cf._detail_text(None) == ""

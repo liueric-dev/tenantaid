@@ -2,19 +2,20 @@
 
     analyze(image_bytes, mime_type, address=None, answers=None) -> dict   (shape: docs/sample-response.json)
 
-Steps, each its own function so it can be replaced or scored alone:
-  propose   Hydrogen        which of the eight problems the photo shows, with a description of each
-  confirm   Decisions API   a probability per problem type; a proposal is kept only if it clears the cut-off.
-                            The same request reads the photo facts the rules need (mould size, which pest...)
-  facts     code            building lookup + the tenant's answers
-  decide    code            pick the row of the decision matrix (app/db.py)
-  explain   Carbon          plain-language explanation that quotes only the law text it was given
-  check     code            drop any citation whose quote isn't in the cited section
+Steps, each its own function so it can be replaced or scored alone. Every model call goes to DeepSeek (app/llm.py).
+  propose   model       which of the eight problems the photo shows, with a description of each
+  check     model       a second look, only when something was proposed: a yes/no check for the two types the model
+                        over-reports (CHECKED_TYPES), the photo facts the rules need (mould size, which pest...)
+                        and whether the photo is good evidence
+  facts     code        building lookup + the tenant's answers
+  decide    code        pick the row of the decision matrix (app/db.py)
+  explain   model       plain-language explanation that quotes only the law text it was given
+  cite      code        drop any citation whose quote isn't in the cited section; then the model says whether each
+                        remaining quote supports its statement
 
-The detection questions restate the problem definitions in data/README.md. The cut-offs are in
-app/thresholds.json; they are untuned defaults until the evaluation's dev run sets them.
+The questions restate the problem definitions in data/README.md. How this setup was chosen, and what it costs in
+accuracy against the Gemini setup it replaced: eval/results/deepseek-trial.md.
 """
-import base64
 import json
 import logging
 import re
@@ -23,11 +24,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from google import genai
-from google.genai import types
-
 from app import building as building_mod
-from app import config, weather
+from app import config, llm, weather
 from app import db as dbm
 
 log = logging.getLogger("tenant")
@@ -44,7 +42,6 @@ DEFINITIONS = {
     "window": "a broken window, a window that won't close or lock, or a missing or broken window guard",
     "heat-hot-water": "a thermometer showing a low indoor temperature, or tap water that isn't hot",
 }
-MOLD_BINS = {"under_10_sqft": 5, "10_to_under_30_sqft": 15, "30_sqft_or_more": 35}
 CLASS_MEANING = {"A": "Non-hazardous", "B": "Hazardous", "C": "Immediately hazardous"}
 RETAKE_HINTS = {  # what a clearer photo of each problem needs
     "leak": "Take a closer photo of the stain or drip in good light, and one from further back showing where it is in the room.",
@@ -59,191 +56,7 @@ RETAKE_HINTS = {  # what a clearer photo of each problem needs
 TENANT_DUTY_RULES = {"EO-015", "EO-047"}  # the problem map says these are the tenant's own responsibility
 FACT_LABELS = {"mold_area_sqft": "Mould area (sq ft)", "building_kind": "Building type", "year_built": "Year built"}
 
-_client: genai.Client | None = None
-
-
-def client() -> genai.Client:
-    global _client
-    if _client is None:
-        _client = genai.Client(api_key=config.key("GEMINI_API_KEY"),
-                               http_options=types.HttpOptions(timeout=config.MODEL_TIMEOUT_S * 1000))
-    return _client
-
-
-def _retry(fn, attempts: int = 4):
-    """The venue network drops requests now and then, more so with many in flight (video frames).
-    Retry with a growing pause: 0.5 s, 1 s, 2 s."""
-    for i in range(attempts):
-        try:
-            return fn()
-        except Exception:
-            if i == attempts - 1:
-                raise
-            time.sleep(0.5 * 2**i)
-
-
-# ---------------------------------------------------------------- detect (Decisions API)
-
-def _detect_questions() -> dict:
-    q: dict = {
-        t: {
-            "type": "noul",
-            "instructions": f"Does this photo show {d}?",
-            "criteria": {"true_description": "The problem itself is visible in the photo.",
-                         "false_description": "The problem is not visible in the photo."},
-        }
-        for t, d in DEFINITIONS.items()
-    }
-    q["f_mold_size"] = {
-        "type": "choice",
-        "instructions": "If mould is visible, how large is the total area it covers?",
-        "criteria": {
-            "none": "No mould is visible",
-            "under_10_sqft": "Less than 10 square feet",
-            "10_to_under_30_sqft": "10 to under 30 square feet",
-            "30_sqft_or_more": "30 square feet or more",
-            "cannot_tell": "Mould is visible but the photo gives no way to judge its size",
-        },
-    }
-    q["f_mold_tile_only"] = {
-        "type": "noul",
-        "instructions": "Is the mould only on the surface of tile, grout or caulk, and nowhere else?",
-    }
-    q["f_pest"] = {
-        "type": "choice",
-        "instructions": "Which pest, or sign of which pest, is visible?",
-        "criteria": {"none": "No pest or sign of one", "roach": "Cockroaches", "mouse": "Mice",
-                     "rat": "Rats", "bedbug": "Bedbugs", "other": "Another pest"},
-    }
-    q["f_device"] = {
-        "type": "choice",
-        "instructions": "Which kind of detector, or place where one should be, is shown?",
-        "criteria": {"none": "No detector or detector mount is shown", "smoke": "A smoke detector",
-                     "CO": "A carbon monoxide detector", "cannot_tell": "A detector, but the kind is unclear"},
-    }
-    q["f_wall"] = {
-        "type": "choice",
-        "instructions": "If a wall or ceiling is damaged, how severe is it?",
-        "criteria": {"none": "No wall or ceiling damage", "hairline": "Only a hairline crack",
-                     "collapse": "Part of the wall or ceiling has collapsed or is collapsing",
-                     "structural": "The damage looks structural", "other": "Other damage, such as a hole or broken plaster"},
-    }
-    q["f_cascading"] = {
-        "type": "noul",
-        "instructions": "Is water actively cascading or soaking an electrical fixture?",
-    }
-    q["f_fire_escape"] = {"type": "noul", "instructions": "Does the window shown open onto a fire escape?"}
-    return q
-
-
-def detect(image: bytes, mime_type: str) -> dict:
-    """One Decisions API request. Returns {'probabilities': {type: p}, 'answers': raw answers}."""
-    r = _retry(lambda: client().decisions.create(
-        model=config.MODEL_DECIDE,
-        api_version=config.DECISIONS_API_VERSION,
-        input=[{"type": "image", "data": base64.b64encode(image).decode(), "mime_type": mime_type}],
-        questions=_detect_questions(),
-        timeout=config.DECISIONS_TIMEOUT_S,
-    ))
-    answers = {k: v.model_dump() for k, v in (r.answers or {}).items()}
-    return {"probabilities": {t: answers[t]["noul"] for t in DEFINITIONS if t in answers}, "answers": answers}
-
-
-def detected_types(probabilities: dict[str, float]) -> list[str]:
-    cut = THRESHOLDS["detect"]
-    found = [t for t, p in probabilities.items() if p >= cut.get(t, cut["default"])]
-    return sorted(found, key=lambda t: -probabilities[t])
-
-
-def photo_facts(problem_type: str, answers: dict) -> dict[str, tuple]:
-    """Facts read from the photo for one problem type: {fact: (value, confidence)}."""
-    cut = THRESHOLDS["fact"]
-    out: dict[str, tuple] = {}
-
-    def choice(key):
-        a = answers.get(key) or {}
-        return (a.get("choice"), a.get("confidence", 0.0))
-
-    def noul(key):
-        a = answers.get(key) or {}
-        p = a.get("noul")
-        return (None, 0.0) if p is None else (p >= 0.5, max(p, 1 - p))
-
-    if problem_type == "mold":
-        c, p = choice("f_mold_size")
-        if c in MOLD_BINS and p >= cut:
-            out["mold_area_sqft"] = (MOLD_BINS[c], p)
-        v, p = noul("f_mold_tile_only")
-        if v is not None and p >= cut:
-            out["mold_on_tile_grout_caulk_only"] = (v, p)
-    elif problem_type == "pests":
-        c, p = choice("f_pest")
-        if c not in (None, "none") and p >= cut:
-            out["pest"] = (c, p)
-    elif problem_type == "smoke-co-detector":
-        c, p = choice("f_device")
-        if c in ("smoke", "CO") and p >= cut:
-            out["device"] = (c, p)
-    elif problem_type == "wall-ceiling-damage":
-        c, p = choice("f_wall")
-        if c in ("hairline", "collapse", "structural", "other") and p >= cut:
-            for k in ("hairline", "collapse", "structural"):
-                out[k] = (c == k, p)
-    elif problem_type == "leak":
-        v, p = noul("f_cascading")
-        if v is not None and p >= cut:
-            out["cascading"] = (v, p)
-    elif problem_type == "window":
-        v, p = noul("f_fire_escape")
-        if v is not None and p >= cut:
-            out["window_fire_escape_access"] = (v, p)
-    return out
-
-
-# ---------------------------------------------------------------- photo quality (Decisions API)
-
-QUALITY_QUESTIONS = {
-    "sharp_and_lit": ("Is the photo in focus and lit well enough that surface details are clearly visible?",
-                      "It is blurry or too dark to show detail. Retake it in focus, with the light on or a flash."),
-    "close_enough": ("Is the photo taken close enough that the condition of the surfaces can be seen clearly?",
-                     "It is taken from too far away. Add a closer photo of the problem."),
-    "shows_location": ("Does the photo show enough of the surroundings to tell where in the room it was taken?",
-                       "It doesn't show where in the room this is. Add a photo from further back."),
-    "has_scale_reference": (("Is there an object of known size in the photo, such as a door, a light switch, an outlet, "
-                            "a sheet of paper, a ruler or a hand, that could be used to judge the size of things?"),
-                            "Nothing in the photo shows scale. Put a sheet of paper or a ruler beside it and retake."),
-}
-
-
-def photo_quality(image: bytes, mime_type: str) -> dict[str, float]:
-    """Is this photo good evidence? A separate Decisions API request, so it can't affect detection.
-
-    The detection probability says whether a problem is present, not whether the picture is a good record
-    of it: on dev photos, reports at 0.8 and above were right no more often than those below 0.6.
-    """
-    r = _retry(lambda: client().decisions.create(
-        model=config.MODEL_DECIDE,
-        api_version=config.DECISIONS_API_VERSION,
-        input=[{"type": "image", "data": base64.b64encode(image).decode(), "mime_type": mime_type}],
-        questions={k: {"type": "noul", "instructions": q} for k, (q, _) in QUALITY_QUESTIONS.items()},
-        timeout=config.DECISIONS_TIMEOUT_S,
-    ))
-    return {k: v.model_dump()["noul"] for k, v in (r.answers or {}).items()}
-
-
-def quality_report(scores: dict[str, float] | None, found: list[str]) -> dict | None:
-    """Turn the quality scores into requests. Scale only matters where size sets the outcome (mould)."""
-    if not scores or not found:
-        return None
-    cut = THRESHOLDS["quality"]
-    checks = [k for k in QUALITY_QUESTIONS if k != "has_scale_reference" or "mold" in found]
-    weak = [k for k in checks if scores.get(k, 1.0) < cut]
-    return {"scores": {k: round(scores[k], 2) for k in checks if k in scores},
-            "good_for_evidence": not weak,
-            "retake_requests": [QUALITY_QUESTIONS[k][1] for k in weak]}
-
-
-# ---------------------------------------------------------------- describe (Hydrogen)
+# ---------------------------------------------------------------- propose
 
 DESCRIBE_SCHEMA = {
     "type": "object",
@@ -274,26 +87,10 @@ DESCRIBE_SCHEMA = {
 }
 
 
-def _generate_json(model: str, contents: list, schema: dict, level: str) -> dict:
-    r = _retry(lambda: client().models.generate_content(
-        model=model,
-        contents=contents,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_json_schema=schema,
-            thinking_config=types.ThinkingConfig(thinking_level=level),
-        ),
-    ))
-    return json.loads(r.text)
-
-
 def propose(image: bytes, mime_type: str) -> dict:
-    """Hydrogen looks at the photo and proposes which of the eight problems it shows, describing each.
+    """The model looks at the photo and proposes which of the eight problems it shows, describing each.
 
-    The Decisions API then has to confirm each proposal (see confirmed_types). The first version used
-    the Decisions API alone and reported too many secondary problems; on 220 dev photos it matched the
-    answer key on 64% against 79% for a single model call. Proposing with a model and confirming with
-    the Decisions API matched the single call and halved false alarms on look-alike photos.
+    This prompt (p1) is the one measured in Task 003; change it only with a new evaluation and PROPOSE_VERSION.
     """
     listed = "\n".join(f"- {t}: {d}" for t, d in DEFINITIONS.items())
     ask = (
@@ -305,17 +102,125 @@ def propose(image: bytes, mime_type: str) -> dict:
         "would ordinarily be the tenant's own responsibility (for example cleaning, a light bulb, or the "
         "tenant's own belongings). Otherwise leave other_condition null."
     )
-    out = _generate_json(config.MODEL_DESCRIBE, [types.Part.from_bytes(data=image, mime_type=mime_type), ask],
-                         DESCRIBE_SCHEMA, config.DESCRIBE_THINKING)
+    out = llm.generate_json([llm.Image(image, mime_type), ask], DESCRIBE_SCHEMA, config.PHOTO_THINKING)
     out["findings"] = [f for f in out.get("findings", []) if f.get("problem_type") in DEFINITIONS]
     return out
 
 
-def confirmed_types(proposed: list[str], probabilities: dict[str, float]) -> list[str]:
-    """A problem is reported only if the model proposed it and the Decisions API's probability clears the cut-off."""
-    cut = THRESHOLDS["confirm"]
-    kept = {t for t in proposed if probabilities.get(t, 0.0) >= cut.get(t, cut["default"])}
-    return sorted(kept, key=lambda t: -probabilities.get(t, 0.0))
+# ---------------------------------------------------------------- check: a second look at the same photo
+
+# The model over-reports these two (Task 003), so a proposal of either is kept only if the second look agrees.
+CHECKED_TYPES = ("wall-ceiling-damage", "peeling-paint")
+# Facts the rules need that the photo can show, asked only for the types proposed. "none" and "cannot_tell" mean the
+# photo doesn't settle it, and the tenant is asked instead.
+FACT_QUESTIONS = {
+    "mold": {
+        "f_mold_size": ("If mould is visible, how large is the total area it covers?", {
+            "none": "No mould is visible", "under_10_sqft": "Less than 10 square feet",
+            "10_to_under_30_sqft": "10 to under 30 square feet", "30_sqft_or_more": "30 square feet or more",
+            "cannot_tell": "Mould is visible but the photo gives no way to judge its size"}),
+        "f_mold_tile_only": ("Is the mould only on the surface of tile, grout or caulk, and nowhere else?",
+                             {"yes": "Yes", "no": "No", "cannot_tell": "The photo doesn't show"}),
+    },
+    "pests": {"f_pest": ("Which pest, or sign of which pest, is visible?", {
+        "none": "No pest or sign of one", "roach": "Cockroaches", "mouse": "Mice", "rat": "Rats",
+        "bedbug": "Bedbugs", "other": "Another pest"})},
+    "smoke-co-detector": {"f_device": ("Which kind of detector, or place where one should be, is shown?", {
+        "none": "No detector or detector mount is shown", "smoke": "A smoke detector",
+        "CO": "A carbon monoxide detector", "cannot_tell": "A detector, but the kind is unclear"})},
+    "wall-ceiling-damage": {"f_wall": ("If a wall or ceiling is damaged, how severe is it?", {
+        "none": "No wall or ceiling damage", "hairline": "Only a hairline crack",
+        "collapse": "Part of the wall or ceiling has collapsed or is collapsing",
+        "structural": "The damage looks structural", "other": "Other damage, such as a hole or broken plaster"})},
+    "leak": {"f_cascading": ("Is water actively cascading or soaking an electrical fixture?",
+                             {"yes": "Yes", "no": "No", "cannot_tell": "The photo doesn't show"})},
+    "window": {"f_fire_escape": ("Does the window shown open onto a fire escape?",
+                                 {"yes": "Yes", "no": "No", "cannot_tell": "The photo doesn't show"})},
+}
+MOLD_BINS = {"under_10_sqft": 5, "10_to_under_30_sqft": 15, "30_sqft_or_more": 35}
+
+QUALITY_QUESTIONS = {
+    "sharp_and_lit": ("Is the photo in focus and lit well enough that surface details are clearly visible?",
+                      "It is blurry or too dark to show detail. Retake it in focus, with the light on or a flash."),
+    "close_enough": ("Is the photo taken close enough that the condition of the surfaces can be seen clearly?",
+                     "It is taken from too far away. Add a closer photo of the problem."),
+    "shows_location": ("Does the photo show enough of the surroundings to tell where in the room it was taken?",
+                       "It doesn't show where in the room this is. Add a photo from further back."),
+    "has_scale_reference": (("Is there an object of known size in the photo, such as a door, a light switch, an outlet, "
+                            "a sheet of paper, a ruler or a hand, that could be used to judge the size of things?"),
+                            "Nothing in the photo shows scale. Put a sheet of paper or a ruler beside it and retake."),
+}
+
+
+
+def second_look(image: bytes, mime_type: str, proposed: list[str]) -> dict:
+    """One call for everything else the photo can tell: the check, the facts and the quality. Made only when something
+    was proposed. Returns the raw answers: {type: bool} for CHECKED_TYPES, {fact id: option}, {quality id: bool}."""
+    checked = [t for t in proposed if t in CHECKED_TYPES]
+    facts = {k: v for t in proposed for k, v in FACT_QUESTIONS.get(t, {}).items()}
+    props: dict = {t: {"type": "boolean"} for t in checked}
+    props |= {k: {"type": "string", "enum": list(opts)} for k, (_, opts) in facts.items()}
+    props |= {k: {"type": "boolean"} for k in QUALITY_QUESTIONS}
+    parts = ["This is a photo from a rented apartment."]
+    if checked:
+        parts.append("For each problem below, answer true only if the photo clearly shows that problem itself, and "
+                     "false if it doesn't or you aren't sure.\n"
+                     + "\n".join(f"- {t}: {DEFINITIONS[t]}" for t in checked))
+    if facts:
+        parts.append("Answer each question with one of its options. Use none or cannot_tell when the photo doesn't "
+                     "show it.\n" + "\n".join(f"- {k}: {q} Options: " + "; ".join(f"{o} ({d})" for o, d in opts.items())
+                                             for k, (q, opts) in facts.items()))
+    parts.append("Is this photo good evidence? Answer true or false.\n"
+                 + "\n".join(f"- {k}: {q}" for k, (q, _) in QUALITY_QUESTIONS.items()))
+    return llm.generate_json([llm.Image(image, mime_type), "\n\n".join(parts)],
+                             {"type": "object", "properties": props, "required": list(props)}, config.PHOTO_THINKING)
+
+
+def confirmed_types(proposed: list[str], check: dict) -> list[str]:
+    """A proposed problem is reported unless it is one of CHECKED_TYPES and the second look didn't confirm it."""
+    return [t for t in dict.fromkeys(proposed) if t not in CHECKED_TYPES or check.get(t) is True]
+
+
+def photo_facts(problem_type: str, check: dict) -> dict:
+    """Facts read from the photo for one problem type: {fact: value}. A fact the photo doesn't settle is left out."""
+    out: dict = {}
+
+    def yes_no(key):
+        return {"yes": True, "no": False}.get(check.get(key))
+
+    if problem_type == "mold":
+        if check.get("f_mold_size") in MOLD_BINS:
+            out["mold_area_sqft"] = MOLD_BINS[check["f_mold_size"]]
+        if yes_no("f_mold_tile_only") is not None:
+            out["mold_on_tile_grout_caulk_only"] = yes_no("f_mold_tile_only")
+    elif problem_type == "pests":
+        if check.get("f_pest") not in (None, "none"):
+            out["pest"] = check["f_pest"]
+    elif problem_type == "smoke-co-detector":
+        if check.get("f_device") in ("smoke", "CO"):
+            out["device"] = check["f_device"]
+    elif problem_type == "wall-ceiling-damage":
+        c = check.get("f_wall")
+        if c in ("hairline", "collapse", "structural", "other"):
+            for k in ("hairline", "collapse", "structural"):
+                out[k] = c == k
+    elif problem_type == "leak":
+        if yes_no("f_cascading") is not None:
+            out["cascading"] = yes_no("f_cascading")
+    elif problem_type == "window" and yes_no("f_fire_escape") is not None:
+        out["window_fire_escape_access"] = yes_no("f_fire_escape")
+    return out
+
+
+def quality_report(check: dict | None, found: list[str]) -> dict | None:
+    """Turn the quality answers into requests. Scale only matters where size sets the outcome (mould)."""
+    if not check or not found:
+        return None
+    asked = [k for k in QUALITY_QUESTIONS if k != "has_scale_reference" or "mold" in found]
+    weak = [k for k in asked if check.get(k) is False]
+    return {"scores": {k: check[k] for k in asked if k in check},
+            "good_for_evidence": not weak,
+            "retake_requests": [QUALITY_QUESTIONS[k][1] for k in weak]}
 
 
 # ---------------------------------------------------------------- decide (code)
@@ -371,19 +276,17 @@ def decide(conn, problem_type: str, facts: dict, building_kind: str, location: s
 
 
 def pick_by_scenario(image: bytes, mime_type: str, rows: list[dict]) -> dict:
-    """Several rows fit and code can't tell them apart: the Decisions API picks by scenario text."""
-    r = client().decisions.create(
-        model=config.MODEL_DECIDE,
-        api_version=config.DECISIONS_API_VERSION,
-        input=[{"type": "image", "data": base64.b64encode(image).decode(), "mime_type": mime_type}],
-        questions={"row": {"type": "choice", "instructions": "Which description best fits what this photo shows?",
-                           "criteria": {x["id"]: x["scenario"] for x in rows}}},
-    )
-    choice = r.answers["row"].model_dump()["choice"]
-    return next((x for x in rows if x["id"] == choice), rows[0])
+    """Several rows fit and code can't tell them apart: the model picks the row whose situation fits the photo."""
+    ids = [x["id"] for x in rows]
+    prompt = ("This is a photo from a rented apartment. Which description best fits what it shows? Answer with its id.\n"
+              + "\n".join(f"- {x['id']}: {x['scenario']}" for x in rows))
+    out = llm.generate_json([llm.Image(image, mime_type), prompt],
+                            {"type": "object", "properties": {"row": {"type": "string", "enum": ids}}, "required": ["row"]},
+                            config.PHOTO_THINKING)
+    return next(x for x in rows if x["id"] == out["row"])
 
 
-# ---------------------------------------------------------------- explain (Carbon) and check (code)
+# ---------------------------------------------------------------- explain (model) and cite (code, then model)
 
 LONG_SECTION = 8000
 PENALTY_SECTION_PARTS = {  # § 27-2115 is about 55,000 characters; pass only the parts a problem type needs
@@ -433,7 +336,7 @@ def check_citations(citations: list[dict], sections: dict[str, dict]) -> tuple[l
 
 
 def explain(items: list[dict]) -> dict[str, dict]:
-    """One Carbon call for every finding that has a rule. items: [{problem_type, description, rule, sections}]."""
+    """One model call for every finding that has a rule. items: [{problem_type, description, rule, sections}]."""
     if not items:
         return {}
     blocks, ids = [], set()
@@ -496,7 +399,7 @@ def explain(items: list[dict]) -> dict[str, dict]:
         "Use only the supplied sections. If they don't cover a point, leave it out. Don't cite anything else and "
         "don't give legal advice beyond what the sections say.\n\n" + "\n\n".join(blocks)
     )
-    out = _generate_json(config.MODEL_EXPLAIN, [prompt], schema, config.EXPLAIN_THINKING)
+    out = llm.generate_json([prompt], schema, config.TEXT_THINKING)
     return {f["problem_type"]: f for f in out.get("findings", [])}
 
 
@@ -536,7 +439,7 @@ def facts_from_note(note: str) -> dict:
         "Fill in a field only if the tenant states it outright. Leave everything else null. Do not infer or "
         "guess: a mention of 'my kids' does not tell you their ages.\n\n" + "\n".join(lines)
     )
-    out = _generate_json(config.MODEL_DESCRIBE, [prompt], {"type": "object", "properties": props}, "LOW")
+    out = llm.generate_json([prompt], {"type": "object", "properties": props}, config.TEXT_THINKING)
     return {k: v for k, v in out.items() if k in props and v is not None}
 
 
@@ -676,26 +579,19 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
         + ("\n\n".join(rule_blocks) + "\n\n" if rule_blocks else "")
         + f"<steps>\n{step_text}\n</steps>\n\n{law}"
     )
-    out = _generate_json(config.MODEL_EXPLAIN, [prompt], schema, config.EXPLAIN_THINKING)
+    out = llm.generate_json([prompt], schema, config.TEXT_THINKING)
     if not out.get("covered"):
         return {"answer": (out.get("answer") or "").strip() + " " + NO_SOURCE, "citations": [], "covered": False}
     kept, dropped = check_citations(out.get("citations", []), sections)
     try:
         support = check_support(kept)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - if the support check itself fails, say so instead of dropping quotes
         support = [None] * len(kept)
-    cut = THRESHOLDS["support"]
-    kept = [{**c, "support": None if p is None else round(p, 2)} for c, p in zip(kept, support, strict=True)
-            if p is None or p >= cut]
+    kept = [{**c, "support": ok} for c, ok in zip(kept, support, strict=True) if ok is not False]
     return {"answer": out.get("answer", "").strip(), "citations": kept, "covered": True, "citations_dropped": dropped}
 
 
 # ---------------------------------------------------------------- the whole thing
-
-def _confidence(p: float) -> str:
-    c = THRESHOLDS["confidence"]
-    return "high" if p >= c["high"] else "medium" if p >= c["medium"] else "low"
-
 
 def _now_facts() -> dict:
     now = datetime.now(ZoneInfo("America/New_York"))
@@ -703,31 +599,26 @@ def _now_facts() -> dict:
 
 
 def look(image: bytes, mime_type: str, timings: dict | None = None) -> dict:
-    """Everything the models read from the picture itself: {'det', 'desc', 'quality'}, all three side by side.
+    """Everything the model reads from the picture itself: {'desc': propose(), 'check': second_look() or {}}.
 
     Kept apart from analyze() so a follow-up can reuse it. When the tenant answers a question or adds an address
-    the picture hasn't changed; asking the models again costs ten seconds and, because they don't answer the
-    same way twice, could change the findings in the middle of a conversation.
+    the picture hasn't changed; asking the model again costs seconds and, because it doesn't answer the same way
+    twice, could change the findings in the middle of a conversation.
     """
     timings = {} if timings is None else timings
-
-    def timed(name, fn):
+    t = time.perf_counter()
+    desc = propose(image, mime_type)
+    timings["propose_s"] = round(time.perf_counter() - t, 2)
+    proposed = [f["problem_type"] for f in desc.get("findings", [])]
+    check: dict = {}
+    if proposed:
         t = time.perf_counter()
         try:
-            return fn(image, mime_type)
-        finally:
-            timings[name] = round(time.perf_counter() - t, 2)
-
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        f_qual = pool.submit(photo_quality, image, mime_type)
-        f_det = pool.submit(timed, "detect_s", detect)
-        f_desc = pool.submit(timed, "describe_s", propose)
-        det, desc = f_det.result(), f_desc.result()
-        try:
-            quality = f_qual.result()
-        except Exception:  # noqa: BLE001 - the quality note is optional; never fail an answer over it
-            quality = None
-    return {"det": det, "desc": desc, "quality": quality}
+            check = second_look(image, mime_type, proposed)
+        except Exception:  # logged; without it the checked types go unconfirmed and facts are asked instead
+            log.warning("second look failed", exc_info=True)
+        timings["check_s"] = round(time.perf_counter() - t, 2)
+    return {"desc": desc, "check": check}
 
 
 def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = None,
@@ -754,9 +645,10 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
     with ThreadPoolExecutor(max_workers=3) as pool:  # the picture, the note and the building side by side
         f_note = pool.submit(facts_from_note, note) if note and note.strip() else None
         f_bld = pool.submit(timed, "building_s", building_mod.lookup, address) if address and not building else None
-        if not seen:
+        if "check" not in seen:  # nothing read yet (or read by the Gemini version, which this can't use)
+            seen.clear()
             seen.update(pool.submit(look, image, mime_type, timings).result())
-        det, desc, quality = seen["det"], seen["desc"], seen.get("quality")
+        desc, check = seen["desc"], seen["check"]
         if f_bld:
             try:
                 bld = f_bld.result()
@@ -771,9 +663,9 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
             said = {}
     answers = {**said, **answers}  # what the tenant answered directly wins over what was read from their note
     proposed = [f["problem_type"] for f in desc.get("findings", [])]
-    found = confirmed_types(proposed, det["probabilities"])
+    found = confirmed_types(proposed, check)
     # Proposed by the model but not confirmed: not reported as a problem. The tenant is asked for a clearer photo.
-    unclear = [{"problem_type": f["problem_type"], "probability": round(det["probabilities"].get(f["problem_type"], 0.0), 3),
+    unclear = [{"problem_type": f["problem_type"], "probability": None,
                 "what_was_seen": f.get("description", ""), "request": RETAKE_HINTS[f["problem_type"]]}
                for f in desc.get("findings", []) if f["problem_type"] not in found]
 
@@ -791,8 +683,8 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
     findings, to_explain = [], []
     try:
         for t in found:
-            from_photo = photo_facts(t, det["answers"])
-            facts = {k: v for k, (v, _) in from_photo.items()}
+            from_photo = photo_facts(t, check)
+            facts = dict(from_photo)
             if bld and bld.get("year_built"):
                 facts["year_built"] = bld["year_built"]
             if t == "heat-hot-water":
@@ -807,16 +699,14 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
                 rule = pick_by_scenario(image, mime_type, d["tie"])
             used = [{"name": k, "label": FACT_LABELS.get(k, k.replace("_", " ").capitalize()), "value": facts[k],
                      "source": ("your description" if k in said and said[k] == facts[k] else "answer") if k in answers
-                     else "photo" if k in from_photo else defs.get(k, {}).get("source", "building"),
-                     **({"confidence": round(from_photo[k][1], 2)} if k in from_photo and k not in answers else {})}
+                     else "photo" if k in from_photo else defs.get(k, {}).get("source", "building")}
                     for k in facts if rule and any(k == c[0] for alt in rule["conditions"] for c in alt)]
             used.append({"name": "building_kind", "label": "Building type", "value": kind, "source": kind_source})
-            p = det["probabilities"][t]
             f = {
                 "problem_type": t,
                 "title": dbm.problem_types(conn)[[x["id"] for x in dbm.problem_types(conn)].index(t)]["title"],
-                "probability": round(p, 3),
-                "confidence": _confidence(p),
+                "probability": None,  # the model gives no probability; the keys stay so the response shape holds
+                "confidence": None,
                 "description": descriptions.get(t, {}).get("description", ""),
                 "where": descriptions.get(t, {}).get("where", ""),
                 "facts_used": used,
@@ -858,11 +748,11 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
         "status": "ok",
         "timings": timings,
         "nothing_found": not findings,
-        "probabilities": {k: round(v, 3) for k, v in det["probabilities"].items()},
+        "probabilities": {},
         "proposed": proposed,
         "unclear": unclear,
         "facts_from_description": said,
-        "photo_quality": quality_report(quality, found),
+        "photo_quality": quality_report(check, found),
         "building": bld,
         "building_error": bld_error,
         "findings": findings,
@@ -874,34 +764,30 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
     return result
 
 
-def check_support(citations: list[dict]) -> list[float]:
-    """Does each quote support the statement it is attached to? One Decisions API request for all of them.
+def check_support(citations: list[dict]) -> list[bool]:
+    """Does each quote support the statement it is attached to? One model call for all of them.
 
     A quote can be real and still not support the claim; that is the failure legal research tools show most.
-    Returns one probability per citation.
+    Returns True or False per citation.
     """
     if not citations:
         return []
-    text = "\n\n".join(f"Quote {i + 1} (from {c['citation']}): \"{c['quote']}\"" for i, c in enumerate(citations))
-    r = _retry(lambda: client().decisions.create(
-        model=config.MODEL_DECIDE,
-        api_version=config.DECISIONS_API_VERSION,
-        input=text,
-        questions={f"q{i + 1}": {"type": "noul",
-                                 "instructions": f"Does quote {i + 1} support this statement: {c['supports']}"}
-                   for i, c in enumerate(citations)},
-        timeout=config.DECISIONS_TIMEOUT_S,
-    ))
-    answers = {k: v.model_dump() for k, v in (r.answers or {}).items()}
-    return [answers.get(f"q{i + 1}", {}).get("noul", 0.0) for i in range(len(citations))]
+    text = "\n\n".join(f"Quote {i + 1} (from {c['citation']}): \"{c['quote']}\"\nStatement {i + 1}: {c['supports']}"
+                        for i, c in enumerate(citations))
+    prompt = ("For each numbered quote from the law, answer true if the quote supports its statement, and false if it "
+              "doesn't or only partly does.\n\n" + text)
+    ids = [f"q{i + 1}" for i in range(len(citations))]
+    out = llm.generate_json([prompt], {"type": "object", "properties": {k: {"type": "boolean"} for k in ids},
+                                       "required": ids}, config.TEXT_THINKING)
+    return [out[k] for k in ids]
 
 
 def add_explanations(result: dict) -> dict:
     """Fill in the explanation and citations for every finding that has a rule. Changes result in place.
 
     Split from analyze() so a screen can show the class and deadline first and fetch this part after.
-    A citation is kept only if its quote is in the cited section (check_citations) and the Decisions API
-    agrees the quote supports the statement (check_support).
+    A citation is kept only if its quote is in the cited section (check_citations) and the model agrees the quote
+    supports the statement (check_support).
     """
     t = time.perf_counter()
     conn = dbm.connect()
@@ -927,11 +813,10 @@ def add_explanations(result: dict) -> dict:
             support = check_support(kept)
         except Exception:  # noqa: BLE001 - if the support check itself fails, say so instead of dropping quotes
             support = [None] * len(kept)
-        for c, p in zip(kept, support, strict=True):
-            c["support"] = None if p is None else round(p, 2)
-        cut = THRESHOLDS["support"]
+        for c, ok in zip(kept, support, strict=True):
+            c["support"] = ok
         f = it["finding"]
-        f["citations"] = [c for c in kept if c["support"] is None or c["support"] >= cut]
+        f["citations"] = [c for c in kept if c["support"] is not False]
         f["citations_dropped"] = dropped
         f["citations_unsupported"] = len(kept) - len(f["citations"])
         f["explanation"] = {k: w.get(k, "") for k in ("summary", "landlord_duties", "tenant_rights", "tenant_responsibilities")}
