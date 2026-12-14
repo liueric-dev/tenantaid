@@ -9,10 +9,10 @@ from collections import deque
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Body, FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi import BackgroundTasks, Body, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import building, case_agent, config, letter, media, pipeline, video
+from app import building, case_file, config, letter, media, pipeline, video
 
 app = FastAPI(title="TenantAid")
 log = logging.getLogger("tenant")  # failures are written here with their cause; the tenant sees a plain sentence
@@ -192,23 +192,26 @@ def explain_findings(analysis: Annotated[dict, Body(embed=True)]) -> dict:
 
 @app.post("/api/case-file")
 def start_case_file(
+    background: BackgroundTasks,
     analysis: Annotated[dict, Body(embed=True)],
     apartment: Annotated[str | None, Body(embed=True)] = None,
 ) -> dict:
-    """Start the case file agent. Send the response from /api/analyze (it must include a building).
-    Returns a case_id straight away; the agent takes a minute or two. Poll GET /api/case-file/{case_id}."""
+    """Start building the case file. Send the response from /api/analyze (it must include a building).
+    Returns a case_id straight away; the file takes a few seconds. Poll GET /api/case-file/{case_id}."""
     try:
-        case = case_agent.build_case(analysis, apartment)
+        case = case_file.build_case(analysis, apartment)
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
     spend("case")
-    return {"case_id": case_agent.start(case), "status": "in_progress"}
+    case_id = case_file.start(case)
+    background.add_task(case_file.build, case_id)
+    return {"case_id": case_id, "status": "in_progress"}
 
 
 @app.get("/api/case-file/{case_id}")
 def get_case_file(case_id: str) -> dict:
-    """status is in_progress until the agent finishes; then markdown holds the case file."""
-    found = case_agent.status(case_id)
+    """status is in_progress until the file is built, then completed (markdown holds it) or failed."""
+    found = case_file.status(case_id)
     if not found:
         raise HTTPException(404, "No such case")
     return found

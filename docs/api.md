@@ -14,8 +14,8 @@ A filled-in example of the main response is in [sample-response.json](sample-res
 | `POST /api/explain` | Working | Adds the written explanation and checked quotes to an analysis made with `explain=false`. Takes `{"analysis": ...}` and returns it filled in |
 | `POST /api/ask` | Working | Answers a question typed into the chat, using only the case, the rules and law for the kind of problem the question mentions, and the escalation steps. Takes `{"question": ..., "analysis": <optional /api/analyze response>, "history": <optional earlier exchange, [{"q": ..., "a": ...}]>}`; returns `answer`, `citations` and `covered` (false when there is no source, and the answer says so) |
 | `GET /api/photos/{id}` | Working | The image for an upload |
-| `POST /api/case-file` | Working | Starts the case file agent. Returns a `case_id` at once |
-| `GET /api/case-file/{case_id}` | Working | `status` is `in_progress` until the agent finishes (about 1 to 2 minutes); then `markdown` holds the case file |
+| `POST /api/case-file` | Working | Starts building the case file. Returns a `case_id` at once |
+| `GET /api/case-file/{case_id}` | Working | `status` is `in_progress` until the file is built (a few seconds, mostly NYC Open Data), then `completed` with the case file in `markdown`, or `failed` |
 | `POST /api/letter` | Working | Drafts the letter to the landlord and the 311 complaint text. Takes `{"analysis": <the /api/analyze response>, "tenant_name": ..., "apartment": ...}`; returns `letter`, `complaint_311` and `notes`. Instant: code fills it in, no model call |
 
 `POST /api/analyze` takes a form with `photo` (a file) or `photo_id` (the id of an earlier upload), and optionally `address` and `answers` (a JSON object such as `{"child_under_6_resides": true}`).

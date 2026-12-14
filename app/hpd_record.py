@@ -1,8 +1,8 @@
 """Pull one building's public HPD record from NYC Open Data and print it as JSON.
 
-    python hpd_record.py <10-digit BBL>
+    python -m app.hpd_record <10-digit BBL>
 
-Standard library only, no API key, so it runs anywhere (including the case file agent's sandbox).
+Standard library only, no API key. app/case_file.py builds the case file from what main() returns.
 Everything here is public record published by the city under Admin Code § 23-502.
 """
 import json
@@ -52,7 +52,7 @@ def main(bbl: str) -> dict:
     open_v = [x for x in v if x.get("violationstatus") == "Open"]
     by_category: dict[str, dict] = {}
     for x in c:
-        k = x.get("major_category", "?")
+        k = f'{x.get("major_category") or "?"}/{x.get("minor_category") or "?"}'
         d = by_category.setdefault(k, {"complaints": set(), "apartments": set(), "latest": ""})
         d["complaints"].add(x.get("complaint_id"))
         if x.get("apartment"):
@@ -92,5 +92,5 @@ def main(bbl: str) -> dict:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or not (sys.argv[1].isdigit() and len(sys.argv[1]) == 10):
-        sys.exit("usage: python hpd_record.py <10-digit BBL>")
+        sys.exit("usage: python -m app.hpd_record <10-digit BBL>")
     print(json.dumps(main(sys.argv[1]), indent=1))

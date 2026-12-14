@@ -2,7 +2,6 @@
 
 Run from the repo root:
     uv run python scripts/smoke.py            # the three fast calls
-    uv run python scripts/smoke.py --agent    # also one Managed Agents run (slower, costs more tokens)
 
 Uses two dev-split photos only (never test items). Prints timings and writes var/smoke.json.
 The questions here are placeholders to prove the calls work; they are not the app's tuned questions.
@@ -25,7 +24,6 @@ warnings.simplefilter("ignore")
 
 MOULD_PHOTO = config.DATA / "media/images/med-0157.jpg"  # dev split, draft label: mold
 CLEAN_PHOTO = config.DATA / "media/images/med-0502.jpg"  # dev split, no problem
-AGENT = "antigravity-preview-09-2026"
 
 client = genai.Client(api_key=config.key("GEMINI_API_KEY"))
 results: dict[str, dict] = {}
@@ -113,34 +111,11 @@ def decide(photo: Path):
     return call
 
 
-def agent() -> dict:
-    r = client.interactions.create(
-        agent=AGENT,
-        input=(
-            "Fetch https://data.cityofnewyork.us/resource/wvxf-dwi5.json?$limit=1 with Python. "
-            "Reply with the HTTP status code and the names of the first five fields. Do nothing else."
-        ),
-        environment={"type": "remote"},  # a fresh hosted sandbox with default (open) network access
-        api_version=config.DECISIONS_API_VERSION,  # agent environments are v1beta only too
-        timeout=600,
-    )
-    usage = r.usage.model_dump() if getattr(r, "usage", None) else {}
-    return {
-        "agent": AGENT,
-        "status": str(r.status),
-        "id": getattr(r, "id", None),
-        "text": (getattr(r, "output_text", None) or "")[:600],
-        "usage": usage,
-    }
-
-
 if __name__ == "__main__":
     run("describe (Hydrogen, photo in)", describe)
     run("explain (Carbon, text)", explain)
     run("decide (Decisions API, mould photo)", decide(MOULD_PHOTO))
     run("decide (Decisions API, clean photo)", decide(CLEAN_PHOTO))
-    if "--agent" in sys.argv:
-        run("managed agent (one run, reaches NYC Open Data)", agent)
     config.VAR.mkdir(exist_ok=True)
     (config.VAR / "smoke.json").write_text(json.dumps(results, indent=1))
     failed = [k for k, v in results.items() if not v["ok"]]

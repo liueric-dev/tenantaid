@@ -9,7 +9,6 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev
 
 COPY app ./app
-COPY agent ./agent
 COPY scripts ./scripts
 COPY data ./data
 RUN uv run python scripts/build_db.py

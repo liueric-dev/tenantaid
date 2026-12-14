@@ -19,7 +19,6 @@ MODEL_DESCRIBE = "gemini-4-argon"
 # p1: "list only the problems that are clearly visible" (74% exact on 220 dev photos). p2: "list every problem
 # that is visible" scored 69%, with more false reports, so p1 was kept.
 PROPOSE_VERSION = "p1"
-MODEL_AGENT = "gemini-4-hydrogen"  # the case file agent (Managed Agents) runs on Hydrogen
 # Step 6: explain the law and draft. Measured Nov 21 on one finding: Argon 10.6 s, Hydrogen 17.2 s,
 # Carbon 103.8 s, all with every quote verified. Carbon is too slow for a live answer today.
 MODEL_EXPLAIN = "gemini-4-argon"
@@ -29,8 +28,7 @@ MODEL_TIMEOUT_S = 60
 DESCRIBE_THINKING = "LOW"
 EXPLAIN_THINKING = "LOW"
 MODEL_DECIDE = "gemini-decision-1"  # step 2: yes/no and choice verdicts with probabilities
-# The Decisions API and Managed Agents environments exist only on v1beta; the SDK's default
-# version returns 404 (decisions) or 400 (agent environment) for them.
+# The Decisions API exists only on v1beta; the SDK's default version returns 404 for it.
 DECISIONS_API_VERSION = "v1beta"
 
 REQUIRED_KEYS = ["GEMINI_API_KEY", "NYC_OPENDATA_APP_TOKEN"]

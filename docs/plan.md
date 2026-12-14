@@ -116,7 +116,7 @@ One function, `analyze(photo, address)`, called by both the app and the evaluati
 | 5 | Map to the law | Code, no model | Problem type plus facts selects rows in the problem map: HPD order, class, deadline and section ids. Unsettled rows are shown as "class not settled". |
 | 6 | Explain and draft | Gemini 4 Argon (Carbon measured at about 100 s per answer on the day) | Writes rights, duties, next steps and the letter from only the matched sections. Code rejects any citation or quote that isn't in the text it was given. |
 | 7 | Case record | Code | Drafting the letter saves the building, problem, class and deadline. |
-| 8 | Follow-up agent | Managed Agents | Takes a case record, checks HPD's records for the building, and drafts the next step. It drafts and never sends. Triggered by hand in the demo. |
+| 8 | Follow-up agent | Managed Agents (replaced by code and one model call in Task 001, `app/case_file.py`) | Takes a case record, checks HPD's records for the building, and drafts the next step. It drafts and never sends. Triggered by hand in the demo. |
 | 9 | Screens | Web page | Findings (evidence, law text, deadline, next step) and proof (numbers against the baseline, failures). |
 
 ### Storage

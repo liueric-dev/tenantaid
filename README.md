@@ -1,6 +1,6 @@
 # TenantAid
 
-An advocate for NYC tenants. A tenant takes a photo of a problem in their apartment and gives their address. TenantAid says whether it is a housing violation, quotes the section of NYC law it breaks, gives the violation class and the landlord's deadline to fix it, and drafts the letter to the landlord and the 311 complaint. A hosted agent builds a case file from the building's public record.
+An advocate for NYC tenants. A tenant takes a photo of a problem in their apartment and gives their address. TenantAid says whether it is a housing violation, quotes the section of NYC law it breaks, gives the violation class and the landlord's deadline to fix it, and drafts the letter to the landlord and the 311 complaint. It also builds a case file from the building's public record.
 
 This repo is the backend, the rules and the evaluation: the law text, the decision matrix, the API, and the frozen test set that measures the photo pipeline. It started from the Gemini 4 NYC Hackathon build (November 21, 2026), which stays as it was in [liueric-dev/gemini4-nyc](https://github.com/liueric-dev/gemini4-nyc), with its web screens.
 
@@ -17,7 +17,7 @@ This repo is the backend, the rules and the evaluation: the law text, the decisi
 | Explain | Gemini 4 **Argon** | Writes the tenant's rights and the landlord's duties from only the law sections for that row |
 | Check | Code and the **Decisions API** | A quote is kept only if it appears word for word in the cited section and the Decisions API agrees it supports the claim |
 | Letter | Code | Fills in a letter to the landlord and a 311 complaint from the checked results |
-| Case file | **Managed Agents**, running Gemini 4 **Hydrogen** | Pulls the building's HPD record, matches the tenant's problems to violations on file, counts neighbours' complaints, and writes a case file |
+| Case file | Code, NYC Open Data, and one Gemini 4 **Argon** call | Code pulls the building's HPD record, matches the tenant's problems to violations on file, checks deadlines, counts neighbours' complaints and writes the file. The model writes only the summary and picks the next step; a summary with a number that isn't in the facts is replaced by a template |
 
 No model writes the class or the deadline. Code reads them from the decision matrix, using facts from the photo, the building record and the tenant's answers. The matrix was built from the text of the Housing Maintenance Code and HPD's own violation records.
 
@@ -60,7 +60,7 @@ Use it whenever the model, a prompt or a cut-off changes. The cut-offs in `app/t
 | `app/thresholds.json` | The confirmation cut-offs, tuned on the hackathon's practice photos |
 | `app/building.py`, `app/weather.py` | Address to building facts; the outdoor temperature the heat rules need |
 | `app/letter.py` | The letter and 311 drafts |
-| `app/case_agent.py`, `agent/` | The case file agent and its skill |
+| `app/case_file.py`, `app/hpd_record.py` | The case file, and the building's HPD record it is built from |
 | `scripts/build_db.py` | Builds the SQLite database from `data/` |
 | `eval/` | Baseline, scoring, cut-off tuning, results |
 | `docs/plan.md` | The system design, from the hackathon plan |
