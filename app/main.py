@@ -21,17 +21,26 @@ app.add_middleware(CORSMiddleware, allow_origins=["https://hey-niia.github.io", 
                    allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
-# ---- a cap on the calls that cost money, so a public link can't run up the model bill
-LIMITS = {"analyze": int(os.environ.get("LIMIT_ANALYZE_PER_HOUR", "300")),
-          "case": int(os.environ.get("LIMIT_CASE_FILES_PER_HOUR", "30"))}
-_calls: dict[str, deque] = {"analyze": deque(), "case": deque()}
+# ---- caps on the calls that cost money, so a public link can't run up the model bill. Each kind has an hourly and
+# a daily cap (rolling windows), each set by an environment variable. The README gives the worst-case daily spend.
+CAPS = {  # kind: ((variable, default) per hour, (variable, default) per day)
+    "analyze": (("LIMIT_ANALYZE_PER_HOUR", 60), ("LIMIT_ANALYZE_PER_DAY", 300)),
+    "video": (("LIMIT_VIDEO_PER_HOUR", 10), ("LIMIT_VIDEO_PER_DAY", 40)),
+    "case": (("LIMIT_CASE_FILES_PER_HOUR", 10), ("LIMIT_CASE_FILES_PER_DAY", 40)),
+    "chat": (("LIMIT_CHAT_PER_HOUR", 60), ("LIMIT_CHAT_PER_DAY", 300)),
+}
+LIMITS = {k: tuple(int(os.environ.get(name, str(default))) for name, default in v) for k, v in CAPS.items()}
+_calls: dict[str, deque] = {k: deque() for k in LIMITS}
 
 
 def spend(kind: str) -> None:
     now, q = time.time(), _calls[kind]
-    while q and now - q[0] > 3600:
+    while q and now - q[0] > 24 * 3600:
         q.popleft()
-    if len(q) >= LIMITS[kind]:
+    per_hour, per_day = LIMITS[kind]
+    if len(q) >= per_day:
+        raise HTTPException(429, "This demo has reached its daily limit. Try again tomorrow.")
+    if sum(1 for t in q if now - t <= 3600) >= per_hour:
         raise HTTPException(429, "This demo has reached its hourly limit. Try again later.")
     q.append(now)
 
@@ -116,7 +125,9 @@ def analyze(
 ) -> dict:
     """A photo to findings. Send an uploaded photo or the id of a test photo, plus an optional address
     and answers (a JSON object of fact name to value) to questions from an earlier response."""
-    spend("analyze")
+    # a clip, or a follow-up on one, counts against the video cap; anything else against the photo cap
+    about_video = (photo is not None and is_video(photo)) or (photo is None and (photo_id or "").startswith("video-"))
+    spend("video" if about_video else "analyze")
     try:
         parsed = json.loads(answers) if answers else {}
     except json.JSONDecodeError:
@@ -241,7 +252,7 @@ def ask_question(
     Returns answer, citations (quotes checked against the law) and covered (false when there is no source)."""
     if not question.strip():
         raise HTTPException(400, "Ask a question")
-    spend("analyze")
+    spend("chat")
     try:
         return pipeline.ask(question, analysis, history)
     except Exception as e:

@@ -70,36 +70,38 @@ def load(which: str, limit: int | None) -> tuple[list[dict], dict]:
 
 
 def system_predict(item: dict) -> dict:
+    """The production video path (app/video.py): a proposal on every frame, then one second look per frame chosen by
+    video.second_look_frames. Each call's tokens are recorded."""
     stills = video.frames(item["file"])
+    by_time = dict(stills)
 
-    def one(still):
+    def propose(still):
         t, data = still
         llm.reset()
-        seen = pipeline.look(data, "image/jpeg")
-        return {"t": t, "proposed": [f["problem_type"] for f in seen["desc"].get("findings", [])],
-                "check": seen["check"], "_calls": llm.calls()}
+        desc = pipeline.propose(data, "image/jpeg")
+        return {"t": t, "proposed": [f["problem_type"] for f in desc.get("findings", [])], "_calls": llm.calls()}
+
+    def look(t, types):
+        llm.reset()
+        check = pipeline.second_look(by_time[t], "image/jpeg", types)
+        return {"t": t, "types": types, "check": check, "_calls": llm.calls()}
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        return {"frames": list(pool.map(one, stills))}
+        frames = list(pool.map(propose, stills))
+        need = video.confirming_frames_needed(len(frames))
+        looks = video.second_look_frames({f["t"]: f["proposed"] for f in frames}, need)
+        looked = list(pool.map(lambda t: look(t, looks[t]), sorted(looks)))
+    return {"frames": frames, "looks": looked}
 
 
 def system_labels(res: dict, need: int | None = None) -> tuple[list[str], dict[str, float]]:
-    """Problems confirmed in enough frames, and for each the time of the frame app/video.py would show."""
+    """Problems proposed in enough frames (what the app reports if the tenant confirms everything), and for each the
+    time of the frame app/video.py would show: the middle frame that proposed it. The second look doesn't change
+    which problems are reported (the tenant confirms them), so any `need` can be scored from one run."""
     frames = res["frames"]
     need = need or video.confirming_frames_needed(len(frames))
-    per_frame = []
-    for f in frames:
-        found = pipeline.confirmed_types(f["proposed"], f["check"])
-        per_frame.append((f["t"], {"findings": [{"problem_type": t} for t in found],
-                                   "photo_quality": pipeline.quality_report(f["check"], found)}))
-    seen: dict[str, list[float]] = {}
-    for t, r in per_frame:
-        for f in r["findings"]:
-            seen.setdefault(f["problem_type"], []).append(t)
-    if need != video.confirming_frames_needed(len(frames)):  # the one-frame variant: merge() can't be told
-        kept = {t: sorted(ts)[len(ts) // 2] for t, ts in seen.items() if len(ts) >= need}
-    else:
-        kept = {f["problem_type"]: f["time_s"] for f in video.merge(per_frame)[0]}
+    kept = {k: t for t, types in video.second_look_frames({f["t"]: f["proposed"] for f in frames}, need).items()
+            for k in types}
     return sorted(t for t in kept if t in CORE), kept
 
 
@@ -125,14 +127,21 @@ def main() -> None:
     report: dict = {"set": f"{args.set}-video", "items": len(items), "skipped": skipped,
                     "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "video_settings": pipeline.THRESHOLDS["video"]}
     print(f"{args.set} video: {len(items)} clips", skipped or "")
-    res = run_all(items, "system", system_predict, root / f"system-{config.MODEL}-{config.PROPOSE_VERSION}", args.workers)
+    # -t005: one second look per reported problem (Task 005); the Task 004 runs (a look on every frame) are kept apart
+    res = run_all(items, "system", system_predict, root / f"system-{config.MODEL}-{config.PROPOSE_VERSION}-t005",
+                  args.workers)
     ok = {i: r["result"] for i, r in res.items() if r["ok"]}
     labelled = {i: system_labels(r) for i, r in ok.items()}
-    spend = llm.summarise([c for r in ok.values() for f in r["frames"] for c in f.get("_calls", [])])
+    keys = {it["id"]: it["key"] for it in items}
+    spend = llm.summarise([c for r in ok.values() for f in r["frames"] + r["looks"] for c in f.get("_calls", [])])
     secs = sorted(r["seconds"] for r in res.values() if r["ok"])
     report["system"] = s_ = {
         "model": config.MODEL, "photo_thinking": config.PHOTO_THINKING,
         "detection": score_detection(items, {i: v[0] for i, v in labelled.items()}),
+        "truthful_tenant": score_detection(items, {i: [t for t in v[0] if t in keys[i]] for i, v in labelled.items()}),
+        "confirm_questions_per_clip": round(sum(len(v[0]) for v in labelled.values()) / max(1, len(ok)), 2),
+        "calls_per_clip": {"proposals": round(sum(len(r["frames"]) for r in ok.values()) / max(1, len(ok)), 2),
+                           "second_looks": round(sum(len(r["looks"]) for r in ok.values()) / max(1, len(ok)), 2)},
         "timestamps": score_times(items, {i: v[1] for i, v in labelled.items()}),
         "any_one_frame_variant": score_detection(items, {i: system_labels(r, need=1)[0] for i, r in ok.items()}),
         "errors": {i: r["error"] for i, r in res.items() if not r["ok"]},
@@ -146,6 +155,11 @@ def main() -> None:
     print(f"   exact match {pct(d['exact_match'])} | found {pct(d['recall'])} | reports right {pct(d['precision'])}")
     print("   false alarms: " + ", ".join(f"{k} {pct(v)}" for k, v in d["false_alarms"].items()))
     print(f"   time inside the reviewer's range: {pct(s_['timestamps'])}")
+    tt = s_["truthful_tenant"]
+    print(f"   (above: a tenant who confirms everything) if every confirmation is answered truthfully: exact "
+          f"{pct(tt['exact_match'])}; {s_['confirm_questions_per_clip']} questions per clip")
+    c = s_["calls_per_clip"]
+    print(f"   calls per clip: {c['proposals']} proposals + {c['second_looks']} second looks")
     v = s_["any_one_frame_variant"]
     print(f"   (if one confirming frame were enough: exact {pct(v['exact_match'])}, found {pct(v['recall'])}, "
           f"false alarms {', '.join(f'{k} {pct(x)}' for k, x in v['false_alarms'].items())})")

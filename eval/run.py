@@ -168,7 +168,13 @@ def run_all(items: list[dict], name: str, fn, out_dir: Path, workers: int) -> di
 # ---------------------------------------------------------------- scoring
 
 def system_labels(res: dict) -> list[str]:
-    return sorted(t for t in pipeline.confirmed_types(res["proposed"], res["check"]) if t in CORE)
+    """What the app reports if the tenant says yes to every proposed problem: the proposals (Task 005)."""
+    return sorted({t for t in res["proposed"] if t in CORE})
+
+
+def truthful_labels(res: dict, key: list[str]) -> list[str]:
+    """What the app reports if the tenant answers each confirmation truthfully: the proposals that are right."""
+    return [t for t in system_labels(res) if t in key]
 
 
 def system_bin(res: dict) -> str:
@@ -319,10 +325,11 @@ def main() -> None:
     if args.only != "baseline":
         res = run_all(items, "system", system_predict, root / f"system-{config.MODEL}-{config.PROPOSE_VERSION}", args.workers)
         ok = {i: r["result"] for i, r in res.items() if r["ok"]}
+        keys = {it["id"]: it["key"] for it in items}
         report["system"] = {
             "detection": score_detection(items, {i: system_labels(r) for i, r in ok.items()}),
-            "proposals_alone": score_detection(items, {i: sorted({t for t in r["proposed"] if t in CORE})
-                                                       for i, r in ok.items()}),
+            "truthful_tenant": score_detection(items, {i: truthful_labels(r, keys[i]) for i, r in ok.items()}),
+            "confirm_questions_per_photo": round(sum(len(system_labels(r)) for r in ok.values()) / max(1, len(ok)), 2),
             "mold": score_mold(items, {i: system_bin(r) for i, r in ok.items()}),
             "errors": {i: r["error"] for i, r in res.items() if not r["ok"]},
             **timing_and_cost(res),
@@ -350,9 +357,10 @@ def main() -> None:
         print("   false alarms: " + ", ".join(f"{k} {pct(v)}" for k, v in d["false_alarms"].items()))
         print("   per type (found, false reports): " + "; ".join(
             f"{t} {v['found'][0]}/{v['found'][1]}, {v['false_reports']}" for t, v in d["per_type"].items()))
-        if "proposals_alone" in report[name]:
-            a = report[name]["proposals_alone"]
-            print(f"   proposals alone, without the check: exact {pct(a['exact_match'])}, found {pct(a['recall'])}")
+        if "truthful_tenant" in report[name]:
+            a = report[name]["truthful_tenant"]
+            print(f"   (above: a tenant who confirms everything) if every confirmation is answered truthfully: exact "
+                  f"{pct(a['exact_match'])}; {report[name]['confirm_questions_per_photo']} questions per photo")
         pp = report[name]["per_photo"]
         print(f"   per photo: {pp['prompt_tokens']} input, {pp['completion_tokens']} output tokens; "
               f"${pp['usd_peak']} peak, ${pp['usd_off_peak']} off-peak; slowest 10% {report[name]['p90_seconds']} s")

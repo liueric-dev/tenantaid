@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import config, pipeline
+from app import config
 from eval.run import load_test, system_bin, system_labels
 
 SRC = config.VAR / "eval"
@@ -37,7 +37,7 @@ def main() -> None:
             "system": sl, "system_right": sl == it["key"],
             "gemini_system": g and g["system"], "gemini_right": g and g["system_right"],
             "proposed_by_model": s["proposed"],
-            "second_look": {k: v for k, v in s["check"].items() if k in pipeline.CHECKED_TYPES or k.startswith("f_")},
+            "second_look": {k: v for k, v in s["check"].items() if k.startswith("f_")},
             "mold_bin": {"reviewer": it["mold_bin"], "system": system_bin(s),
                          "gemini_system": g and (g.get("mold_bin") or {}).get("system")} if it["mold_bin"] else None,
         })

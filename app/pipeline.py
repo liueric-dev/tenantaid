@@ -4,18 +4,22 @@
 
 Steps, each its own function so it can be replaced or scored alone. Every model call goes to DeepSeek (app/llm.py).
   propose   model       which of the eight problems the photo shows, with a description of each
-  check     model       a second look, only when something was proposed: a yes/no check for the two types the model
-                        over-reports (CHECKED_TYPES), the photo facts the rules need (mould size, which pest...)
-                        and whether the photo is good evidence
+  check     model       a second look, only when something was proposed: the photo facts the rules need (mould
+                        size, which pest...) and whether the photo is good evidence
+  confirm   tenant      nothing is reported until the tenant says yes to it (CONFIRM_QUESTIONS). The model's misses
+                        are mostly problems it reports that aren't there, and the tenant knows their own apartment
   facts     code        building lookup + the tenant's answers
   decide    code        pick the row of the decision matrix (app/db.py)
-  explain   model       plain-language explanation that quotes only the law text it was given
+  explain   written     the explanation of each row, written once by the model and checked
+                        (scripts/build_explanations.py); a row without an up-to-date one is explained live
   cite      code        drop any citation whose quote isn't in the cited section; then the model says whether each
                         remaining quote supports its statement
 
 The questions restate the problem definitions in data/README.md. How this setup was chosen, and what it costs in
-accuracy against the Gemini setup it replaced: eval/results/deepseek-trial.md.
+accuracy against the Gemini setup it replaced: eval/results/deepseek-trial.md. Task 005 replaced the model's yes/no
+check with the tenant's confirmation: docs/tasks/005-cut-model-cost.md.
 """
+import hashlib
 import json
 import logging
 import re
@@ -107,10 +111,30 @@ def propose(image: bytes, mime_type: str) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- confirm: the tenant says whether it is there
+
+# One yes/no question per problem type, about what the tenant can see or knows in their own apartment. On 165 dev
+# photos, a truthful answer to these would have raised exact matches from 115 (the model's own yes/no check) to 144
+# (eval/results/confirm-simulation.json). Asked as a question on the finding, so the response shape is unchanged.
+CONFIRM_QUESTIONS = {
+    "leak": "Is water leaking here, or has a leak left stains or damage on the wall or ceiling?",
+    "mold": "Is this mould or mildew, and not dirt, soot or a shadow?",
+    "peeling-paint": "Is paint peeling, flaking or chipping here?",
+    "wall-ceiling-damage": "Is there a hole, a crack, or broken or fallen plaster in this wall or ceiling?",
+    "pests": "Are these pests (roaches, mice, rats or bedbugs) or signs of them, such as droppings or gnaw holes?",
+    "smoke-co-detector": "Is a smoke or carbon monoxide detector missing, broken, disconnected or not working here?",
+    "window": "Is this window broken, unable to close or lock, or missing a window guard?",
+    "heat-hot-water": "Is your apartment too cold, or is your tap water not hot enough?",
+}
+
+
+def confirm_fact(problem_type: str) -> str:
+    """The answers key for the tenant's yes or no to one proposed problem."""
+    return f"confirm_{problem_type}"
+
+
 # ---------------------------------------------------------------- check: a second look at the same photo
 
-# The model over-reports these two (Task 003), so a proposal of either is kept only if the second look agrees.
-CHECKED_TYPES = ("wall-ceiling-damage", "peeling-paint")
 # Facts the rules need that the photo can show, asked only for the types proposed. "none" and "cannot_tell" mean the
 # photo doesn't settle it, and the tenant is asked instead.
 FACT_QUESTIONS = {
@@ -154,18 +178,13 @@ QUALITY_QUESTIONS = {
 
 
 def second_look(image: bytes, mime_type: str, proposed: list[str]) -> dict:
-    """One call for everything else the photo can tell: the check, the facts and the quality. Made only when something
-    was proposed. Returns the raw answers: {type: bool} for CHECKED_TYPES, {fact id: option}, {quality id: bool}."""
-    checked = [t for t in proposed if t in CHECKED_TYPES]
+    """One call for everything else the photo can tell: the facts and the quality. Made only when something was
+    proposed. Returns the raw answers: {fact id: option}, {quality id: bool}. Whether the problem is there at all is
+    the tenant's to confirm (CONFIRM_QUESTIONS)."""
     facts = {k: v for t in proposed for k, v in FACT_QUESTIONS.get(t, {}).items()}
-    props: dict = {t: {"type": "boolean"} for t in checked}
-    props |= {k: {"type": "string", "enum": list(opts)} for k, (_, opts) in facts.items()}
+    props: dict = {k: {"type": "string", "enum": list(opts)} for k, (_, opts) in facts.items()}
     props |= {k: {"type": "boolean"} for k in QUALITY_QUESTIONS}
     parts = ["This is a photo from a rented apartment."]
-    if checked:
-        parts.append("For each problem below, answer true only if the photo clearly shows that problem itself, and "
-                     "false if it doesn't or you aren't sure.\n"
-                     + "\n".join(f"- {t}: {DEFINITIONS[t]}" for t in checked))
     if facts:
         parts.append("Answer each question with one of its options. Use none or cannot_tell when the photo doesn't "
                      "show it.\n" + "\n".join(f"- {k}: {q} Options: " + "; ".join(f"{o} ({d})" for o, d in opts.items())
@@ -174,11 +193,6 @@ def second_look(image: bytes, mime_type: str, proposed: list[str]) -> dict:
                  + "\n".join(f"- {k}: {q}" for k, (q, _) in QUALITY_QUESTIONS.items()))
     return llm.generate_json([llm.Image(image, mime_type), "\n\n".join(parts)],
                              {"type": "object", "properties": props, "required": list(props)}, config.PHOTO_THINKING)
-
-
-def confirmed_types(proposed: list[str], check: dict) -> list[str]:
-    """A proposed problem is reported unless it is one of CHECKED_TYPES and the second look didn't confirm it."""
-    return [t for t in dict.fromkeys(proposed) if t not in CHECKED_TYPES or check.get(t) is True]
 
 
 def photo_facts(problem_type: str, check: dict) -> dict:
@@ -336,7 +350,8 @@ def check_citations(citations: list[dict], sections: dict[str, dict]) -> tuple[l
 
 
 def explain(items: list[dict]) -> dict[str, dict]:
-    """One model call for every finding that has a rule. items: [{problem_type, description, rule, sections}]."""
+    """One model call for every finding that has a rule. items: [{problem_type, description, rule, sections}].
+    An item without a description is explained from its row alone, as scripts/build_explanations.py does."""
     if not items:
         return {}
     blocks, ids = [], set()
@@ -346,8 +361,9 @@ def explain(items: list[dict]) -> dict[str, dict]:
                           for s in it["sections"])
         ids |= {s["id"] for s in it["sections"]}
         deadline = r["deadline_text"] or "not settled"
+        shows = f"What the photo shows: {it['description']}\n" if it.get("description") else ""
         blocks.append(
-            f"<finding problem_type=\"{it['problem_type']}\">\nWhat the photo shows: {it['description']}\n"
+            f"<finding problem_type=\"{it['problem_type']}\">\n{shows}"
             f"Situation: {r['scenario']}\nIs it a violation: {r['violation_text']}\n"
             f"Class: {r['class'] or r['class_text']}\nLandlord's deadline: {deadline}\n"
             f"Notes: {r['notes'] or 'none'}\n{law}\n</finding>"
@@ -401,6 +417,26 @@ def explain(items: list[dict]) -> dict[str, dict]:
     )
     out = llm.generate_json([prompt], schema, config.TEXT_THINKING)
     return {f["problem_type"]: f for f in out.get("findings", [])}
+
+
+# Explanations written once per row of the decision matrix (scripts/build_explanations.py). Committed, so a person
+# can read and correct them. An entry is used only while its hash matches the row and its law sections.
+EXPLANATIONS = config.DATA / "problem-map/explanations.json"
+_written: dict | None = None
+
+
+def explanation_hash(rule: dict, sections: list[dict]) -> str:
+    """What a written explanation was written from: the row as dbm.get_rule returns it, and its sections' text."""
+    body = {"row": rule, "sections": sorted([s["id"], s["text"]] for s in sections)}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def written_explanations() -> dict[str, dict]:
+    """{rule id: entry} from EXPLANATIONS, read once."""
+    global _written
+    if _written is None:
+        _written = json.loads(EXPLANATIONS.read_text())["rows"] if EXPLANATIONS.exists() else {}
+    return _written
 
 
 # ---------------------------------------------------------------- the tenant's own words
@@ -661,13 +697,12 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
             said = f_note.result() if f_note else {}
         except Exception:  # noqa: BLE001 - reading the note is a convenience; the answer doesn't depend on it
             said = {}
+    direct = answers  # only these can confirm a problem; the note never decides what the photo shows
     answers = {**said, **answers}  # what the tenant answered directly wins over what was read from their note
     proposed = [f["problem_type"] for f in desc.get("findings", [])]
-    found = confirmed_types(proposed, check)
-    # Proposed by the model but not confirmed: not reported as a problem. The tenant is asked for a clearer photo.
-    unclear = [{"problem_type": f["problem_type"], "probability": None,
-                "what_was_seen": f.get("description", ""), "request": RETAKE_HINTS[f["problem_type"]]}
-               for f in desc.get("findings", []) if f["problem_type"] not in found]
+    # Every proposed problem waits for the tenant's yes (CONFIRM_QUESTIONS); a no drops it.
+    found = [t for t in dict.fromkeys(proposed) if direct.get(confirm_fact(t)) is not False]
+    unclear: list[dict] = []  # the key stays for the response shape; the tenant's yes or no replaced the model's check
 
     descriptions = {f["problem_type"]: f for f in desc.get("findings", [])}
     bld = bld or building
@@ -694,9 +729,20 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
                     facts["outside_temp_f"] = outside
             facts.update({k: v for k, v in answers.items() if k in defs})
             d = decide(conn, t, facts, kind, fact_sources=sources)
-            rule = d["rule"]
-            if d["tie"]:
+            confirmed = direct.get(confirm_fact(t)) is True
+            # Until the tenant confirms it, no rule is applied, but the fact questions are asked with the
+            # confirmation so one reply answers both. The tie-break is a model call, so it waits for the yes.
+            rule = d["rule"] if confirmed else None
+            if d["tie"] and confirmed:
                 rule = pick_by_scenario(image, mime_type, d["tie"])
+            asks = [] if confirmed else [{"fact": confirm_fact(t), "question": CONFIRM_QUESTIONS[t], "type": "bool",
+                                          "options": None}]
+            asks += [{"fact": q, "question": defs[q]["question"], "type": defs[q]["type"],
+                      "options": json.loads(defs[q]["allowed_values"]) if defs[q]["allowed_values"] else None}
+                     for q in d["questions"]]
+            possible = d["possible"]
+            if not confirmed and not possible:  # what it will be once confirmed
+                possible = d["tie"] or ([d["rule"]] if d["rule"] else [])
             used = [{"name": k, "label": FACT_LABELS.get(k, k.replace("_", " ").capitalize()), "value": facts[k],
                      "source": ("your description" if k in said and said[k] == facts[k] else "answer") if k in answers
                      else "photo" if k in from_photo else defs.get(k, {}).get("source", "building")}
@@ -710,12 +756,10 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
                 "description": descriptions.get(t, {}).get("description", ""),
                 "where": descriptions.get(t, {}).get("where", ""),
                 "facts_used": used,
-                "questions": [{"fact": q, "question": defs[q]["question"], "type": defs[q]["type"],
-                               "options": json.loads(defs[q]["allowed_values"]) if defs[q]["allowed_values"] else None}
-                              for q in d["questions"]],
+                "questions": asks,
                 "possible_outcomes": [
                     {"rule_id": r["id"], "scenario": r["scenario"], "class": r["class"], "class_options": r["class_options"],
-                     "deadline_text": r["deadline_text"]} for r in d["possible"]],
+                     "deadline_text": r["deadline_text"]} for r in possible],
                 # when the missing fact is one a photo could settle (such as mould size), offer a retake as well
                 "retake_request": RETAKE_HINTS[t] if any(defs[q]["source"] == "photo" for q in d["questions"]) else None,
                 "citations": [], "explanation": None, "next_steps": [],
@@ -738,7 +782,7 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
                 to_explain.append({"problem_type": t, "description": f["description"] or DEFINITIONS[t],
                                    "rule": rule, "sections": sections, "finding": f})
             else:
-                f.update({"outcome": "needs_answer" if d["questions"] else "not_settled", "rule_id": None})
+                f.update({"outcome": "needs_answer" if asks else "not_settled", "rule_id": None})
             findings.append(f)
     finally:
         conn.close()
@@ -786,8 +830,10 @@ def add_explanations(result: dict) -> dict:
     """Fill in the explanation and citations for every finding that has a rule. Changes result in place.
 
     Split from analyze() so a screen can show the class and deadline first and fetch this part after.
-    A citation is kept only if its quote is in the cited section (check_citations) and the model agrees the quote
-    supports the statement (check_support).
+    The explanation written for the row (EXPLANATIONS) is used when its hash still matches, with no model call; its
+    citations passed both checks when it was written. Otherwise the model explains it live: a citation is kept only
+    if its quote is in the cited section (check_citations) and the model agrees the quote supports the statement
+    (check_support).
     """
     t = time.perf_counter()
     conn = dbm.connect()
@@ -805,6 +851,15 @@ def add_explanations(result: dict) -> dict:
         return result
 
     def one(it):
+        f, rule_id = it["finding"], it["rule"]["id"]
+        entry = written_explanations().get(rule_id)
+        if entry and entry["hash"] == explanation_hash(it["rule"], it["sections"]):
+            f["explanation"] = dict(entry["explanation"])
+            f["citations"] = [dict(c) for c in entry["citations"]]
+            f["citations_dropped"] = f["citations_unsupported"] = 0  # none dropped now; it was checked when written
+            return
+        log.warning("no up-to-date written explanation for %s; asking the model (run scripts/build_explanations.py)",
+                    rule_id)
         w = explain([it]).get(it["problem_type"])
         if not w:
             return
@@ -815,7 +870,6 @@ def add_explanations(result: dict) -> dict:
             support = [None] * len(kept)
         for c, ok in zip(kept, support, strict=True):
             c["support"] = ok
-        f = it["finding"]
         f["citations"] = [c for c in kept if c["support"] is not False]
         f["citations_dropped"] = dropped
         f["citations_unsupported"] = len(kept) - len(f["citations"])

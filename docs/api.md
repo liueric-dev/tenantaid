@@ -26,6 +26,8 @@ A filled-in example of the main response is in [sample-response.json](sample-res
 
 `POST /api/analyze` also takes `note`: what the tenant typed. It is read for facts the rules use (a child's age, the year built) and returned as `facts_from_description`. It is never used to decide what the photo shows.
 
+**Limits.** A public demo caps the calls that cost money. A request over a cap gets a 429 with a sentence to show: photos 60 an hour and 300 a day, videos (and follow-ups on a video) 10 and 40, case files 10 and 40, chat questions 60 and 300.
+
 Each item in a finding's `next_steps` has `title` (what to do, in plain words), `who`, `how`, `when`, `path` (which goal it serves, such as "Get it fixed") and `code`. Show `title`; the code is only an id.
 
 `POST /api/case-file` takes JSON: `{"analysis": <the whole /api/analyze response>, "apartment": "4B"}`. The analysis must include a building, so the photo has to be analysed with an address first.
@@ -43,11 +45,13 @@ A finding is one problem the app sees in the photo. Each finding has an `outcome
 | `not_landlord_responsibility` | The rule says this is the tenant's own duty | A plain explanation. No class or deadline |
 | `no_violation` | The facts mean it isn't a violation (for example, low indoor temperature outside heat season) | A plain explanation |
 | `not_settled` | The sources don't settle the outcome | The next steps only, said honestly |
-| `needs_answer` | The app needs a fact from the tenant first | The `questions` as a short form, and `possible_outcomes` (what it could turn out to be); send the answers back |
+| `needs_answer` | The app needs an answer from the tenant first: whether the problem is there, or a fact | The `questions` as a short form, and `possible_outcomes` (what it could turn out to be); send the answers back |
+
+**The tenant confirms every problem.** Nothing is reported until the tenant says yes to it. Until then a finding's `outcome` is `needs_answer` and its first question is the confirmation: `{"fact": "confirm_mold", "question": "Is this mould or mildew, and not dirt, soot or a shadow?", "type": "bool", "options": null}`, followed by any fact questions, so one reply answers both. The class, deadline and explanation come after the yes; `possible_outcomes` shows what it will be. Send the answer back in `answers` (`{"confirm_mold": true}`) with the same `photo_id`. `false` removes the problem from the findings. Only an answer sent in `answers` confirms a problem; the tenant's note never does. (The model reports problems that aren't there more often than it misses them, and the tenant knows their own apartment: `eval/results/confirm-simulation.json`.)
 
 Other states the screens need:
-- **Nothing found:** `nothing_found` is true and `findings` is empty.
-- **Unclear, another photo needed:** `unclear` lists problems the app thought it saw but couldn't confirm. Each has `what_was_seen` and a `request` saying what photo to take next (for mould: closer, in good light, with something of known size in frame). These are not reported as problems. Show the request and let the tenant add a photo. A finding can also carry a `retake_request` next to its `questions`, when a clearer photo could answer the question (mould size is the main case).
+- **Nothing found:** `nothing_found` is true and `findings` is empty. This includes a photo whose every proposed problem the tenant said no to.
+- **Unclear:** `unclear` is always empty now; the tenant's yes or no replaced the model's own check. The key stays so screens built for it keep working. A finding can carry a `retake_request` next to its `questions`, when a clearer photo could answer the question (mould size is the main case).
 - **Outside the decision tree:** `out_of_scope` describes what the photo shows and whether it looks like the tenant's responsibility. A product suggestion would attach here.
 - **A weak photo:** `photo_quality` is present whenever a problem is reported. `good_for_evidence` is false when the photo is blurry or dark, too far away, shows no surroundings, or (for mould) has nothing to show scale. `retake_requests` lists what to fix, in plain words. The problem is still reported; this is advice for the tenant's own records.
 - **Address not found:** the building call returns a 404 with a message. The geocoder's match is kept only if its house number is the one that was typed. A 503 means the city's records didn't answer, which is not the same thing; inside `/api/analyze` that case sets `building_error` and the photo is still answered.
@@ -55,12 +59,12 @@ Other states the screens need:
 
 ## Video
 
-`POST /api/analyze` also takes a video in the `photo` field (mp4, mov, webm and the other common formats, up to 100 MB). The app samples a still frame about every 3 seconds (at most 16), runs each through the photo pipeline, and reports a problem only if at least two frames confirm it. Sound is ignored.
+`POST /api/analyze` also takes a video in the `photo` field (mp4, mov, webm and the other common formats, up to 100 MB). The app samples a still frame about every 3 seconds (at most 16) and asks the model which problems each shows. A problem is reported only if at least two frames show it; it then gets one closer look (its facts and the photo's quality), on the middle frame that showed it, and like a photo it waits for the tenant's yes. Sound is ignored.
 
 The response has the same shape, with these additions:
 - `media_type` is `"video"`, and `video` gives the duration, the frame times, and how many frames saw each problem.
-- Each finding has `time_s` (its clearest moment), `seen_at_s` (every time it was seen), `time_range_s`, and `frame`, a saved still with a `url` you can show beside the finding.
-- `photo_quality` is on each finding, for its clearest frame.
+- Each finding has `time_s` (the frame it was looked at closely), `seen_at_s` (every time it was seen), `time_range_s`, `frames_confirming` (how many frames showed it), and `frame`, a saved still with a `url` you can show beside the finding.
+- `photo_quality` is on each finding, for that frame.
 
 A video takes longer than a photo: roughly 15 to 40 seconds before the explanation, depending on length.
 

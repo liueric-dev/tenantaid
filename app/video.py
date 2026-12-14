@@ -2,10 +2,14 @@
 
     analyze_video(path, address=None, answers=None) -> dict   (same shape as pipeline.analyze, plus timestamps)
 
-A problem is reported only if it is confirmed in at least `min_confirming_frames` frames (one frame for a
-very short clip), which keeps a single odd frame from raising a false alarm. Each reported problem carries
-the times it was seen and the clearest frame, saved as a still so it can be shown and used as evidence.
-Sound is ignored. Needs ffmpeg on the machine.
+Model calls: one per frame, plus one per frame chosen for a second look (second_look_frames).
+
+Every frame gets the proposal call. A problem is reported only if it is proposed in at least
+`min_confirming_frames` frames (one frame for a very short clip), which keeps a single odd frame from raising a
+false alarm. It then gets one second look (its facts and the photo's quality), on the middle frame that proposed
+it, and like a photo it waits for the tenant's yes (pipeline.CONFIRM_QUESTIONS). Each reported problem carries the
+times it was seen and that frame, saved as a still so it can be shown and used as evidence. Sound is ignored.
+Needs ffmpeg on the machine.
 """
 import logging
 import subprocess
@@ -58,37 +62,29 @@ def confirming_frames_needed(frame_count: int) -> int:
     return 1 if frame_count <= pipeline.THRESHOLDS["video"]["min_frames"] else need
 
 
-def merge(per_frame: list[tuple[float, dict]]) -> tuple[list[dict], dict]:
-    """Group frame findings by problem type. Returns (reported findings, counts of everything seen).
+def second_look_frames(proposals: dict[float, list[str]], need: int) -> dict[float, list[str]]:
+    """Where each problem worth reporting gets its one second look: {frame time: [problem types]}.
 
-    The frame shown for a finding is the first one the model judged good enough for evidence, else the middle one;
-    findings seen in more frames come first."""
-    seen: dict[str, list[tuple[float, dict, bool]]] = {}
-    for t, res in per_frame:
-        good = bool((res.get("photo_quality") or {}).get("good_for_evidence"))
-        for f in res["findings"]:
-            seen.setdefault(f["problem_type"], []).append((t, f, good))
-    need = confirming_frames_needed(len(per_frame))
-    out = []
-    for hits in seen.values():
-        if len(hits) < need:
-            continue
-        hits.sort(key=lambda h: h[0])
-        t_best, best, _ = next((h for h in hits if h[2]), hits[len(hits) // 2])
-        times = [t for t, _, _ in hits]
-        out.append({**best, "time_s": t_best, "seen_at_s": times, "time_range_s": [times[0], times[-1]],
-                    "frames_confirming": len(hits)})
-    out.sort(key=lambda f: -f["frames_confirming"])
-    return out, {k: len(v) for k, v in seen.items()}
+    A type proposed in at least `need` frames is looked at again on the middle frame that proposed it. Types whose
+    middle frame is the same share one call; a type proposed in fewer frames gets none."""
+    hits: dict[str, list[float]] = {}
+    for t in sorted(proposals):
+        for k in dict.fromkeys(proposals[t]):
+            hits.setdefault(k, []).append(t)
+    out: dict[float, list[str]] = {}
+    for k, times in hits.items():
+        if len(times) >= need:
+            out.setdefault(times[len(times) // 2], []).append(k)
+    return out
 
 
 def analyze_video(path: Path, address: str | None = None, answers: dict | None = None,
                   with_explanation: bool = True, save_frames: bool = True, note: str | None = None,
                   seen: dict | None = None) -> dict:
     """note: what the tenant typed, read once for facts (never shown to the step that looks at the frames).
-    seen: what the models read from each frame on an earlier run of this video, keyed by frame time. Pass the
-    same dict back for a follow-up (an answer, an address) and the frames are not looked at again; an empty
-    dict is filled in."""
+    seen: what the models read from each frame on an earlier run of this video, keyed by frame time:
+    {"desc": the proposal, "check": the second look, on the frames that had one}. Pass the same dict back for a
+    follow-up (an answer, an address) and the frames are not looked at again; an empty dict is filled in."""
     t0 = time.perf_counter()
     stills = frames(path)
     if not stills:
@@ -110,45 +106,78 @@ def analyze_video(path: Path, address: str | None = None, answers: dict | None =
             said = {}
     answers = {**said, **(answers or {})}
     seen = {} if seen is None else seen
+    by_time = dict(stills)
 
-    def one(item):
+    def propose(item):
         t, data = item
-        frame_seen = seen.get(f"{t:.2f}") or {}
-        try:
-            res = pipeline.analyze(data, "image/jpeg", answers=answers, with_explanation=False, building=bld,
-                                   seen=frame_seen)
-        except Exception:  # one frame the models didn't answer for must not lose the other fifteen
-            log.warning("frame at %.1f s failed", t, exc_info=True)
-            return None
-        seen[f"{t:.2f}"] = frame_seen
-        return t, res
+        got = seen.get(f"{t:.2f}") or {}
+        if "desc" not in got:
+            try:
+                got = {"desc": pipeline.propose(data, "image/jpeg")}
+            except Exception:  # one frame the model didn't answer for must not lose the other fifteen
+                log.warning("frame at %.1f s failed", t, exc_info=True)
+                return None
+            seen[f"{t:.2f}"] = got
+        return t, got["desc"]
 
     # Every frame at once (there are at most `max_frames`), so the wait is one frame's time, not two rounds of
     # it. Measured Nov 21 on a 37 s clip of 12 frames: 12 s with 8 at a time, 7 s with all at once.
     with ThreadPoolExecutor(max_workers=len(stills)) as pool:
-        per_frame = [r for r in pool.map(one, stills) if r]
-    if not per_frame:
+        proposals = dict(r for r in pool.map(propose, stills) if r)
+    if not proposals:
         raise RuntimeError("No frame of the video could be analysed")
-    findings, counts = merge(per_frame)
-    by_time = dict(stills)
-    best_frame = dict(per_frame)
-    for f in findings:
-        if save_frames:
-            photo_id = media.save_upload(by_time[f["time_s"]], "image/jpeg")
-            f["frame"] = {"photo_id": photo_id, "url": f"/api/photos/{photo_id}", "time_s": f["time_s"]}
-        f["photo_quality"] = best_frame[f["time_s"]].get("photo_quality")
+    proposed = {t: [f["problem_type"] for f in d.get("findings", [])] for t, d in proposals.items()}
+    need = confirming_frames_needed(len(proposals))
+    looks = second_look_frames(proposed, need)
+
+    def look(t):
+        """The second look on one frame, for the types it was chosen for, then the photo pipeline's decisions on
+        it with no further model call (except the tie-break, which waits for the tenant's yes)."""
+        frame_seen = seen[f"{t:.2f}"]
+        if "check" not in frame_seen:
+            try:
+                frame_seen["check"] = pipeline.second_look(by_time[t], "image/jpeg", looks[t])
+            except Exception:  # logged; without it the facts are asked of the tenant instead
+                log.warning("second look at %.1f s failed", t, exc_info=True)
+                frame_seen["check"] = {}
+        mine = {"findings": [f for f in proposals[t].get("findings", []) if f["problem_type"] in looks[t]]}
+        try:
+            return t, pipeline.analyze(by_time[t], "image/jpeg", answers=answers, with_explanation=False,
+                                       building=bld, seen={"desc": mine, "check": frame_seen["check"]})
+        except Exception:  # one problem that can't be decided must not lose the others
+            log.warning("deciding the frame at %.1f s failed", t, exc_info=True)
+            return None
+
+    with ThreadPoolExecutor(max_workers=max(1, len(looks))) as pool:
+        looked = [r for r in pool.map(look, sorted(looks)) if r]
+    findings, unclear, saved = [], [], {}
+    for t, res in looked:
+        unclear += res.get("unclear", [])
+        for f in res["findings"]:
+            times = sorted(s for s, types in proposed.items() if f["problem_type"] in types)
+            f.update({"time_s": t, "seen_at_s": times, "time_range_s": [times[0], times[-1]],
+                      "frames_confirming": len(times), "photo_quality": res.get("photo_quality")})
+            if save_frames:
+                if t not in saved:
+                    saved[t] = media.save_upload(by_time[t], "image/jpeg")
+                f["frame"] = {"photo_id": saved[t], "url": f"/api/photos/{saved[t]}", "time_s": t}
+            findings.append(f)
+    findings.sort(key=lambda f: -f["frames_confirming"])
+    counts: dict[str, int] = {}
+    for types in proposed.values():
+        for k in dict.fromkeys(types):
+            counts[k] = counts.get(k, 0) + 1
     result = {
         "status": "ok",
         "media_type": "video",
-        "video": {"duration_s": round(duration(path), 1), "frames_analysed": len(per_frame),
-                  "frame_times_s": [t for t, _ in per_frame], "confirming_frames_needed": confirming_frames_needed(len(per_frame)),
-                  "seen_in_frames": counts},
+        "video": {"duration_s": round(duration(path), 1), "frames_analysed": len(proposals),
+                  "frame_times_s": sorted(proposals), "confirming_frames_needed": need, "seen_in_frames": counts},
         "nothing_found": not findings,
         "building": bld,
         "building_error": bld_error,
         "findings": findings,
         "facts_from_description": said,
-        "unclear": [],
+        "unclear": unclear,
         "out_of_scope": None,
         "timings": {"frames_s": round(time.perf_counter() - t0, 2)},
     }

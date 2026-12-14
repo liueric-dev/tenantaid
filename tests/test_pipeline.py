@@ -66,12 +66,9 @@ def test_long_penalty_section_is_cut_to_the_relevant_parts(db):
     assert "(k) (1)" in heat and len(heat) > len(general)
 
 
-def test_checked_types_need_a_yes_and_the_rest_are_kept_as_proposed():
-    # only wall-ceiling-damage and peeling-paint are checked; a missing answer counts as no
-    check = {"wall-ceiling-damage": False, "peeling-paint": True}
-    assert p.confirmed_types(["mold", "wall-ceiling-damage", "peeling-paint"], check) == ["mold", "peeling-paint"]
-    assert p.confirmed_types(["wall-ceiling-damage", "leak"], {}) == ["leak"]
-    assert p.confirmed_types([], check) == []
+def test_every_core_type_has_a_confirmation_question():
+    assert set(p.CONFIRM_QUESTIONS) == set(p.DEFINITIONS)
+    assert p.confirm_fact("mold") == "confirm_mold"
 
 
 def test_photo_facts_map_into_todays_fields():
@@ -116,16 +113,16 @@ def test_nothing_proposed_is_one_call(monkeypatch):
     assert len(sent) == 1
 
 
-def test_the_second_look_checks_only_the_two_types_and_asks_their_facts(monkeypatch):
+def test_the_second_look_asks_the_facts_and_quality_but_not_whether_the_problem_is_there(monkeypatch):
     proposed = {"findings": [{"problem_type": "mold", "description": "x", "where": "y"},
                              {"problem_type": "peeling-paint", "description": "x", "where": "y"}]}
-    second = {"peeling-paint": True, "f_mold_size": "under_10_sqft", "f_mold_tile_only": "no",
+    second = {"f_mold_size": "under_10_sqft", "f_mold_tile_only": "no",
               "sharp_and_lit": True, "close_enough": True, "shows_location": True, "has_scale_reference": True}
     sent = stub_model(monkeypatch, [proposed, second])
     seen = p.look(b"jpeg", "image/jpeg")
     assert seen["check"] == second and len(sent) == 2
     asked = sent[1][1]["properties"]
-    assert "peeling-paint" in asked and "mold" not in asked and "wall-ceiling-damage" not in asked
+    assert not set(asked) & set(p.DEFINITIONS)  # the tenant confirms the problem, not the model
     assert asked["f_mold_size"]["enum"][-1] == "cannot_tell" and "f_pest" not in asked
     assert set(p.QUALITY_QUESTIONS) <= set(asked) and sent[1][2] == p.config.PHOTO_THINKING
 
@@ -138,7 +135,7 @@ def test_a_failed_second_look_keeps_the_proposal(monkeypatch):
 
     monkeypatch.setattr(p.llm, "generate_json", model)
     seen = p.look(b"jpeg", "image/jpeg")
-    assert seen["check"] == {} and p.confirmed_types(["leak"], seen["check"]) == ["leak"]
+    assert seen["check"] == {} and seen["desc"]["findings"][0]["problem_type"] == "leak"
 
 
 def test_the_tie_break_answer_must_be_one_of_the_tied_rows(monkeypatch):
@@ -167,22 +164,12 @@ def test_video_frames_are_spread_and_a_single_odd_frame_is_not_reported(monkeypa
     assert len(video.frame_times(385)) == 16       # long clip: capped
     assert video.frame_times(30)[0] == 1.5 and video.frame_times(30)[-1] == 28.5
 
-    def frame(t, found, good=False):
-        return t, {"findings": [{"problem_type": k} for k in found], "photo_quality": {"good_for_evidence": good}}
-
-    per_frame = [frame(1.5, ["mold"]), frame(4.5, ["mold", "leak"]), frame(7.5, []), frame(10.5, ["mold"], good=True),
-                 frame(13.5, [])]
-    findings, seen = video.merge(per_frame)
-    assert [f["problem_type"] for f in findings] == ["mold"]          # the leak was seen in one frame only
-    assert findings[0]["time_s"] == 10.5                               # the frame good enough for evidence
-    assert findings[0]["seen_at_s"] == [1.5, 4.5, 10.5]
-    assert findings[0]["time_range_s"] == [1.5, 10.5] and seen == {"mold": 3, "leak": 1}
-    short, _ = video.merge(per_frame[:4][1:2] + per_frame[2:4])        # a 3-frame clip: one frame is enough
-    assert sorted(f["problem_type"] for f in short) == ["leak", "mold"]
-    plain = [frame(1.5, ["mold"]), frame(4.5, ["mold"]), frame(7.5, ["mold"]), frame(10.5, ["leak"]), frame(13.5, ["leak"])]
-    merged, _ = video.merge(plain)
-    assert [f["problem_type"] for f in merged] == ["mold", "leak"]    # seen in more frames first
-    assert merged[0]["time_s"] == 4.5                                  # no frame judged good: the middle one
+    frames = {1.5: ["mold"], 4.5: ["mold", "leak"], 7.5: [], 10.5: ["mold"], 13.5: []}
+    assert video.second_look_frames(frames, 2) == {4.5: ["mold"]}         # the leak was proposed in one frame only
+    assert video.second_look_frames(frames, 1) == {4.5: ["mold", "leak"]}  # middle frames shared: one call
+    spread = {1.5: ["mold"], 4.5: ["mold"], 7.5: ["mold", "leak"], 10.5: ["leak"], 13.5: ["leak"]}
+    assert video.second_look_frames(spread, 2) == {4.5: ["mold"], 10.5: ["leak"]}
+    assert video.second_look_frames({1.5: ["mold", "mold"]}, 2) == {}       # a frame counts once
 
 
 def own_connection(db, monkeypatch):
@@ -195,8 +182,12 @@ def own_connection(db, monkeypatch):
 
 def looked(problem_type):
     """What look() returns for a photo that plainly shows one problem."""
-    return {"desc": {"findings": [{"problem_type": problem_type, "description": "seen", "where": "wall"}]},
-            "check": {problem_type: True} if problem_type in p.CHECKED_TYPES else {}}
+    return {"desc": {"findings": [{"problem_type": problem_type, "description": "seen", "where": "wall"}]}, "check": {}}
+
+
+def yes(problem_type):
+    """The tenant's yes to a proposed problem."""
+    return {p.confirm_fact(problem_type): True}
 
 
 def test_a_follow_up_reuses_what_was_read_from_the_photo(db, monkeypatch):
@@ -207,13 +198,14 @@ def test_a_follow_up_reuses_what_was_read_from_the_photo(db, monkeypatch):
     first = p.analyze(b"jpeg", seen=seen, with_explanation=False)
     assert first["findings"][0]["outcome"] == "needs_answer" and seen["desc"] and calls == [1]
     # the tenant answers the question: same picture, so the models are not asked again
-    second = p.analyze(b"jpeg", seen=seen, answers={"mold_area_sqft": 15}, with_explanation=False)
+    second = p.analyze(b"jpeg", seen=seen, answers={"mold_area_sqft": 15, **yes("mold")}, with_explanation=False)
     assert second["findings"][0]["rule_id"] == "EO-008" and calls == [1]
 
 
 def test_without_a_building_record_the_year_built_is_asked(db, monkeypatch):
     own_connection(db, monkeypatch)
-    told = {"child_under_6_resides": True, "lead_presumption_rebutted": False, "owner_occupied_unit": False}
+    told = {"child_under_6_resides": True, "lead_presumption_rebutted": False, "owner_occupied_unit": False,
+            **yes("peeling-paint")}
     asked = p.analyze(b"jpeg", seen=looked("peeling-paint"), answers=told, with_explanation=False)["findings"][0]
     assert asked["outcome"] == "needs_answer" and asked["questions"][0]["fact"] == "year_built"
     settled = p.analyze(b"jpeg", seen=looked("peeling-paint"), answers={**told, "year_built": 1929},
@@ -236,7 +228,8 @@ def test_heat_uses_the_outdoor_temperature(db, monkeypatch):
     own_connection(db, monkeypatch)
     monkeypatch.setattr(p, "_now_facts", lambda: {"hour": 15.0, "heat_season": True})
     monkeypatch.setattr(p.weather, "outside_temp_f", lambda: 40.0)
-    cold = p.analyze(b"jpeg", seen=looked("heat-hot-water"), answers={"indoor_temp_f": 60}, with_explanation=False)
+    cold = p.analyze(b"jpeg", seen=looked("heat-hot-water"), answers={"indoor_temp_f": 60, **yes("heat-hot-water")},
+                     with_explanation=False)
     f = cold["findings"][0]
     assert f["rule_id"] == "EO-059" and f["class"] == "C"
     assert {"name": "outside_temp_f", "value": 40.0} == {k: u[k] for u in f["facts_used"] if u["name"] == "outside_temp_f"
@@ -260,63 +253,50 @@ def test_a_question_gets_the_rules_and_law_for_what_it_is_about(db, monkeypatch)
     assert "nyc-hmc-27-2017-3" in sent["ids"]  # the mould section can now be quoted
 
 
-def test_a_frame_that_fails_does_not_lose_the_video_and_the_note_is_read_once(monkeypatch, tmp_path):
-    from app import video
-
-    stills = [(1.5, b"a"), (4.5, b"b"), (7.5, b"c"), (10.5, b"d"), (13.5, b"e")]
-    notes = []
-
-    def analyze(data, mime_type, seen=None, answers=None, **kwargs):
-        if data == b"c":
-            raise TimeoutError("the model did not answer")
-        seen.update({"desc": data.decode()})
-        return {"findings": [{"problem_type": "leak", "probability": None, "said": answers}], "photo_quality": None}
-
-    monkeypatch.setattr(video, "frames", lambda path: stills)
-    monkeypatch.setattr(video, "duration", lambda path: 15.0)
-    monkeypatch.setattr(p, "analyze", analyze)
-    monkeypatch.setattr(p, "facts_from_note", lambda note: notes.append(note) or {"leak_source": "roof"})
-    seen: dict = {}
-    result = video.analyze_video(tmp_path / "clip.mp4", with_explanation=False, save_frames=False,
-                                 note="it comes from the roof", seen=seen)
-    assert result["video"]["frames_analysed"] == 4 and result["findings"][0]["frames_confirming"] == 4
-    assert notes == ["it comes from the roof"] and result["facts_from_description"] == {"leak_source": "roof"}
-    assert result["findings"][0]["said"] == {"leak_source": "roof"}
-    assert sorted(seen) == ["1.50", "10.50", "13.50", "4.50"]  # kept for a follow-up; the failed frame is not
-
-
-def test_video_frames_are_all_analysed_at_the_same_time(monkeypatch, tmp_path):
-    import threading
-
-    from app import video
-
-    stills = [(float(t), b"jpeg") for t in range(16)]  # the most frames a video is cut into
-    together = threading.Barrier(len(stills), timeout=5)  # breaks unless every frame is in flight at once
-
-    def analyze(data, mime_type, **kwargs):
-        together.wait()
-        return {"findings": [], "photo_quality": None}
-
-    monkeypatch.setattr(video, "frames", lambda path: stills)
-    monkeypatch.setattr(video, "duration", lambda path: 48.0)
-    monkeypatch.setattr(p, "analyze", analyze)
-    result = video.analyze_video(tmp_path / "clip.mp4", with_explanation=False, save_frames=False)
-    assert result["video"]["frames_analysed"] == 16 and result["nothing_found"] is True
-
-
-def test_a_type_the_second_look_does_not_confirm_is_unclear(db, monkeypatch):
+def test_a_proposed_problem_waits_for_the_tenants_yes_and_asks_the_facts_with_it(db, monkeypatch):
     own_connection(db, monkeypatch)
-    seen = looked("wall-ceiling-damage")
-    seen["check"] = {"wall-ceiling-damage": False}
-    result = p.analyze(b"jpeg", seen=seen, with_explanation=False)
-    assert result["findings"] == [] and result["probabilities"] == {}
-    assert [u["problem_type"] for u in result["unclear"]] == ["wall-ceiling-damage"]
-    assert result["unclear"][0]["probability"] is None
+    asked = p.analyze(b"jpeg", seen=looked("mold"), with_explanation=False)["findings"][0]
+    assert asked["outcome"] == "needs_answer" and asked["rule_id"] is None and asked.get("class") is None
+    assert [q["fact"] for q in asked["questions"]][:2] == ["confirm_mold", "mold_area_sqft"]  # one reply answers both
+    assert asked["questions"][0] == {"fact": "confirm_mold", "question": p.CONFIRM_QUESTIONS["mold"], "type": "bool",
+                                     "options": None}
+    settled = p.analyze(b"jpeg", seen=looked("leak"), with_explanation=False)["findings"][0]
+    assert [q["fact"] for q in settled["questions"]] == ["confirm_leak"]  # nothing else to ask
+    assert [o["rule_id"] for o in settled["possible_outcomes"]] == ["EO-001"]  # what it will be once confirmed
+
+
+def test_a_no_from_the_tenant_drops_the_problem(db, monkeypatch):
+    own_connection(db, monkeypatch)
+    result = p.analyze(b"jpeg", seen=looked("wall-ceiling-damage"), answers={"confirm_wall-ceiling-damage": False},
+                       with_explanation=False)
+    assert result["findings"] == [] and result["nothing_found"] is True and result["unclear"] == []
+
+
+def test_a_note_cannot_confirm_a_problem(db, monkeypatch):
+    own_connection(db, monkeypatch)
+    monkeypatch.setattr(p, "facts_from_note", lambda note: {"confirm_mold": True, "mold_area_sqft": 15})
+    f = p.analyze(b"jpeg", seen=looked("mold"), note="there is mould", with_explanation=False)["findings"][0]
+    # even a note reader that returned the key would not confirm it: only the tenant's direct answer does
+    assert f["outcome"] == "needs_answer" and f["questions"][0]["fact"] == "confirm_mold" and f["rule_id"] is None
+
+
+def test_a_tie_is_not_broken_by_the_model_before_the_tenant_confirms(db, monkeypatch):
+    own_connection(db, monkeypatch)
+    rows = [dbm.get_rule(db, "EO-001"), dbm.get_rule(db, "EO-002")]
+    monkeypatch.setattr(p, "decide", lambda *a, **k: {"rule": rows[0], "questions": [], "possible": [], "tie": rows})
+    calls = []
+    monkeypatch.setattr(p, "pick_by_scenario", lambda img, mime, tied: calls.append(1) or tied[1])
+    waiting = p.analyze(b"jpeg", seen=looked("leak"), with_explanation=False)["findings"][0]
+    assert waiting["rule_id"] is None and calls == []
+    assert [o["rule_id"] for o in waiting["possible_outcomes"]] == ["EO-001", "EO-002"]
+    confirmed = p.analyze(b"jpeg", seen=looked("leak"), answers=yes("leak"), with_explanation=False)["findings"][0]
+    assert confirmed["rule_id"] == "EO-002" and calls == [1]
 
 
 def test_a_finding_has_no_probability_and_a_quote_judged_unsupported_is_dropped(db, monkeypatch):
     own_connection(db, monkeypatch)
-    result = p.analyze(b"jpeg", seen=looked("mold"), answers={"mold_area_sqft": 15}, with_explanation=False)
+    result = p.analyze(b"jpeg", seen=looked("mold"), answers={"mold_area_sqft": 15, **yes("mold")},
+                       with_explanation=False)
     f = result["findings"][0]
     assert f["rule_id"] == "EO-008" and f["probability"] is None and f["confidence"] is None
     s = dbm.sections_for(db, "EO-008")[0]
@@ -324,6 +304,7 @@ def test_a_finding_has_no_probability_and_a_quote_judged_unsupported_is_dropped(
     monkeypatch.setattr(p, "explain", lambda items: {"mold": {
         "summary": "x", "citations": [{"section_id": s["id"], "quote": q, "supports": "y"} for q in quotes]}})
     monkeypatch.setattr(p, "check_support", lambda kept: [True, False])
+    monkeypatch.setattr(p, "_written", {})  # no written explanation: the live path
     p.add_explanations(result)
     assert [c["quote"] for c in f["citations"]] == quotes[:1] and f["citations"][0]["support"] is True
     assert f["citations_unsupported"] == 1
