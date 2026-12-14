@@ -11,6 +11,9 @@ before any call. Raw numbers are in `deepseek-trial.json`.
 - **Explanations: pass** with both settings, by a wide margin, and faster than the Gemini timing on record.
 - **Follow-up, production's proposing prompt: still fails on photos.** Thinking low comes closest: 40 of 55 exactly
   right (44 needed), the most problems found of any run (34/39), 2.0 s, $0.0006 a photo.
+- **Follow-up 2, plus a yes/no check for wall-ceiling-damage and peeling-paint, on a fresh 55 photos: still fails.**
+  39 of 55 exactly right (42 needed), 34 needed found and 33 got. Across both 55-photo sets, DeepSeek's best setup is 7
+  photos of 110 behind production (79 against 86), a gap that held on both halves.
 
 ## Photos (55 dev photos: every fourth item of `load_dev(220)`)
 
@@ -48,6 +51,23 @@ Added after the first run failed, and recorded in the spec before it ran. Same 5
 
 Thinking low misses only on exactly right. Its remaining extras are mostly wall-ceiling-damage (7 false reports)
 and peeling-paint (4). Production's Decisions API step filters exactly these two types (cut-offs 0.85 and 0.65).
+
+## Follow-up 2: plus a yes/no check, on a fresh 55 photos
+
+Recorded in the spec before running. Every fourth item of `load_dev(220)` starting at the second: 35 with a problem,
+13 with none, 7 look-alikes. Thinking low for both calls.
+
+| | Exactly right | Problems found | False alarms: clean / look-alike | Failed calls | Median / slowest 10% | Cost per photo (peak) |
+|---|---|---|---|---|---|---|
+| **To pass** | **≥ 42** | **≥ 34/40** | **≤ 2/13, ≤ 1/7** | **≤ 1** | **< 6 s** | |
+| DeepSeek, propose + check | 39 ✗ | 33/40 ✗ | 2/13 ✓, 1/7 ✓ | 0 ✓ | 3.2 s / 5.6 s ✓ | $0.00094 |
+| DeepSeek, proposals alone (same calls) | 37 | 33/40 | 2/13, 2/7 | | | |
+| Production: Argon + Decisions API (cached) | 42 | 34/40 | 1/13, 0/7 | 0 | 6.0 s | |
+| Hydrogen + Decisions API (cached) | 40 | 35/40 | 1/13, 1/7 | 0 | 3.3 s | |
+| Gemini Argon, one call (cached) | 41 | 35/40 | 1/13, 2/7 | 0 | 5.8 s | |
+
+The check confirmed most of the peeling-paint proposals it was asked about: 6 false peeling-paint reports remain.
+Mould found 1 of 3.
 
 ## Explanations (69 decision-matrix rules, the app's own explain step and quote check)
 

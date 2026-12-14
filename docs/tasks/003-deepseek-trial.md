@@ -69,6 +69,19 @@ one or none") was written against exactly that. It is run on the same 55 photos 
 (`--prompt propose`), with no confirming step, and judged by the same photo pass rule above. Gemini with this prompt
 and no confirming step scores 43/55 exactly right, 34/39 found, and 1/14 and 0/7 false alarms (cached).
 
+## Follow-up 2: a yes/no check for the two over-reported types (added 2026-12-14, before running it)
+
+With production's prompt and thinking low, DeepSeek's remaining extras were mostly wall-ceiling-damage and
+peeling-paint, the two types production's Decisions API step filters hardest. So: propose with p1 (thinking low),
+then, if either type was proposed, one more DeepSeek call (thinking low) asks whether the photo clearly shows each
+one, and a type is kept only on a yes. The other six types are kept as proposed.
+
+Scored on a **fresh 55 dev photos** (every fourth item of `load_dev(220)` starting at the second, `--start 1`), so the
+check isn't judged on the photos that suggested it. Gemini on those 55 (cached): production 42 exactly right, 34/40
+found, false alarms 1/13 and 0/7; the one-call baseline 41, 35/40, 1/13 and 2/7. **Pass:** at least 42 exactly right, at
+least 34 of 40 found, no more than 2 of 13 clean and 1 of 7 look-alike false alarms, no more than 1 failed call, median
+under 6 s. The proposals alone are scored from the same calls, to show what the check adds.
+
 ## Data
 
 The dev photos are public, licensed images (`load_dev` already excludes copyrighted and `fallback/` items) that were
