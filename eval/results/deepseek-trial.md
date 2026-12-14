@@ -25,6 +25,22 @@ real problems missed, in exchange for a much cheaper and faster analysis. The se
 proposing prompt with thinking low, plus the yes/no check for wall-ceiling-damage and peeling-paint (Task 004). It is
 measured once on the frozen test set before release.
 
+## All three photo sets together (165 dev photos)
+
+The Task 004 setup (production's proposing prompt, thinking low, plus the yes/no check) was also run on the first and
+third sets, so it is measured on all 165 photos. One call means the proposals alone, scored from the same runs.
+
+| | Exactly right | Problems found | Reports right | False alarms: clean / look-alike | Median |
+|---|---|---|---|---|---|
+| DeepSeek, one call | 112 (68%) | 98/120 | 98/143 | 5/42, 7/18 | 2.4 s |
+| DeepSeek, proposal + check (Task 004) | 115 (70%) | 98/120 | 98/140 | 5/42, 5/18 | 2.9 s |
+| Gemini production: Argon + Decisions API | 129 (78%) | 105/120 | 105/139 | 3/42, 1/18 | about 6 s |
+| Gemini Hydrogen + Decisions API | 128 (78%) | 104/120 | 104/135 | 2/42, 2/18 | about 3 s |
+| Gemini Argon, one call | 129 (78%) | 111/120 | 111/152 | 3/42, 4/18 | about 6 s |
+
+The check call was needed on 44 of 165 photos. Over 165 photos DeepSeek also misses more real problems than Gemini
+(98 found against 104 to 111), which the single 55-photo sets did not show.
+
 ## Photos (55 dev photos: every fourth item of `load_dev(220)`)
 
 Same single-call prompt (`BASELINE_PROMPT`) that the Argon baseline was scored on.
