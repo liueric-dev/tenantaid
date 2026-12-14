@@ -369,6 +369,26 @@ def test_a_strategy_question_gets_the_referral_once(db, monkeypatch):
     assert p.LEGAL_AID in p.NO_SOURCE and p.LEGAL_AID in p.REFERRAL  # the numbers live in one place
 
 
+def test_the_chat_prompt_asks_for_plain_wording(db, monkeypatch):
+    """Task 009: answers said "the material", ran long with semicolons, and once told a tenant a court threat "is not
+    a threat against your safety". The prompt now rules out all three."""
+    own_connection(db, monkeypatch)
+    sent = {}
+
+    def model(parts, schema, thinking):
+        sent["prompt"] = parts[0]
+        return {"safety": "none", "on_topic": True, "covered": False, "answer": "x", "citations": []}
+
+    monkeypatch.setattr(p.llm, "generate_json", model)
+    p.ask("My landlord threatened to take me to court over rent.", None, None)
+    rules = sent["prompt"].split("<question>")[0]
+    assert "material" not in rules.replace('never say "the material"', "")  # nothing for the model to echo
+    assert 'never say "the material"' in rules and '"the law"' in rules
+    assert "under 100 words in all" in rules and "one point each. Don't use semicolons." in rules
+    assert "not a threat, not a lockout, not an emergency" in rules
+    assert "Answer their housing question directly." in rules
+
+
 def test_only_a_bounded_part_of_the_sent_analysis_reaches_the_prompt(db, monkeypatch):
     own_connection(db, monkeypatch)
     sent = {}
