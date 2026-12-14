@@ -320,11 +320,6 @@ def ask_question(
         raise HTTPException(400, "Ask a question")
     if len(question.strip()) > MAX_QUESTION:
         raise HTTPException(400, f"Keep your question under {MAX_QUESTION} characters.")
-    # Task 008: a message about a threat, a lockout or self-harm gets its fixed reply before the cap, so a person in
-    # crisis never reads "You've reached your hourly limit". No model call, so it costs nothing.
-    safe = pipeline.safety_reply(question)
-    if safe:
-        return safe
     spend("chat", client_key(request))
     try:
         return pipeline.ask(question, analysis, history)

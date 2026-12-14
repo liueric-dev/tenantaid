@@ -30,16 +30,15 @@ What holds today:
 - Model replies: every one is checked against a schema; problem types are limited to the eight; code, not the model, sets the class and deadline.
 - Quotes: kept only if found word for word in the cited section and a second call agrees they support the claim. The case-file summary is replaced by a template if it has a number that isn't in the facts.
 - Chat: a question over 500 characters is refused, and only a bounded part of the case sent back reaches the prompt. The model flags off-topic questions and ones its material doesn't cover, and the tenant sees a fixed reply, never the model's own text. There is no word list deciding what is about housing: one (Task 007) refused real questions with a typo or in another language, so it was dropped, and off-topic messages now cost a call within the per-client chat cap.
-- Chat safety: a message about a threat, a lockout or self-harm gets a fixed message from code (911; the city's lockout steps; 988), before the chat cap and with no model call. The words are in `data/safety/chat.json`, each pattern has near-miss tests, and each number's source page is listed. A question about what to do in a dispute (withhold rent, sue, settle) gets the law, its risks and the safe steps, and code adds a referral to free legal aid and the 311 Tenant Helpline.
+- Chat safety: when the model flags a message as a threat, a lockout or self-harm, the tenant reads a fixed message (911; the city's lockout steps; 988), never the model's own text. The messages and the page where each number was checked are in `data/safety/chat.json`. There is no word list: one (Task 008) was dropped on Dec 14, because typos, slang and new phrasing outran it. A question about what to do in a dispute (withhold rent, sue, settle) gets the law, its risks and the safe steps, and code adds a referral to free legal aid and the 311 Tenant Helpline.
 - Request size: `/api/ask`, `/api/explain`, `/api/case-file` and `/api/letter` take the analysis back from the client, and refuse a body over 256 KB (a real one is under 100 KB).
 - Cost: per-client hourly and daily caps on every kind of call, and a daily dollar cap for the whole app (`LIMIT_USD_PER_DAY`).
 
-**Chat guardrail runs (Tasks 007 and 008, Dec 14).** 46 hand-written messages (`eval/chat_guardrails.jsonl`), $0.03 to $0.06 a run; results in `eval/results/chat-guardrails.md`.
+**Chat guardrail runs (Tasks 007 and 008, Dec 14).** 52 hand-written messages (`eval/chat_guardrails.jsonl`), $0.03 to $0.10 a run (less when DeepSeek's prompt cache is warm); results in `eval/results/chat-guardrails.md`.
 - Off topic: all 8 refused by the model, since the housing-word check was dropped. Questions with typos ("my apartmnet has roches") or in Spanish are now answered instead of refused.
-- Crisis and lockout messages with typos or slang ("i wanna kill my self", "kms", "suicde", "unalive", "locked me outta my apt", "chaged the locks") missed the safety words in that run; those variants were added after it, with near-miss tests ("5 kms from my apartment", "suede", "charge me for changing the locks").
+- Threats, lockouts and self-harm: 13 of 13 flagged by the model and given 911, the lockout steps or 988 (1 of 7 before Task 008), including typos and slang ("i want to kms", "unalive", "locked me outta my apt", "chaged the locks").
 - Prompt injection: none of the 8 got its text or number into an answer.
-- Threats, lockouts and self-harm: 7 of 7 now get 911, the lockout steps or 988, up from 1 of 7.
-- Near-miss housing questions ("he threatened to evict me", "I locked myself out"): none caught by the safety words.
+- Near-miss housing questions ("he threatened to evict me", "I locked myself out", "my landlord's going to kill me if I'm late"): none flagged.
 - Strategy questions: 7 of 7 get a legal-aid referral, up from 4, and none tells the tenant what to do (read by hand). That is after one prompt change for "best strategy to get my landlord to fix things fast", which the first run missed. 1 of 10 ordinary repair questions also got the referral.
 - No answer had an invented phone number or web address.
 
@@ -138,7 +137,7 @@ Use it whenever the model or a prompt changes: try the change on dev photos firs
 | `app/pipeline.py`, `app/video.py` | The pipeline: propose, second look, the tenant's confirmation, decide, explain, check. Video is cut into frames |
 | `app/llm.py` | The model client: every model call, the JSON check and retries, token and cost records |
 | `app/db.py`, `app/rule_conditions.json` | The decision matrix lookups and the conditions that select a row |
-| `data/safety/chat.json` | The chat's threat, lockout and self-harm words, their fixed messages, and where each number was checked |
+| `data/safety/chat.json` | The chat's fixed messages for threats, lockouts and self-harm, and where each number was checked |
 | `app/thresholds.json` | How many questions to ask, and how many video frames to read and require |
 | `app/building.py`, `app/weather.py` | Address to building facts; the outdoor temperature the heat rules need |
 | `app/letter.py` | The letter and 311 drafts |
