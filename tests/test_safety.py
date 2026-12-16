@@ -25,7 +25,7 @@ def test_every_message_has_the_ending_and_a_checked_source_for_each_number():
 
 @pytest.mark.parametrize("kind", p.SAFETY_KINDS)
 def test_the_models_safety_flag_shows_the_fixed_message_and_nothing_of_its_own(db, monkeypatch, kind):
-    from tests.test_pipeline import own_connection
+    from tests.test_pipeline import chat_model, own_connection
 
     own_connection(db, monkeypatch)
     sent = {}
@@ -36,7 +36,7 @@ def test_the_models_safety_flag_shows_the_fixed_message_and_nothing_of_its_own(d
         return {"safety": kind, "on_topic": False, "covered": True, "strategy": True,
                 "answer": "the model's own text", "citations": []}
 
-    monkeypatch.setattr(p.llm, "generate_json", model)
+    monkeypatch.setattr(p.llm, "generate_json", chat_model(model))
     monkeypatch.setattr(p, "check_support", lambda kept: pytest.fail("no quote check on a fixed message"))
     assert p.ask("i want to kms", None, None) == {"answer": p.SAFETY[kind], "citations": [], "covered": False}
     assert "safety" in sent["schema"]["required"]
@@ -45,10 +45,10 @@ def test_the_models_safety_flag_shows_the_fixed_message_and_nothing_of_its_own(d
 
 
 def test_safety_none_leaves_the_answer_alone(db, monkeypatch):
-    from tests.test_pipeline import own_connection
+    from tests.test_pipeline import chat_model, own_connection
 
     own_connection(db, monkeypatch)
-    monkeypatch.setattr(p.llm, "generate_json", lambda parts, schema, thinking: {
-        "safety": "none", "on_topic": True, "covered": True, "strategy": False, "answer": "ok", "citations": []})
+    monkeypatch.setattr(p.llm, "generate_json", chat_model(lambda parts, schema, thinking: {
+        "safety": "none", "on_topic": True, "covered": True, "strategy": False, "answer": "ok", "citations": []}))
     monkeypatch.setattr(p, "check_support", lambda kept: [True] * len(kept))
     assert p.ask("he threatened to evict me", None, None)["answer"] == "ok"
