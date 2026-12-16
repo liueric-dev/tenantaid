@@ -1,8 +1,9 @@
-import { ArrowUp, House } from 'lucide-react'
+import { ArrowUp, Camera, House } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { AppHeader } from '../components/AppHeader'
 import { MAX_MESSAGE } from '../components/Composer'
 import { FixedRow, IssueRow } from '../components/IssueRow'
+import { usePhotoInput } from '../components/PhotoInput'
 import { DISCLAIMER, HOME } from '../copy'
 import { sortIssues } from '../issues'
 import type { Home as HomeRecord, Issue } from '../state/types'
@@ -11,21 +12,23 @@ type Props = {
   home: HomeRecord | null
   issues: Issue[] // the listed ones (issues.ts, isListed)
   onStart: (text: string) => void
+  onPhoto: (file: File) => void
   onOpen: (id: string) => void
   onReopen: (id: string) => void
   onHowItWorks: () => void
 }
 
-// A description that starts a new issue. HomeCases puts a photo button where the send button is; photo reports
-// come later, so this keeps a 44px send button.
+// A description or a photo that starts a new issue (HomeCases.dc.html puts the photo button in the field).
 function NewIssue({
   onStart,
+  onPhoto,
   label,
   placeholder,
   help,
   boxed,
 }: {
   onStart: (text: string) => void
+  onPhoto: (file: File) => void
   label: string
   placeholder: string
   help?: string
@@ -33,6 +36,7 @@ function NewIssue({
 }) {
   const [text, setText] = useState('')
   const id = useId()
+  const picker = usePhotoInput(onPhoto)
   const tooLong = text.trim().length > MAX_MESSAGE
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -51,6 +55,15 @@ function NewIssue({
         aria-invalid={tooLong || undefined}
         className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] text-ink outline-none placeholder:text-ink-muted"
       />
+      <button
+        type="button"
+        aria-label="Add a photo"
+        onClick={picker.open}
+        className="flex size-11 flex-none items-center justify-center rounded-[10px] bg-stamp-tint text-stamp-dark"
+      >
+        <Camera size={20} aria-hidden />
+      </button>
+      {picker.input}
       <button
         type="submit"
         aria-label="Send"
@@ -75,7 +88,7 @@ function NewIssue({
 
 // Returning tenants land here (decisions.md): their issues, most urgent first, with a way to start a new one.
 // Phone: HomeCases.dc.html; with nothing listed yet: EmptyHome.dc.html.
-export function Home({ home, issues, onStart, onOpen, onReopen, onHowItWorks }: Props) {
+export function Home({ home, issues, onStart, onPhoto, onOpen, onReopen, onHowItWorks }: Props) {
   const open = sortIssues(issues.filter((i) => i.status === 'open'))
   const fixed = issues.filter((i) => i.status === 'fixed').sort((a, b) => (b.fixed_at ?? '').localeCompare(a.fixed_at ?? ''))
   const empty = issues.length === 0
@@ -102,7 +115,7 @@ export function Home({ home, issues, onStart, onOpen, onReopen, onHowItWorks }: 
             <section className="flex flex-col gap-3.5 rounded-[14px] border border-rule bg-sheet px-5 py-6">
               <h2 className="text-xl leading-tight font-[750]">{HOME.emptyTitle}</h2>
               <p className="text-[15px] leading-normal text-ink-soft">{HOME.emptyBody}</p>
-              <NewIssue onStart={onStart} label={HOME.emptyLabel} placeholder={HOME.emptyPlaceholder} boxed={false} />
+              <NewIssue onStart={onStart} onPhoto={onPhoto} label={HOME.emptyLabel} placeholder={HOME.emptyPlaceholder} boxed={false} />
             </section>
             <section aria-labelledby="can-check" className="flex flex-col gap-2.5">
               <h2 id="can-check" className="text-sm font-bold text-ink-muted">
@@ -119,7 +132,7 @@ export function Home({ home, issues, onStart, onOpen, onReopen, onHowItWorks }: 
           </>
         ) : (
           <>
-            <NewIssue onStart={onStart} label={HOME.newLabel} placeholder={HOME.newPlaceholder} help={HOME.newHelp} boxed />
+            <NewIssue onStart={onStart} onPhoto={onPhoto} label={HOME.newLabel} placeholder={HOME.newPlaceholder} help={HOME.newHelp} boxed />
             {open.length > 0 && (
               <section aria-labelledby="open-issues" className="flex flex-col gap-2.5">
                 <h2 id="open-issues" className="text-sm font-bold text-ink-muted">

@@ -1,10 +1,11 @@
-// The report flow (build step 2): a description or a picked problem, the questions, the address, then the notice.
+// The report flow (build steps 2 and 4): a description, a photo or a picked problem, the questions, the address,
+// then the notice; and photos kept as evidence for an issue already known (Task 016).
 // Every change to the record goes through the store's reducer; this hook only holds what is in flight.
 import { useEffect, useRef, useState } from 'react'
 import * as api from './api'
-import { AGENT, PROBLEM_TITLES } from './copy'
+import { AGENT, EVIDENCE, PHOTO_STEPS, PROBLEM_TITLES } from './copy'
 import { friendlyError } from './errors'
-import { findingFor, forIssue, looksLikeQuestion, settleSeveral, splitFindings } from './report'
+import { findingFor, forIssue, looksLikeQuestion, reportOf, settleSeveral, splitFindings } from './report'
 import { useStore } from './state/context'
 import { item, newIssue } from './state/reducer'
 import type { Home, ThreadItem } from './state/types'
@@ -43,6 +44,7 @@ export function useReport() {
     call: (signal: AbortSignal) => Promise<T>,
     done: (result: T) => void,
     onSlow?: () => void,
+    pickable = true, // a failure offers "Pick the problem yourself" where the API says the model is down
   ) {
     const token = (runs.current[issueId] ?? 0) + 1
     runs.current[issueId] = token
@@ -66,8 +68,8 @@ export function useReport() {
     } catch (e) {
       if ((e instanceof DOMException && e.name === 'AbortError') || !current()) return
       const f = friendlyError(e)
-      const retry = f.retry ? () => void run(issueId, steps, call, done, onSlow) : undefined
-      setFailed((x) => ({ ...x, [issueId]: { message: f.message, pick: f.pickYourself, retry } }))
+      const retry = f.retry ? () => void run(issueId, steps, call, done, onSlow, pickable) : undefined
+      setFailed((x) => ({ ...x, [issueId]: { message: f.message, pick: pickable && f.pickYourself, retry } }))
     } finally {
       clearTimeout(timer)
       if (current()) setWork((w) => without(w, issueId))
@@ -87,7 +89,7 @@ export function useReport() {
     dispatch({ type: 'update_issue', issueId, patch: { problem_type: f.problem_type, title: PROBLEM_TITLES[f.problem_type] ?? f.title } })
     dispatch({ type: 'set_analysis', issueId, analysis: a, answers })
     if (f.outcome === 'needs_answer') {
-      say(issueId, first ? AGENT.intro(f.problem_type) : AGENT.more)
+      say(issueId, first ? AGENT.intro(f.problem_type, Boolean(a.photo)) : AGENT.more)
       post(issueId, 'agent', 'questions', {
         groups: [{ type: f.problem_type, questions: f.questions, possible: f.possible_outcomes ?? [], known: a.facts_from_description ?? {} }],
         retake: a.photo ? (f.retake_request ?? null) : null,
@@ -133,12 +135,15 @@ export function useReport() {
       post(issueId, 'agent', 'address')
       return
     }
-    const note = issueOf(issueId)?.note
+    const head = issueOf(issueId)
+    const note = head?.note
+    // Each issue keeps the same report: the description, or the photo and its evidence copy.
     const others = s.rest.map((p) => {
-      const other = newIssue({ id: crypto.randomUUID(), note, answers })
+      const other = newIssue({ id: crypto.randomUUID(), note, answers, photo_ids: head?.photo_ids ?? [], evidence: head?.evidence ?? [] })
       dispatch({ type: 'add_issue', issue: other })
       if (noBuilding.current.has(issueId)) noBuilding.current.add(other.id)
       if (note) post(other.id, 'tenant', 'text', { text: note })
+      for (const e of other.evidence) post(other.id, 'tenant', 'photo', { evidence_id: e.id })
       return { id: other.id, part: p }
     })
     say(issueId, AGENT.opened)
@@ -147,39 +152,81 @@ export function useReport() {
     for (const o of others) land(o.id, o.part.analysis, answers, false)
   }
 
+  // A first report's answer: the problems it found, each to be confirmed. `nothingChips`: what to offer when it
+  // found none (a photo can't be asked as a question).
+  function found(issueId: string, a: api.Analysis, nothingChips: string[]) {
+    if (a.safety) return post(issueId, 'agent', 'safety', a.safety)
+    const [head, ...rest] = splitFindings(a)
+    if (!head) {
+      nothingFound(issueId, a.photo ? AGENT.nothingInPhoto : AGENT.nothingFound)
+      post(issueId, 'agent', 'chips', { chips: nothingChips })
+      return
+    }
+    if (!rest.length) return land(issueId, head.analysis, {}, true)
+    // Several problems: one card asks about each, and the issues open once the tenant confirms them.
+    const parts = [head, ...rest]
+    dispatch({ type: 'set_analysis', issueId, analysis: a })
+    say(issueId, AGENT.several(parts.length, Boolean(a.photo)))
+    post(issueId, 'agent', 'questions', {
+      groups: parts.map((p) => ({
+        type: p.type,
+        questions: p.analysis.findings[0].questions,
+        possible: p.analysis.findings[0].possible_outcomes ?? [],
+        known: a.facts_from_description ?? {},
+      })),
+      retake: a.photo ? (head.analysis.findings[0].retake_request ?? null) : null,
+    })
+  }
+
   function describe(issueId: string, note: string) {
     const address = addressFor(issueId)
     run(
       issueId,
       steps('Reading what you wrote', address),
       (signal) => api.analyze({ note, address, explain: false, signal }),
-      (a) => {
-        if (a.safety) return post(issueId, 'agent', 'safety', a.safety)
-        const [head, ...rest] = splitFindings(a)
-        if (!head) {
-          nothingFound(issueId, AGENT.nothingFound)
-          post(issueId, 'agent', 'chips', { chips: ['ask', 'pick'] })
-          return
-        }
-        if (!rest.length) return land(issueId, head.analysis, {}, true)
-        // Several problems: one card asks about each, and the issues open once the tenant confirms them.
-        const parts = [head, ...rest]
-        dispatch({ type: 'set_analysis', issueId, analysis: a })
-        say(issueId, AGENT.several(parts.length))
-        post(issueId, 'agent', 'questions', {
-          groups: parts.map((p) => ({
-            type: p.type,
-            questions: p.analysis.findings[0].questions,
-            possible: p.analysis.findings[0].possible_outcomes ?? [],
-            known: a.facts_from_description ?? {},
-          })),
-        })
-      },
+      (a) => found(issueId, a, ['ask', 'pick']),
       address ? () => (noBuilding.current.add(issueId), describe(issueId, note)) : undefined,
     )
   }
 
-  // The same report again with the answers: the note for a description, the type for a picked problem.
+  // The photo in the thread, and the line that says it was kept as evidence.
+  function showPhoto(issueId: string, copy: api.EvidenceCopy) {
+    dispatch({ type: 'add_evidence', issueId, copy })
+    post(issueId, 'tenant', 'photo', { evidence_id: copy.id })
+    post(issueId, 'agent', 'evidence_saved', { evidence_id: copy.id })
+  }
+
+  // A report with a photo (build step 4): one upload is read for problems and kept as evidence.
+  function photo(issueId: string, file: File) {
+    const address = addressFor(issueId)
+    run(
+      issueId,
+      address ? [...PHOTO_STEPS, 'Looking up your building'] : PHOTO_STEPS,
+      (signal) => api.analyze({ file, address, explain: false, signal }),
+      (a) => {
+        if (a.evidence) showPhoto(issueId, a.evidence)
+        // Before the problem is set, so the issue is never taken for a picked one (issues.ts, isConfirmed).
+        if (a.photo) dispatch({ type: 'update_issue', issueId, patch: { note: undefined, photo_ids: [a.photo.id] } })
+        found(issueId, a, ['pick'])
+      },
+      address ? () => (noBuilding.current.add(issueId), photo(issueId, file)) : undefined,
+    )
+  }
+
+  // A photo for an issue already known: kept as evidence, no model call (Task 016).
+  function attach(issueId: string, file: File) {
+    run(
+      issueId,
+      [EVIDENCE.saving],
+      (signal) => api.addEvidence(file, latest.current.home?.address, signal),
+      (copy) => showPhoto(issueId, copy),
+      undefined,
+      false,
+    )
+  }
+
+  // The same report again with the answers: the note for a description, the photo's id for a photo, the type for a
+  // picked problem.
   function followUp(issueId: string, answers: api.Answers) {
     const issue = issueOf(issueId)
     if (!issue) return
@@ -189,8 +236,7 @@ export function useReport() {
       steps('Checking what the law says', address),
       (signal) =>
         api.analyze({
-          note: issue.note,
-          problemType: issue.note ? undefined : (issue.problem_type ?? undefined),
+          ...reportOf(issue),
           answers,
           address,
           explain: false,
@@ -218,8 +264,8 @@ export function useReport() {
 
   function pick(issueId: string, type: string, index?: number) {
     if (index !== undefined) dispatch({ type: 'patch_item', issueId, index, payload: { picked: type } })
-    // A picked problem is followed up by its type, not the description.
-    dispatch({ type: 'update_issue', issueId, patch: { note: undefined, problem_type: type, title: PROBLEM_TITLES[type] } })
+    // A picked problem is followed up by its type, not the description or the photo (which stays as evidence).
+    dispatch({ type: 'update_issue', issueId, patch: { note: undefined, photo_ids: [], problem_type: type, title: PROBLEM_TITLES[type] } })
     const address = addressFor(issueId)
     run(
       issueId,
@@ -247,6 +293,22 @@ export function useReport() {
       else describe(issue.id, text)
       return issue.id
     },
+
+    // A report that starts with a photo: from the home or the first visit.
+    startWithPhoto(file: File): string {
+      const issue = newIssue({ id: crypto.randomUUID() })
+      dispatch({ type: 'add_issue', issue })
+      photo(issue.id, file)
+      return issue.id
+    },
+
+    // A photo sent in an issue: read for problems while none is settled, otherwise kept as evidence.
+    sendPhoto(issueId: string, file: File) {
+      if (issueOf(issueId)?.problem_type) attach(issueId, file)
+      else photo(issueId, file)
+    },
+
+    attach,
 
     // A message typed in an issue: a new description while no problem is settled, otherwise a question.
     send(issueId: string, text: string) {

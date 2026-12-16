@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Analysis, Answers, SafetyKind } from './api'
 import { AddressCard, AddressLine } from './components/AddressCard'
+import { EvidenceSaved, PhotoBubble, PhotoQualityNote } from './components/Evidence'
 import { Message } from './components/Message'
 import { NoticeCard } from './components/notice/NoticeCard'
 import { PickProblem } from './components/PickProblem'
@@ -10,7 +11,8 @@ import { SafetyAlert } from './components/SafetyAlert'
 import { SuggestionChips, type Chip } from './components/SuggestionChips'
 import { WaitingSteps } from './components/WaitingSteps'
 import { AGENT, CLASS_HEADER } from './copy'
-import { findingOf, isListed } from './issues'
+import { findingOf, isListed, issueTitle } from './issues'
+import { EvidencePage } from './pages/Evidence'
 import { FirstVisit } from './pages/FirstVisit'
 import { Home } from './pages/Home'
 import { IssueThread } from './pages/IssueThread'
@@ -51,13 +53,15 @@ function Shell() {
     setView(to)
   }
   // An issue in the URL that isn't here any more (unconfirmed, dropped on reload): the URL moves to what is shown.
-  const missing = view.name === 'issue' && !store.issues.some((i) => i.id === view.id)
+  const missing = (view.name === 'issue' || view.name === 'evidence') && !store.issues.some((i) => i.id === view.id)
   useEffect(() => {
     if (missing) window.history.replaceState(null, '', hasHome ? '#/issues' : window.location.pathname + window.location.search)
   }, [missing, hasHome, viewKey])
   // Back to the screen before when the tenant came from it in the app; otherwise to the list, or the first visit.
   const back = () => (window.history.state?.app ? window.history.back() : go({ name: hasHome ? 'home' : 'first' }, true))
   const open = (id: string) => go({ name: 'issue', id })
+  const seeEvidence = (id: string) => go({ name: 'evidence', id })
+
 
   // An issue opened after a reload that cut its quote check short gets the check once more.
   // Only on opening: a notice that arrives while the issue is open starts its own check.
@@ -93,6 +97,23 @@ function Shell() {
     open(issue.id)
   }
 
+  if (view.name === 'evidence') {
+    const issue = store.issues.find((i) => i.id === view.id)
+    if (issue)
+      return (
+        <EvidencePage
+          issue={issue}
+          subtitle={[issueTitle(issue), subtitle(findingOf(issue) ?? undefined, undefined)].filter(Boolean).join(' · ')}
+          // back to the issue: the step before in the app, or the issue itself when the page was opened directly
+          onBack={() => (window.history.state?.app ? window.history.back() : go({ name: 'issue', id: issue.id }, true))}
+          work={report.work[issue.id]}
+          failed={report.failed[issue.id]}
+          onPhoto={(file) => report.attach(issue.id, file)}
+          onChange={(evidenceId, patch) => dispatch({ type: 'patch_evidence', issueId: issue.id, evidenceId, patch })}
+        />
+      )
+  }
+
   if (view.name === 'issue') {
     const issue = store.issues.find((i) => i.id === view.id)
     if (issue) {
@@ -100,7 +121,11 @@ function Shell() {
       const failed = report.failed[issue.id]
       const finding = issue.analysis?.findings[0]
       const lastNotice = issue.thread.findLastIndex((t) => t.kind === 'notice')
+      const lastSaved = issue.thread.findLastIndex((t) => t.kind === 'evidence_saved')
       const busy = Boolean(work)
+      // The weak-photo note, for an issue reported with a photo (component 11)
+      const pq = issue.analysis?.photo ? issue.analysis.photo_quality : null
+      const weak = !issue.sample && pq && !pq.good_for_evidence && pq.retake_requests.length ? pq : null
 
       const renderItem = (t: ThreadItem, n: number) => {
         switch (t.kind) {
@@ -124,19 +149,34 @@ function Shell() {
                 onSkip={() => report.skipAddress(issue.id, n)}
               />
             )
+          case 'photo':
+            return <PhotoBubble evidenceId={String(t.payload.evidence_id)} />
+          case 'evidence_saved':
+            return <EvidenceSaved count={issue.evidence.length} onSee={n === lastSaved ? () => seeEvidence(issue.id) : undefined} />
           case 'notice':
             if (n !== lastNotice || !finding) return null
             return (
-              <NoticeCard
-                finding={finding}
-                explaining={report.explaining[issue.id]}
-                quoteFailed={report.quoteFailed[issue.id]}
-                actions={
-                  issue.sample ? undefined : (
-                    <SuggestionChips chips={[{ label: RIGHTS, onClick: () => send(issue, RIGHTS), disabled: busy }]} />
-                  )
-                }
-              />
+              <div className="flex flex-col gap-3.5">
+                <NoticeCard
+                  finding={finding}
+                  explaining={report.explaining[issue.id]}
+                  quoteFailed={report.quoteFailed[issue.id]}
+                  actions={
+                    issue.sample ? undefined : (
+                      <SuggestionChips chips={[{ label: RIGHTS, onClick: () => send(issue, RIGHTS), disabled: busy }]} />
+                    )
+                  }
+                />
+                {weak && (
+                  <PhotoQualityNote
+                    quality={weak}
+                    added={issue.evidence.length > 1}
+                    busy={busy}
+                    onPhoto={(file) => report.attach(issue.id, file)}
+                    onSee={() => seeEvidence(issue.id)}
+                  />
+                )}
+              </div>
             )
           case 'issue_links':
             return (
@@ -178,6 +218,7 @@ function Shell() {
           sending={busy}
           subtitle={subtitle(finding, issue.sample ? undefined : store.home?.apartment)}
           onSend={(text) => send(issue, text)}
+          onPhoto={(file) => report.sendPhoto(issue.id, file)}
           renderItem={renderItem}
           footer={
             work ? (
@@ -206,6 +247,7 @@ function Shell() {
         home={store.home}
         issues={listed}
         onStart={(text) => open(report.start(text))}
+        onPhoto={(file) => open(report.startWithPhoto(file))}
         onOpen={open}
         onReopen={(id) => dispatch({ type: 'reopen', issueId: id })}
         onHowItWorks={() => undefined}
@@ -214,6 +256,7 @@ function Shell() {
   return (
     <FirstVisit
       onStart={(text) => open(report.start(text))}
+      onPhoto={(file) => open(report.startWithPhoto(file))}
       onHowItWorks={() => undefined}
       onSample={openSample}
     />

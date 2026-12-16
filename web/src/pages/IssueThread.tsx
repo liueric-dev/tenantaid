@@ -9,6 +9,7 @@ type Props = {
   onBack: () => void
   backLabel?: string
   onSend: (text: string) => void
+  onPhoto?: (file: File) => void
   sending: boolean
   subtitle?: string
   renderItem?: (item: ThreadItem, index: number) => ReactNode // cards beyond plain messages
@@ -16,7 +17,7 @@ type Props = {
 }
 
 // One issue's thread: the tenant's messages, the agent's replies and the cards, in order.
-export function IssueThread({ issue, onBack, backLabel, onSend, sending, subtitle, renderItem, footer }: Props) {
+export function IssueThread({ issue, onBack, backLabel, onSend, onPhoto, sending, subtitle, renderItem, footer }: Props) {
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -39,7 +40,7 @@ export function IssueThread({ issue, onBack, backLabel, onSend, sending, subtitl
       </main>
       {!issue.sample && (
         <div className="sticky bottom-0 bg-paper">
-          <Composer label="Message" placeholder="Ask about this issue" onSend={onSend} sending={sending} />
+          <Composer label="Message" placeholder="Ask about this issue" onSend={onSend} onPhoto={onPhoto} sending={sending} />
         </div>
       )}
     </div>

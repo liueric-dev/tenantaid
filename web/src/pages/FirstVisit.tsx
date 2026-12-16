@@ -4,12 +4,13 @@ import { FIRST_VISIT, STARTERS } from '../copy'
 
 type Props = {
   onStart: (text: string) => void
+  onPhoto: (file: File) => void
   onHowItWorks: () => void
   onSample?: () => void
 }
 
 // The first visit lands in the chat (decisions.md): mockups/Main.dc.html.
-export function FirstVisit({ onStart, onHowItWorks, onSample }: Props) {
+export function FirstVisit({ onStart, onPhoto, onHowItWorks, onSample }: Props) {
   return (
     <div className="flex min-h-dvh flex-col">
       <AppHeader onHowItWorks={onHowItWorks} />
@@ -50,7 +51,7 @@ export function FirstVisit({ onStart, onHowItWorks, onSample }: Props) {
           </button>
         )}
       </main>
-      <Composer label="Describe the problem" placeholder={FIRST_VISIT.placeholder} onSend={onStart} emergency />
+      <Composer label="Describe the problem" placeholder={FIRST_VISIT.placeholder} onSend={onStart} onPhoto={onPhoto} emergency />
     </div>
   )
 }
