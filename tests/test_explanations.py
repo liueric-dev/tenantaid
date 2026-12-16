@@ -131,3 +131,11 @@ def test_every_committed_explanation_is_current_and_its_quotes_are_word_for_word
         assert entry["hash"] == p.explanation_hash(dbm.get_rule(own_db, rule_id), sections), rule_id
         _, dropped = p.check_citations(entry["citations"], {s["id"]: s for s in sections})
         assert dropped == 0, rule_id
+
+
+def test_no_hot_water_at_night_is_explained_by_the_all_hours_rule():
+    # EO-066 is a violation at night because MDL § 75(3) requires hot water at all hours. The 6 a.m.-to-midnight rule
+    # of § 27-2031 alone would say the opposite, so the card's quote (the first) must be the state law.
+    entry = json.loads(p.EXPLANATIONS.read_text())["rows"]["EO-066"]
+    assert entry["citations"][0]["section_id"] == "st-mdl-75"
+    assert "during all hours" in entry["citations"][0]["quote"]

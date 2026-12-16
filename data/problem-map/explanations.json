@@ -2355,20 +2355,29 @@
   },
   "EO-066": {
    "hash": "fad35a73d51494cb",
-   "model": "deepseek-flash",
-   "date": "2026-12-14",
+   "model": "claude-opus-5-5",
+   "date": "2026-12-16",
    "explanation": {
-    "summary": "Your building has no hot water at all between midnight and 6 a.m., which is a Class C (immediately hazardous) violation. The law requires hot water during the hours of 6 a.m. to midnight, and this condition is treated as a serious violation with penalties running from the date a notice is affixed.",
-    "landlord_duties": "The landlord must supply hot water to every bath, shower, washbasin, and sink at all times between 6 a.m. and midnight at a constant minimum temperature of 120 degrees Fahrenheit from a central source of supply (with limited exceptions for certain mixing valves and approved water heaters). The owner is responsible for correcting violations placed under the hot water supply law, and civil penalties run from the date the notice is affixed until the violation is corrected.",
-    "tenant_rights": "You are entitled to have hot water supplied during the required hours. If the violation is a first violation and the owner submits a notice of correction within 24 hours of the affixed notice and pays $250 within 10 days, the civil penalties are deemed satisfied; otherwise, daily penalties apply. The department must mail you notification within five business days of receiving a notice of correction, including how you may object to it.",
+    "summary": "There is no hot water at all between midnight and 6 a.m. State law requires hot water at all hours in a building of three or more stories built on or after April 18, 1929, or any building built after 1951, so this is an immediately hazardous (class C) violation.",
+    "landlord_duties": "In those buildings, the landlord must supply both hot and cold water at all times of the year, during all hours. The city's 120°F minimum applies from 6 a.m. to midnight; at night the law sets no temperature, but there has to be hot water. For a first violation, the penalties are satisfied if the landlord fixes it within 24 hours of the notice being affixed and pays $250 within 10 days.",
+    "tenant_rights": "You are entitled to hot water at every hour of the day and night, and to at least 120°F from 6 a.m. to midnight.",
     "tenant_responsibilities": "You must give the landlord access to your apartment if access is needed to make repairs; the law allows a defense or mitigation where the owner could not complete correction because of inability to gain access to the dwelling unit."
    },
    "citations": [
     {
+     "section_id": "st-mdl-75",
+     "citation": "MDL § 75",
+     "quote": "For dwellings three or more stories in height erected on or after April eighteenth, nineteen hundred twenty-nine, and for all dwellings erected after January first, nineteen hundred fifty-one, such supply shall include both hot and cold water at all times of the year, during all hours",
+     "supports": "Requires hot and cold water at all hours in these buildings.",
+     "checked": true,
+     "source_url": "https://legislation.nysenate.gov/api/3/laws/MDW/75",
+     "support": true
+    },
+    {
      "section_id": "nyc-hmc-27-2031",
      "citation": "NYC Admin Code § 27-2031",
-     "quote": "every bath, shower, washbasin and sink in any dwelling unit in a multiple dwelling or tenant-occupied one-family or two-family dwelling shall be supplied at all times between the hours of six a.m. and midnight with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit from a central source of supply",
-     "supports": "Landlord must supply hot water during 6 a.m. to midnight at 120°F minimum.",
+     "quote": "every bath, shower, washbasin and sink in any dwelling unit in a multiple dwelling or tenant-occupied one-family or two-family dwelling shall be supplied at all times between the hours of six a.m. and midnight with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit",
+     "supports": "Sets the 120°F minimum, from 6 a.m. to midnight only.",
      "checked": true,
      "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-236495",
      "support": true
@@ -2376,17 +2385,8 @@
     {
      "section_id": "nyc-hmc-27-2115",
      "citation": "NYC Admin Code § 27-2115",
-     "quote": "Notwithstanding any other provision of law, a person who violates section 27-2028, subdivision a of section 27-2029, section 27-2031 or section 27-2032 of this chapter shall be subject to a civil penalty of not less than three hundred fifty nor more than one thousand two hundred fifty dollars per day for each violation from and including the date the notice is affixed pursuant to paragraph two of this subdivision until the date the violation is corrected",
-     "supports": "Daily penalties run from date notice is affixed until corrected.",
-     "checked": true,
-     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-61267",
-     "support": true
-    },
-    {
-     "section_id": "nyc-hmc-27-2115",
-     "citation": "NYC Admin Code § 27-2115",
      "quote": "the civil penalties set forth in subparagraph (i) of this paragraph shall be deemed satisfied for a first violation of section 27-2028, subdivision a of section 27-2029, section 27-2031 or section 27-2032 of this chapter if a notice, in a form prescribed by the department, that such violation has been corrected by the owner or an agent or employee of the owner within twenty-four hours of the affixing of the notice of such violation pursuant to paragraph two of this subdivision, and a payment of two hundred fifty dollars, are submitted to the department within ten days of affixing the notice of such violation.",
-     "supports": "First violation penalties satisfied if corrected within 24 hours and $250 paid within 10 days.",
+     "supports": "A first violation is satisfied by a fix within 24 hours and $250.",
      "checked": true,
      "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-61267",
      "support": true
