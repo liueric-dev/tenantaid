@@ -109,6 +109,8 @@ def lookup(address: str, use_cache: bool = True) -> dict:
             return {"address": addr, "bbl": bbl, "year_built": year, "units_res": units, "building_kind": kind,
                     "rent_stabilized": rs, "hpd_registered": kind != "one_two_family",
                     "owner": "DEMO REALTY LLC (made-up)",
+                    "managing_agent": None if kind == "one_two_family" else
+                    {"name": "DEMO MANAGEMENT CO (made-up)", "address": "100 DEMO STREET, NEW YORK NY 10000 (made-up)"},
                     "open_violations": {"total": 17, "by_class": {"A": 3, "B": 7, "C": 7}, "recent": recent},
                     "cached": True, "seconds": 0.4}
     raise building.AddressNotFound(address)
