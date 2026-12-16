@@ -12,9 +12,10 @@ type State =
 const input = 'min-h-11 rounded-lg border border-control bg-sheet px-3 text-[15px] font-normal text-ink focus:border-stamp'
 
 // Component 9: the tenant's address, looked up in the city's records (/api/building), then "Is this your building?"
-export function AddressCard({ onConfirm, onSkip }: { onConfirm: (home: Home) => void; onSkip: () => void }) {
-  const [address, setAddress] = useState('')
-  const [apartment, setApartment] = useState('')
+// `initial`: the address already confirmed, filled in when the tenant chooses to change it.
+export function AddressCard({ initial, onConfirm, onSkip }: { initial?: Home; onConfirm: (home: Home) => void; onSkip: () => void }) {
+  const [address, setAddress] = useState(initial?.address ?? '')
+  const [apartment, setApartment] = useState(initial?.apartment ?? '')
   const [state, setState] = useState<State>({ step: 'form' })
 
   const look = async (e?: FormEvent) => {

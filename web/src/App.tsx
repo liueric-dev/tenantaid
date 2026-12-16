@@ -69,7 +69,13 @@ function Shell() {
           case 'address':
             if (t.payload.skipped) return <Message role="agent" text={AGENT.skippedBuilding} />
             if (t.payload.done && store.home) return <AddressLine home={store.home} onChange={() => report.changeAddress(issue.id, n)} />
-            return <AddressCard onConfirm={(home) => report.confirmAddress(issue.id, n, home)} onSkip={() => report.skipAddress(issue.id, n)} />
+            return (
+              <AddressCard
+                initial={store.home ?? undefined}
+                onConfirm={(home) => report.confirmAddress(issue.id, n, home)}
+                onSkip={() => report.skipAddress(issue.id, n)}
+              />
+            )
           case 'notice':
             if (n !== lastNotice || !finding) return null
             return (
