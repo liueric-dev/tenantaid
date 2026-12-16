@@ -4,6 +4,7 @@ import type { Finding } from './api'
 import { scenarioTitle } from './copy'
 import { plainDeadline } from './deadline'
 import type { Issue } from './state/types'
+import { rowTracking } from './tracking'
 
 // The issue's own finding, once the analysis is about the issue's problem.
 export function findingOf(issue: Issue): Finding | null {
@@ -66,8 +67,8 @@ const waitingOn = (issue: Issue, kind: string, done: string) => {
   return Boolean(last && !last.payload[done])
 }
 
-// Step 5 adds the tracking lines ("5 days since your 311 complaint") and the grey "waiting" strips.
-export function rowStatus(issue: Issue): RowStatus {
+// Once the tenant records the letter or the 311 report, the row follows that ("5 days since your 311 complaint").
+export function rowStatus(issue: Issue, now = new Date()): RowStatus {
   const f = findingOf(issue)
   const cls = f?.outcome === 'violation' ? f.class : null
   if (issue.status === 'fixed') {
@@ -79,6 +80,8 @@ export function rowStatus(issue: Issue): RowStatus {
   if (waitingOn(issue, 'address', 'done'))
     return { line: `Started ${shortDate(issue.created_at)}`, next: { text: 'Next: add your address', tone: 'action' } }
 
+  const tracked = rowTracking(issue, now)
+  if (tracked) return tracked
   const line = f.outcome === 'violation' ? (plainDeadline(f.deadline)?.headline ?? '') : (OUTCOME_LINE[f.outcome] ?? '')
   if (f.outcome !== 'violation' && f.outcome !== 'inspector_decides') return { line }
   const step = f.next_steps.find((s) => NEXT_STEP[s.code])

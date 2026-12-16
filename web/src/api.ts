@@ -98,6 +98,8 @@ export type Building = {
   rent_stabilized: boolean | null
   hpd_registered?: boolean
   owner?: string | null
+  // The first managing agent with an address on HPD's registration; the letter's default mailing address (Task 017)
+  managing_agent?: { name: string; address: string } | null
   open_violations?: { total: number; by_class: Record<string, number>; recent: Violation[] }
 }
 
@@ -227,8 +229,10 @@ export const lookupBuilding = (address: string) =>
   call<Building>(`/api/building?address=${encodeURIComponent(address)}`)
 
 export type Letter = { letter: string; complaint_311: string; notes: string[] | string }
-export const draftLetter = (analysis: Analysis, tenant_name: string, apartment: string) =>
-  call<Letter>('/api/letter', json({ analysis, tenant_name, apartment }))
+// Drafted by code, no model call. Without a mailing address the API uses the building's managing agent (Task 017).
+export type LetterInput = { tenant_name?: string; apartment?: string; availability?: string; mailing_address?: string }
+export const draftLetter = (analysis: Analysis, input: LetterInput = {}) =>
+  call<Letter>('/api/letter', json({ analysis, ...input }))
 
 export const startCaseFile = (analysis: Analysis, apartment: string) =>
   call<{ case_id: string }>('/api/case-file', json({ analysis, apartment }))

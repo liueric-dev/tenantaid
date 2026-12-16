@@ -311,3 +311,83 @@ export const PHOTO_QUALITY = {
 
 // Waiting steps for a photo report (Waiting.dc.html).
 export const PHOTO_STEPS = ['Photo saved as evidence', 'Looking for problems in the photo']
+
+// "311 and the letter" (build-spec components 12–15, Letter.dc.html, Tracking.dc.html; Task 017). Sources for the
+// wording that says what to do, all listed in data/process/manifest.jsonl:
+// - order: landlord first, then 311. HPD's heat and hot water page [proc-hpd-heat-hot-water] ("contact your landlord
+//   first … If your landlord is unresponsive, file a complaint by: Calling 311") and 311's heat article
+//   [proc-311-heat-hot-water-complaint]; for every problem, step A1 in data/problem-map/escalation.md;
+// - 311 sends it to HPD, keep the service request number: step A2 [proc-hpd-code-guide-what-to-expect];
+// - proof of delivery: step B1 [proc-dhcr-fact-sheet-14; proc-court-hp-starting] and the API's letter note;
+// - an HP action asks the court to order the repair: escalation.md's HP action details [proc-court-hp-starting].
+export const LETTER = {
+  title: '311 and the letter',
+  order: "HPD and 311 both say to contact your landlord first. If that doesn't get it fixed, report it to 311.",
+  letterHeading: 'A letter to your landlord',
+  name: 'Your name',
+  apartment: 'Apartment',
+  availability: 'When can the landlord come to fix it?',
+  availabilityPlaceholder: 'Weekdays after 6 p.m., weekends',
+  mailing: 'Where should it go?',
+  mailingHint: 'Use the address where you send your rent, or the managing agent HPD lists for your building.',
+  mailingFromHpd: (name: string) => `Filled in from HPD's registration: ${name}, the managing agent.`,
+  mailingPlaceholder: "Landlord's mailing address",
+  fill: 'Fill in the letter',
+  refill: 'Fill in the letter again',
+  refillNote: 'Your edits to the letter will be replaced.',
+  changeDetails: 'Change the details',
+  letterLabel: 'Letter to your landlord',
+  draft: 'Draft',
+  yourLetter: "Read it before you send it. It's your letter.",
+  blanks: 'Fill in the parts in square brackets before you send it.',
+  edit: 'Edit',
+  save: 'Save',
+  cancel: 'Cancel',
+  copy: 'Copy',
+  pdf: 'PDF',
+  pdfHint: 'PDF opens the print dialog. Choose "Save as PDF" there.',
+  deliveryTitle: 'Send it so you can show it arrived',
+  delivery: 'Certified mail with a return receipt, or tracking, shows it was delivered. Keep a copy of the letter and the receipt.',
+  notSent: 'Not sent yet',
+  sent: 'I sent it',
+  sentAsk: 'When did you send it, and how?',
+  sentOn: 'Date sent',
+  methods: ['Certified mail', 'Mail with tracking', 'Regular mail', 'By hand', 'Email'],
+  sentLine: (date: string, method: string) => `Sent ${date}, ${method.toLowerCase()}`,
+  change: 'Change',
+  draftFailed: "The letter couldn't be filled in just now. Try again.",
+  report311Heading: 'Report it to 311',
+  why311: "311 sends it to HPD, the city's housing agency, which can inspect. Keep the service request number.",
+  textFor311: 'Copy this text, then call or report it online.',
+  copyText: 'Copy text',
+  call311: 'Call 311',
+  online311: '311 online',
+  online311Url: 'https://portal.311.nyc.gov/', // data/README.md
+  notReported: 'Not yet',
+  reported: 'I reported it',
+  reportedOn: 'Date you reported it',
+  number: 'Your 311 service request number',
+  numberPlaceholder: "It's in the text or email 311 sends you",
+  reportedLine: (date: string) => `Reported to 311 on ${date}`,
+  saveNumber: 'Save the number',
+}
+
+export const TIMELINE = {
+  title: 'Where your issue stands',
+  now: 'Now',
+  letter: 'Letter to your landlord',
+  letterNotWritten: 'Not written yet',
+  letterNotSent: 'Written, not sent yet',
+  report: 'Report it to 311',
+  reported: 'Reported to 311',
+  notReported: 'Not reported yet',
+  addNumber: 'Add your 311 number',
+  waiting: 'Waiting for HPD to inspect',
+  daysSince: (n: number) => (n === 0 ? 'You reported it today' : n === 1 ? '1 day since your 311 complaint' : `${n} days since your 311 complaint`),
+  court: "If it isn't fixed: Housing Court",
+  courtDetail: 'An HP action asks a judge to order the repair.',
+  open: '311 and the letter',
+}
+
+// The notice's buttons, in the glossary's words.
+export const ACT = { letter: 'Draft the letter', report311: 'Report it to 311' }

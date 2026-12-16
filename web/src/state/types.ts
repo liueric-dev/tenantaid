@@ -42,8 +42,9 @@ export type Issue = {
   answers: Answers
   photo_ids: string[] // the photo this issue was reported with, which follow-ups send back; empty for text or a pick
   evidence: Evidence[]
-  letter: { text: string; sent: false | { date: string; method: string } } | null
-  complaint_311: { text: string; number: string; filed_at: string } | null
+  letter: { text: string; sent: false | { date: string; method: string } } | null // dates are YYYY-MM-DD, as typed
+  // The 311 text arrives before the tenant reports it; filed_at stays null until they say they did (Task 017)
+  complaint_311: { text: string; number: string; filed_at: string | null } | null
   status: 'open' | 'fixed'
   fixed_at: string | null
   hpd_last_checked: string | null
