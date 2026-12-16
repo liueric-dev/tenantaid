@@ -84,3 +84,11 @@ Only if the owner wants it after seeing the cost: all 165 dev photos, with a pas
   - Gemini reached **$0.20** after a lag. An hour in, it read $0.04. The computed figure was $0.18 ($0.169 for the run, about $0.01 for the 11 tier-check calls), so the bill came in about 10% above it.
   - DeepSeek billed $0.03 against $0.028 computed.
   - Per photo as billed: DeepSeek about $0.0015, Gemini about $0.0085–0.010, roughly 6–7 times.
+
+## Decision (Dec 16)
+
+**The owner's decision: DeepSeek stays for photos, for this app as it is now.**
+- Gemini Hydrogen costs about 6–7 times as much per photo, as billed.
+- With the tenant's confirmation, the accuracy gap on record is about 3 points on the frozen test set (163 against 158 of 175).
+- Stage 2 is not run.
+- The evaluation-only Gemini adapter and the comparison script stay in `eval/`, in case the question comes back: for example, if traffic, prices or the accuracy gap change.

@@ -114,6 +114,10 @@ The two lost clips are not from the second look, which no longer decides what is
 
 **Explanations are written once per row.** All 91 rows with law sections: 258 of 259 quotes word for word, 240 of 258 supported (the 18 that weren't were removed), 90 of 91 rows with a verified quote; written for $0.18. A photo with a finding now costs about $0.0013 instead of $0.0034. Five rows are shown next to the live explanations in `eval/results/explanations-sample.md`; the score is in `explanations-score.json`.
 
+### Task 011: Gemini for photos, priced and not taken (Dec 16)
+
+Gemini 4 Argon, the hackathon's photo model, is no longer available to new users, so the comparison used Gemini 4 Hydrogen. Both models ran today's photo steps, with the same prompts, on 20 practice photos. Billed: DeepSeek $0.03, Gemini $0.20, about 6–7 times as much per photo. With the tenant's confirmation, Gemini's accuracy edge on the frozen test set is about 3 points (163 against 158 of 175 exactly right). The owner kept DeepSeek. `eval/compare_photo_models.py` and the evaluation-only `eval/gemini.py` can repeat the comparison; results are in `eval/results/photo-models-cost-paid.md`, and the decision is in `docs/tasks/011-gemini-photo-comparison.md`.
+
 ```
 uv run python eval/run.py --set dev --limit 220    # practice photos (model calls)
 uv run python eval/run.py --set test --only system # the frozen test set (model calls)
