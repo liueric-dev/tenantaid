@@ -33,16 +33,30 @@ MAX_AVAILABILITY, MAX_MAILING_ADDRESS = 120, 200  # characters (Task 017)
 
 
 def _quotes(citations: list[dict], key: list[dict]) -> list[dict]:
-    """Up to two quotes, picked by code (Task 018): first those from the sections the matrix says the violation
-    rests on, then those from the law behind its class and deadline, each in the explanation's order. When none
-    of the citations is from either, the first one stands, as before. The retaliation section has its own sentence."""
+    """Up to two quotes, picked by code: those from the sections the matrix says the violation rests on, in the
+    explanation's order (Task 018). The law behind the class and deadline is named, not quoted, at the end of the
+    class sentence (_basis_ref; Task 018, revised): its quotes ran to 600 characters and restated that sentence. With no
+    violation quote, the first other citation stands, then the first of all; a finding never loses its only quote.
+    The retaliation section has its own sentence."""
     cs = [c for c in citations if c["section_id"] != RETALIATION]
-    rank = {k["section_id"]: 0 if k["role"] == "violation" else 1 for k in key}
+    violation = {k["section_id"] for k in key if k["role"] == "violation"}
+    basis = {k["section_id"] for k in key if k["role"] == "basis"}
     picked: list[dict] = []
-    for c in sorted((c for c in cs if c["section_id"] in rank), key=lambda c: rank[c["section_id"]]):
-        if (c["section_id"], c["quote"]) not in {(p["section_id"], p["quote"]) for p in picked}:
+    for c in cs:
+        if c["section_id"] in violation and (c["section_id"], c["quote"]) not in {(p["section_id"], p["quote"]) for p in picked}:
             picked.append(c)
-    return (picked or cs[:1])[:2]
+    return picked[:2] or [c for c in cs if c["section_id"] not in basis][:1] or cs[:1]
+
+
+def _basis_ref(key: list[dict], quoted: list[dict]) -> str:
+    """The law behind the class and deadline, by citation: "NYC Admin Code § 27-2115". Sections already quoted
+    are left out."""
+    seen = {c["section_id"] for c in quoted}
+    return "; ".join(k["citation"] for k in key if k["role"] == "basis" and k["section_id"] not in seen and k.get("citation"))
+
+
+def _with_ref(sentence: str, ref: str) -> str:
+    return f"{sentence[:-1]} ({ref})." if sentence and ref and sentence.endswith(".") else sentence
 
 
 def _num(v) -> str | None:
@@ -202,9 +216,11 @@ def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None 
         lines = [_join(f"{i}. {f['title']}.", f.get("description"), _readings(f))]
         if f.get("where"):
             lines.append(f"   Location: {f['where']}.".replace("..", "."))
-        for c in _quotes(f.get("citations", []), key.get(f.get("rule_id"), [])):
+        k = key.get(f.get("rule_id"), [])
+        quoted = _quotes(f.get("citations", []), k)
+        for c in quoted:
             lines.append(f"   {c['citation']} says: \"{c['quote']}\"")
-        cs = _class_sentence(f)
+        cs = _with_ref(_class_sentence(f), _basis_ref(k, quoted))
         if cs:
             lines.append(f"   {cs}")
         items.append("\n".join(lines))

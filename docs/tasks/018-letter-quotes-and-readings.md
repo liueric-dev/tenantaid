@@ -139,3 +139,19 @@ only when the fact's `source` is the tenant's: `answer`, `your description` or `
 - **Seen, not changed:** the HMC § 27-2115 quote on heat and hot water rows is long (penalties, the 24-hour
   correction and the $250 payment). It is the law behind "no grace period", so it stays. A shorter quote would mean
   editing the written explanations.
+
+## Revised (Dec 16): the class and deadline law is named, not quoted
+
+The owner chose this after seeing the long HMC § 27-2115 quote on heat and hot water letters (616 characters, about
+penalties and the $250 payment).
+
+- The letter now quotes only the sections the violation rests on.
+- The law behind the class and deadline is named in brackets at the end of the class sentence: "The law gives no grace
+  period to correct it (NYC Admin Code § 27-2115)."
+- `db.key_sections` returns each section's citation for this.
+- When a finding's only quotes are from that law (EO-008, EO-040 and EO-049, as written), the first one is still
+  quoted, and the section isn't named a second time.
+- Measured on the written explanations, the median quoted text per letter drops from 381 to 325 characters. The
+  longest letter (1,062) is unchanged, because its quotes are violation sections.
+- Checked in the browser at 390px on the demo server: the hot water letter quotes HMC § 27-2031 only, and its class
+  sentence ends "(NYC Admin Code § 27-2115)". `make test`: 284 passed, 1 skipped.

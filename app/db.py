@@ -143,9 +143,11 @@ def sections_for(db: sqlite3.Connection, rule_id: str, official_only: bool = Tru
 
 def key_sections(db: sqlite3.Connection, rule_id: str) -> list[dict]:
     """The sections a rule's violation rests on (role 'violation'), then those behind its class and deadline
-    ('basis'), in the matrix's order. Empty for a database built before Task 018, so the letter falls back."""
+    ('basis'), in the matrix's order, with each section's citation ("NYC Admin Code § 27-2115"). Empty for a
+    database built before Task 018, so the letter falls back."""
     try:
-        rows = db.execute("SELECT section_id, role FROM rule_key_sections WHERE rule_id = ? ORDER BY ord", (rule_id,))
+        rows = db.execute("""SELECT k.section_id, k.role, s.citation FROM rule_key_sections k
+                             JOIN sections s ON s.id = k.section_id WHERE k.rule_id = ? ORDER BY k.ord""", (rule_id,))
     except sqlite3.OperationalError:
         return []
     return [dict(r) for r in rows]

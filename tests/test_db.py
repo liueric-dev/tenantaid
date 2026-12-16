@@ -94,8 +94,9 @@ def test_steps_have_plain_action_titles(db):
 
 def test_key_sections_name_the_violation_then_the_class_and_deadline(db):
     assert dbm.key_sections(db, "EO-059") == [
-        {"section_id": "nyc-hmc-27-2029", "role": "violation"}, {"section_id": "nyc-hmc-27-2028", "role": "violation"},
-        {"section_id": "nyc-hmc-27-2115", "role": "basis"}]
+        {"section_id": "nyc-hmc-27-2029", "role": "violation", "citation": "NYC Admin Code § 27-2029"},
+        {"section_id": "nyc-hmc-27-2028", "role": "violation", "citation": "NYC Admin Code § 27-2028"},
+        {"section_id": "nyc-hmc-27-2115", "role": "basis", "citation": "NYC Admin Code § 27-2115"}]
     assert [k["section_id"] for k in dbm.key_sections(db, "EO-067")] == ["nyc-hmc-27-2031"]
     # a number after a code takes that code; the codes split by subsection take the parts under the number
     assert "nyc-healthcode-131-15" in [k["section_id"] for k in dbm.key_sections(db, "EO-050")]

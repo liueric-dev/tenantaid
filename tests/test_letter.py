@@ -110,15 +110,24 @@ def test_the_letter_quotes_the_law_the_violation_rests_on():
     assert "nyc-hmc-27-2031 says:" in text and "st-mdl-302-a" not in text and "four hundred thousand" not in text
 
 
-def test_violation_sections_come_before_the_class_and_deadline_law():
+def test_the_class_and_deadline_law_is_named_not_quoted():
     f = {**HOT_WATER, "rule_id": "EO-064", "outcome": "violation", "class": "C", "class_meaning": "Immediately hazardous",
          "deadline": {"unit": "none"},
          "citations": [cite("nyc-hmc-27-2115", "twenty-four hours in the case of immediately hazardous violations"),
                        cite("st-rpl-223-b", "No landlord shall serve a notice"),
                        cite("nyc-hmc-27-2031", "one hundred twenty degrees Fahrenheit")]}
     text = letter.draft({"findings": [f]})["letter"]
-    assert text.index("nyc-hmc-27-2031 says:") < text.index("nyc-hmc-27-2115 says:")
+    assert "nyc-hmc-27-2031 says:" in text and "nyc-hmc-27-2115 says:" not in text and "twenty-four hours" not in text
+    assert "The law gives no grace period to correct it (NYC Admin Code § 27-2115)." in text
     assert "st-rpl-223-b says:" not in text
+
+
+def test_a_class_and_deadline_quote_stands_when_it_is_the_only_one():
+    f = {**HOT_WATER, "rule_id": "EO-064", "outcome": "violation", "class": "C", "class_meaning": "Immediately hazardous",
+         "deadline": {"unit": "none"}, "citations": [cite("nyc-hmc-27-2115", "twenty-four hours")]}
+    text = letter.draft({"findings": [f]})["letter"]
+    assert 'nyc-hmc-27-2115 says: "twenty-four hours"' in text
+    assert "to correct it." in text and "(NYC Admin Code § 27-2115)" not in text  # quoted already, not named twice
 
 
 def test_with_no_key_section_quoted_the_first_citation_stands():
