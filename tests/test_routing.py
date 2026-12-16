@@ -100,6 +100,11 @@ def test_top_of_ignores_pieces_won_by_none():
 TYPES = [{"id": "mold", "title": "Mould"}, {"id": "leak", "title": "Leaks"}]
 
 
+def test_the_model_router_uses_the_apps_prompt_and_schema():
+    """Task 013: the measured prompt is the live one."""
+    assert routers.model_prompt is pipeline.route_prompt and routers.model_schema is pipeline.route_schema
+
+
 def test_model_schema_allows_only_the_ids_and_an_empty_list():
     schema = routers.model_schema(["mold", "leak"])
     llm.check({"topics": []}, schema)
