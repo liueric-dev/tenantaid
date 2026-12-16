@@ -363,6 +363,7 @@ export const LETTER = {
   call311: 'Call 311',
   online311: '311 online',
   online311Url: 'https://portal.311.nyc.gov/', // data/README.md
+  opens311Page: (title: string) => `311 online opens 311's page: ${title}.`,
   notReported: 'Not yet',
   reported: 'I reported it',
   reportedOn: 'Date you reported it',

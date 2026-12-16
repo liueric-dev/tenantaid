@@ -255,11 +255,12 @@ export function Report311Card({
         <a href="tel:311" className={pill}>
           <Phone size={16} aria-hidden /> {LETTER.call311}
         </a>
-        <a href={LETTER.online311Url} target="_blank" rel="noreferrer" className={pill}>
+        <a href={complaint?.article?.url ?? LETTER.online311Url} target="_blank" rel="noreferrer" className={pill}>
           {LETTER.online311} <ExternalLink size={15} aria-hidden />
           <span className="sr-only">(opens in a new tab)</span>
         </a>
       </div>
+      {complaint?.article && <p className="text-[13px] text-ink-soft">{LETTER.opens311Page(complaint.article.title)}</p>}
       <div className="flex flex-col gap-3 border-t border-rule-soft pt-3">
         {filed && <p className="text-[15px] font-semibold text-stamp-dark">{LETTER.reportedLine(dayLabel(filed))}</p>}
         {!filed && (

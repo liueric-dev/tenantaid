@@ -49,7 +49,8 @@ Proposals P1 and P3 from Task 017, approved by the owner on Dec 16.
 
 - **P3, in `Issue.complaint_311`:** a new optional `article: {title, url} | null`. It is saved when the 311 text
   arrives. In the 311 card, "311 online" opens it, with a line under the buttons naming the page:
-  "Opens 311's page: {title}". A record saved before this task has no article and keeps the portal's home page.
+  "311 online opens 311's page: {title}." A record saved before this task has no article: the page fetches it once
+  on opening, keeping the saved text and number, and uses the portal's home page until then.
 - **P1, in `Home`:** a new optional `letter_details: {tenant_name, availability, mailing_address}`, saved when the
   tenant presses **Fill in the letter**.
   - The form opens with these saved values. The mailing address falls back to HPD's managing agent, as now.
@@ -81,3 +82,19 @@ Proposals P1 and P3 from Task 017, approved by the owner on Dec 16.
   - a hot water report's 311 card links KA-01036;
   - after the letter is filled in once, a reload and a second issue's form open with the name, availability and
     address filled in.
+
+## Built (Dec 16)
+
+- Built as above. The frontend's only lint warning (`downloadText` in `ui.tsx`) moved to `web/src/download.ts` in
+  its own commit. It is still unused, and kept for the case file.
+- **Verified:**
+  - `make test` (281 passed, 1 skipped) and ruff pass. In `web/`, lint (no warnings), tests (58) and build pass.
+  - Playwright at 390px on the demo server, with a throwaway `var/`. The hot water 311 card links KA-01036 and
+    names the page. After **Fill in the letter**, `home.letter_details` holds what was typed. A reload, and a
+    second issue (mold), open the form filled in. Mold's card links KA-02262. No console errors.
+- **Seen, not changed:** a rats report offers "Report it to 311" but no "Draft the letter". `actions()` offers the
+  letter only for rows whose escalation includes A1. In `expected-outcomes.csv`, 33 of 96 rows have no A1: all 10
+  pests rows, both blocked-exit rows, elevator, both no-water-sewage rows, 6 of 10 peeling-paint rows, 5 of 15
+  heat-hot-water rows and others. 311's own pest article says "Before filing a complaint, you should try to resolve
+  the issue with your landlord, managing agent, or superintendent" [proc-311-residential-pest-complaint]. This is
+  matrix data, so it is for the owner's review.

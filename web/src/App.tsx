@@ -134,7 +134,7 @@ function Shell() {
           subtitle={[issueTitle(issue), subtitle(findingOf(issue) ?? undefined, store.home?.apartment)].filter(Boolean).join(' · ')}
           onBack={() => (window.history.state?.app ? window.history.back() : go({ name: 'issue', id: issue.id }, true))}
           onUpdate={(patch) => dispatch({ type: 'update_issue', issueId: issue.id, patch })}
-          onApartment={(apartment) => store.home && dispatch({ type: 'set_home', home: { ...store.home, apartment } })}
+          onHome={(patch) => store.home && dispatch({ type: 'set_home', home: { ...store.home, ...patch } })}
         />
       )
   }

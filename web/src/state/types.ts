@@ -7,7 +7,11 @@ export type Home = {
   apartment: string
   bbl: string
   building: Building
+  // What the tenant typed in the letter form, so the next letter doesn't ask again (Task 019). Holds their name.
+  letter_details?: LetterDetails
 }
+
+export type LetterDetails = { tenant_name: string; availability: string; mailing_address: string }
 
 // A photo kept as evidence (Task 016). The copy is on the server under `id`; these are what the list shows.
 export type Evidence = {
@@ -44,7 +48,8 @@ export type Issue = {
   evidence: Evidence[]
   letter: { text: string; sent: false | { date: string; method: string } } | null // dates are YYYY-MM-DD, as typed
   // The 311 text arrives before the tenant reports it; filed_at stays null until they say they did (Task 017)
-  complaint_311: { text: string; number: string; filed_at: string | null } | null
+  // `article`: the 311 page to report it on (Task 019); absent in records saved before it, which use 311's home page
+  complaint_311: { text: string; number: string; filed_at: string | null; article?: { title: string; url: string } | null } | null
   status: 'open' | 'fixed'
   fixed_at: string | null
   hpd_last_checked: string | null
