@@ -1,5 +1,8 @@
 """The pipeline's decision logic and citation check. No network calls."""
+import json
 import re
+
+import pytest
 
 from app import db as dbm
 from app import pipeline as p
@@ -230,7 +233,7 @@ def test_heat_uses_the_outdoor_temperature(db, monkeypatch):
     own_connection(db, monkeypatch)
     monkeypatch.setattr(p, "_now_facts", lambda: {"hour": 15.0, "heat_season": True})
     monkeypatch.setattr(p.weather, "outside_temp_f", lambda: 40.0)
-    cold = p.analyze(b"jpeg", seen=looked("heat-hot-water"), answers={"indoor_temp_f": 60, **yes("heat-hot-water")},
+    cold = p.analyze(b"jpeg", seen=looked("heat-hot-water"), answers={"hhw_problem": "heat", "indoor_temp_f": 60, **yes("heat-hot-water")},
                      with_explanation=False)
     f = cold["findings"][0]
     assert f["rule_id"] == "EO-059" and f["class"] == "C"
@@ -443,3 +446,47 @@ def test_only_a_bounded_part_of_the_sent_analysis_reaches_the_prompt(db, monkeyp
     findings = sent["prompt"].split("<findings>")[1].split("</findings>")[0]
     assert findings.count("- T") == p.MAX_FINDINGS
     assert "y" * (p.MAX_FIELD + 1) not in findings and "z" * (p.MAX_FIELD + 1) not in sent["prompt"]
+
+
+# Task 013: heat and hot water are one problem type. Which one the tenant means is a fact the rows test
+# (hhw_problem), the catch-all "no heat at all" row needs its own fact, and decide() asks rather than picks when every
+# row left is only possible. 7:30 p.m. in heat season, 38°F outside.
+EVENING = {"hour": 19.5, "heat_season": True, "outside_temp_f": 38}
+HOT = {"hhw_problem": "hot_water"}
+HEAT = {"hhw_problem": "heat"}
+
+
+@pytest.mark.parametrize("given, rule, asks", [
+    ({}, None, {"hhw_problem"}),
+    ({**HOT, "water_temp_f": 104}, "EO-093", set()),  # below 110°F breaks § 27-2031 with or without a valve
+    ({**HOT, "water_temp_f": 104, "anti_scald_valve": False}, "EO-064", set()),
+    ({**HOT, "water_temp_f": 104, "anti_scald_valve": True}, "EO-093", set()),
+    ({**HOT, "water_temp_f": 115}, None, {"anti_scald_valve"}),  # the valve decides between EO-064 and EO-065
+    ({**HOT, "water_temp_f": 115, "anti_scald_valve": True}, "EO-065", set()),
+    ({**HOT, "water_temp_f": 125}, "EO-095", set()),
+    ({**HOT, "water_temp_f": 135}, "EO-068", set()),
+    ({**HEAT, "indoor_temp_f": 60}, "EO-059", set()),
+    ({**HEAT, "indoor_temp_f": 70}, "EO-094", set()),
+    ({**HEAT}, None, {"indoor_temp_f", "no_heat"}),
+    ({**HEAT, "no_heat": True}, "EO-063", set()),
+    ({**HEAT, "indoor_temp_f": 60, "hour": 23}, "EO-061", set()),
+    ({**HEAT, "indoor_temp_f": 64, "hour": 23}, "EO-094", set()),
+])
+def test_heat_and_hot_water_reach_the_row_for_what_the_tenant_reported(db, given, rule, asks):
+    d = p.decide(db, "heat-hot-water", {**EVENING, **given}, MD, fact_sources=sources(db))
+    assert (d["rule"] or {}).get("id") == rule
+    assert asks <= set(d["questions"]) and (not asks or not d["rule"])
+
+
+def test_rows_that_are_all_only_possible_are_asked_about_not_picked(db):
+    # Every row left says the same thing, but each still needs a fact: the answer could rule them all out.
+    paint = p.decide(db, "peeling-paint", {"child_under_6_resides": False}, "nycha", fact_sources=sources(db))
+    assert paint["rule"] is None and "owner_occupied_unit" in paint["questions"]
+    window = p.decide(db, "window", {}, "one_two_family", fact_sources=sources(db))
+    assert window["rule"] is None and "child_10_or_under" in window["questions"]
+
+
+def test_the_new_heat_facts_are_asked_of_the_tenant(db):
+    defs = dbm.fact_defs(db)
+    assert defs["hhw_problem"]["source"] == "ask" and json.loads(defs["hhw_problem"]["allowed_values"]) == ["heat", "hot_water"]
+    assert defs["no_heat"]["source"] == "ask" and defs["no_heat"]["type"] == "bool"

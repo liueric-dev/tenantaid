@@ -1,5 +1,6 @@
 """Explanations written once per row (Task 005): used with no model call while current, else explained live."""
 import importlib.util
+import json
 import logging
 from pathlib import Path
 
@@ -116,5 +117,17 @@ def test_the_build_keeps_only_quotes_that_pass_both_checks(own_db, monkeypatch):
 def test_the_build_covers_every_row_with_law_sections(own_db):
     build = load_build()
     ids = {it["rule"]["id"] for it in build.rows(own_db)}
-    assert len(ids) == 91 and "EO-027" not in ids  # EO-027 has no law sections
+    assert len(ids) == 94 and "EO-027" not in ids  # EO-027 has no law sections
     assert all(it["description"] is None for it in build.rows(own_db))
+
+
+def test_every_committed_explanation_is_current_and_its_quotes_are_word_for_word(own_db):
+    # A stale entry is explained live: a model call per report, and nothing at all on the demo server (Task 013).
+    rows = json.loads(p.EXPLANATIONS.read_text())["rows"]
+    build = load_build()
+    assert {it["rule"]["id"] for it in build.rows(own_db)} == set(rows)
+    for rule_id, entry in rows.items():
+        sections = dbm.sections_for(own_db, rule_id)
+        assert entry["hash"] == p.explanation_hash(dbm.get_rule(own_db, rule_id), sections), rule_id
+        _, dropped = p.check_citations(entry["citations"], {s["id"]: s for s in sections})
+        assert dropped == 0, rule_id

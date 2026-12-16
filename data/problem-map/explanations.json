@@ -2110,7 +2110,7 @@
    ]
   },
   "EO-059": {
-   "hash": "d7b72b914dcd43a8",
+   "hash": "2be97e1509019430",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2150,7 +2150,7 @@
    ]
   },
   "EO-060": {
-   "hash": "dab755a100cb4d79",
+   "hash": "853208a41272e5fa",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2172,7 +2172,7 @@
    ]
   },
   "EO-061": {
-   "hash": "a66b243a670ccdbb",
+   "hash": "5cd14dfa2cfdb7ce",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2212,7 +2212,7 @@
    ]
   },
   "EO-062": {
-   "hash": "583b656212aae102",
+   "hash": "88685e3c63d1ed04",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2252,7 +2252,7 @@
    ]
   },
   "EO-063": {
-   "hash": "3f5b4c0646960406",
+   "hash": "4639a8539f02935a",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2292,7 +2292,7 @@
    ]
   },
   "EO-064": {
-   "hash": "167fae7faa3a11d1",
+   "hash": "3c68c409d15cb076",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2323,7 +2323,7 @@
    ]
   },
   "EO-065": {
-   "hash": "89e133cf7a71697b",
+   "hash": "f7ab576618314478",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2354,7 +2354,7 @@
    ]
   },
   "EO-066": {
-   "hash": "1c8f6f0a0b8feff5",
+   "hash": "fad35a73d51494cb",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2394,7 +2394,7 @@
    ]
   },
   "EO-067": {
-   "hash": "35c9d61210b69be0",
+   "hash": "2e62de6cf1b27c32",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2425,7 +2425,7 @@
    ]
   },
   "EO-068": {
-   "hash": "5062e3c21250930f",
+   "hash": "b87c33c773949c65",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -3339,6 +3339,99 @@
      "supports": "Tenant must plead and deposit rent for defense.",
      "checked": true,
      "source_url": "https://legislation.nysenate.gov/api/3/laws/MDW/302-A",
+     "support": true
+    }
+   ]
+  },
+  "EO-093": {
+   "hash": "6e3a4d413a9230fc",
+   "model": "claude-opus-5-5",
+   "date": "2026-12-16",
+   "explanation": {
+    "summary": "Your tap water is below 110°F during the day or evening. That is below the lowest temperature the law allows at any bath, shower, washbasin or sink, even one with an anti-scald valve, so it is an immediately hazardous (class C) violation.",
+    "landlord_duties": "The landlord must supply hot water at a constant minimum of 120°F to every bath, shower, washbasin and sink between 6 a.m. and midnight. A bath or shower with an anti-scald mixing valve may run cooler, but never below 110°F. For a first violation, the penalties are satisfied if the landlord fixes it within 24 hours of the notice being affixed and pays $250 within 10 days.",
+    "tenant_rights": "You are entitled to hot water at 120°F from 6 a.m. to midnight, or at least 110°F at a bath or shower with an anti-scald valve.",
+    "tenant_responsibilities": "The sections here don't list a duty for you in this situation."
+   },
+   "citations": [
+    {
+     "section_id": "nyc-hmc-27-2031",
+     "citation": "NYC Admin Code § 27-2031",
+     "quote": "every bath, shower, washbasin and sink in any dwelling unit in a multiple dwelling or tenant-occupied one-family or two-family dwelling shall be supplied at all times between the hours of six a.m. and midnight with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit",
+     "supports": "Requires hot water at 120°F from 6 a.m. to midnight at every fixture.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-236495",
+     "support": true
+    },
+    {
+     "section_id": "nyc-hmc-27-2031",
+     "citation": "NYC Admin Code § 27-2031",
+     "quote": "baths and showers equipped with balanced-pressure mixing valves, thermostatic mixing valves or combination pressure balancing/thermostatic valves may produce a discharge temperature less than one hundred twenty degrees Fahrenheit but in no event less than one hundred ten degrees Fahrenheit",
+     "supports": "Lets baths and showers with mixing valves run cooler, but never below 110°F.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-236495",
+     "support": true
+    },
+    {
+     "section_id": "nyc-hmc-27-2115",
+     "citation": "NYC Admin Code § 27-2115",
+     "quote": "the civil penalties set forth in subparagraph (i) of this paragraph shall be deemed satisfied for a first violation of section 27-2028, subdivision a of section 27-2029, section 27-2031 or section 27-2032 of this chapter if a notice, in a form prescribed by the department, that such violation has been corrected by the owner or an agent or employee of the owner within twenty-four hours of the affixing of the notice of such violation pursuant to paragraph two of this subdivision, and a payment of two hundred fifty dollars, are submitted to the department within ten days of affixing the notice of such violation.",
+     "supports": "A first violation is satisfied by a fix within 24 hours and $250.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-61267",
+     "support": true
+    }
+   ]
+  },
+  "EO-094": {
+   "hash": "0e0bb43d27c27dbe",
+   "model": "claude-opus-5-5",
+   "date": "2026-12-16",
+   "explanation": {
+    "summary": "Your apartment is at or above the minimum temperature the law sets for the heat season, so this is not a heat violation. The minimum is 68°F from 6 a.m. to 10 p.m. when it is below 55°F outside, and 62°F from 10 p.m. to 6 a.m.",
+    "landlord_duties": "From October 1 through May 31, the landlord must keep every part of the apartment used for living at least 68°F between 6 a.m. and 10 p.m. whenever it is below 55°F outside, and at least 62°F between 10 p.m. and 6 a.m.",
+    "tenant_rights": "You are entitled to those minimums all through the heat season. A reading below them during those hours would be a violation.",
+    "tenant_responsibilities": "The sections here don't list a duty for you in this situation."
+   },
+   "citations": [
+    {
+     "section_id": "nyc-hmc-27-2029",
+     "citation": "NYC Admin Code § 27-2029",
+     "quote": "between the hours of six a.m. and ten p.m., a temperature of at least sixty-eight degrees Fahrenheit whenever the outside temperature falls below fifty-five degrees",
+     "supports": "Sets the 68°F daytime minimum when it is below 55°F outside.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-60410",
+     "support": true
+    },
+    {
+     "section_id": "nyc-hmc-27-2029",
+     "citation": "NYC Admin Code § 27-2029",
+     "quote": "between the hours of ten p.m. and six a.m., a temperature of at least sixty-two degrees Fahrenheit",
+     "supports": "Sets the 62°F minimum at night.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-60410",
+     "support": true
+    }
+   ]
+  },
+  "EO-095": {
+   "hash": "f14b38e542dc370e",
+   "model": "claude-opus-5-5",
+   "date": "2026-12-16",
+   "explanation": {
+    "summary": "Your tap water is between 120°F and 130°F during the day or evening. That meets the 120°F minimum the law sets from 6 a.m. to midnight, so it is not a hot water violation.",
+    "landlord_duties": "The landlord must supply every bath, shower, washbasin and sink with hot water at a constant minimum of 120°F between 6 a.m. and midnight.",
+    "tenant_rights": "You are entitled to hot water at 120°F or more every day from 6 a.m. to midnight. A reading below that during those hours would be a violation.",
+    "tenant_responsibilities": "The sections here don't list a duty for you in this situation."
+   },
+   "citations": [
+    {
+     "section_id": "nyc-hmc-27-2031",
+     "citation": "NYC Admin Code § 27-2031",
+     "quote": "every bath, shower, washbasin and sink in any dwelling unit in a multiple dwelling or tenant-occupied one-family or two-family dwelling shall be supplied at all times between the hours of six a.m. and midnight with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit",
+     "supports": "Requires hot water at 120°F from 6 a.m. to midnight.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-236495",
      "support": true
     }
    ]

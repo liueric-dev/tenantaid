@@ -58,7 +58,7 @@ def test_pests_differ_by_building(db):
 
 
 def test_heat_has_no_grace_period(db):
-    facts = {"heat_season": True, "hour": 10, "outside_temp_f": 40, "indoor_temp_f": 60}
+    facts = {"hhw_problem": "heat", "heat_season": True, "hour": 10, "outside_temp_f": 40, "indoor_temp_f": 60}
     rows = dbm.candidate_rules(db, "heat-hot-water", facts, MD, "dwelling unit")
     top = next(r for r in rows if r["id"] == "EO-059")
     assert top["match"] == "matched" and top["class"] == "C" and top["deadline_unit"] == "none"

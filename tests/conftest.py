@@ -16,7 +16,7 @@ def db(tmp_path_factory):
     spec.loader.exec_module(mod)
     path = tmp_path_factory.mktemp("db") / "tenant.db"
     counts = mod.build(path)
-    assert counts["rules"] == 92
+    assert counts["rules"] == 95
     assert counts["sections"] > 1000
     assert counts["hpd_orders"] == 400
     conn = dbm.connect(path)

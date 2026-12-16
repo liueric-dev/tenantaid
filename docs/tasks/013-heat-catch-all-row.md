@@ -145,3 +145,42 @@ glass, or bars on the window?").
 - The A + D table passes as a test, and `make test` is green.
 - The ten explanations are current (rebuilt or re-hashed as decided), and the demo server explains EO-064.
 - `docs/api.md` mentions `hhw_problem` and `no_heat` as questions a heat or hot-water report can get.
+
+## Decision and result (Dec 16)
+
+The owner approved A + D, and asked for accuracy over "not settled": the three cases with no row got rows. Built:
+- **Three rows added to `expected-outcomes.csv`** (its "frozen" note in `rule_conditions.json` now names them). Each
+  comes from the law text in `var/tenant.db`:
+  - EO-093: tap water below 110°F, daytime or evening, **with or without a valve**. This is a violation, class C,
+    order 670, with the same deadline as EO-064. § 27-2031 lets valves run below 120°F "but in no event less than
+    one hundred ten degrees Fahrenheit". It has no valve clause, so 104°F needs no valve question: EO-093 matches
+    either way, and EO-064 is more specific when there is no valve.
+  - EO-094: apartment at or above the minimum in heat season. § 27-2029 (a): 68°F from 6 a.m. to 10 p.m. (required
+    when it is below 55°F outside), and 62°F at night. No violation.
+  - EO-095: tap water 120 to 130°F, daytime or evening. § 27-2031's 120°F minimum is met, and above 130°F is EO-068.
+    No violation.
+- **A**: `hhw_problem` on EO-059 to 068 and the new rows, and `no_heat` on EO-063. **D**: the one line in `decide()`.
+- **Explanations, written without a model call.** The ten re-stamped rows (EO-059 to 068) keep their Dec 14 text. It
+  is written from the situation, class, deadline and law, none of which changed, and it was re-read against each
+  row. The three new entries were written by hand in the Claude Code session (`"model": "claude-opus-5-5"`) from the
+  sections' text. Every quote passed `pipeline.check_citations`, and their `support` is that session's judgement in
+  place of the model check. No DeepSeek spend.
+- **A new test**, `test_every_committed_explanation_is_current_and_its_quotes_are_word_for_word`, catches a stale
+  entry in CI.
+- Measured after the change (7:30 p.m., heat season, 38°F outside):
+
+| What the tenant gave | Row |
+|---|---|
+| Nothing | asks `hhw_problem` |
+| hot water, 104°F (valve unknown, yes or no) | EO-093 (EO-064 when "no valve") |
+| hot water, 115°F | asks the valve; EO-065 with a valve |
+| hot water, 125°F | EO-095, no violation |
+| hot water, 135°F | EO-068 |
+| heat, 60°F / 70°F | EO-059 / EO-094, no violation |
+| heat, nothing typed | asks indoor temperature and `no_heat` |
+| heat, no heat at all | EO-063 |
+| heat, 64°F at 11 p.m. | EO-094, no violation |
+
+- `make test`: 170 passed, 1 skipped.
+- **Noticed, not changed:** EO-066's Dec 14 summary says "between midnight and 6 a.m." and then "the law requires hot
+  water during the hours of 6 a.m. to midnight", which reads as a contradiction. It's worth a hand correction later.
