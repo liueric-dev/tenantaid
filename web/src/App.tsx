@@ -35,16 +35,20 @@ function Shell() {
   const open = (id: string) => setView({ name: 'issue', id })
 
   // An issue opened after a reload that cut its quote check short gets the check once more.
+  // Only on opening: a notice that arrives while the issue is open starts its own check.
   const rechecked = useRef(new Set<string>())
+  const live = useRef({ store, report })
+  useEffect(() => {
+    live.current = { store, report }
+  })
   const openId = view.name === 'issue' ? view.id : null
   useEffect(() => {
     if (!openId || rechecked.current.has(openId)) return
     rechecked.current.add(openId)
-    const issue = store.issues.find((i) => i.id === openId)
+    const issue = live.current.store.issues.find((i) => i.id === openId)
     const f = issue && findingOf(issue)
     if (issue && !issue.sample && f && f.outcome !== 'needs_answer' && !f.explanation && issue.thread.some((t) => t.kind === 'notice'))
-      report.recheck(openId)
-    // Only on opening: a notice that arrives while the issue is open starts its own check.
+      live.current.report.recheck(openId)
   }, [openId])
 
   // The sample case: a saved response for hot water at 104°F, with no building (the demo's building facts are made up).
