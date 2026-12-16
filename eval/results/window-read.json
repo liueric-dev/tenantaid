@@ -1,0 +1,121 @@
+{
+ "_about": "Task 015: does the second look read broken glass as glass_or_lock? The review set's 10 window photos.",
+ "model": "deepseek-flash",
+ "photos": 10,
+ "read_glass_or_lock": 9,
+ "proposed_window": 8,
+ "calls": 21,
+ "usd_peak": 0.0173,
+ "usd_off_peak": 0.0087,
+ "rows": [
+  {
+   "id": "med-0659",
+   "draft_facts": "broken window glass (tags brokenwindow)",
+   "proposed": [
+    "window"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "cannot_tell",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.00117
+  },
+  {
+   "id": "med-0760",
+   "draft_facts": "broken window glass on a barn (caption)",
+   "proposed": [
+    "peeling-paint"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "no",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.00359
+  },
+  {
+   "id": "med-0764",
+   "draft_facts": "broken/cracked window glass on a residential window (Seattle; tags urbandecay)",
+   "proposed": [
+    "window",
+    "peeling-paint"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "cannot_tell",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.0015
+  },
+  {
+   "id": "med-0672",
+   "draft_facts": "broken window glass on floor; window itself not in frame (caption: Paris 2004 apartment)",
+   "proposed": [],
+   "f_window_problem": "cannot_tell",
+   "f_fire_escape": "cannot_tell",
+   "window_problem_set": null,
+   "usd_peak": 0.00215
+  },
+  {
+   "id": "med-0674",
+   "draft_facts": "broken windows on a new block of flats (caption)",
+   "proposed": [
+    "window"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "cannot_tell",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.00166
+  },
+  {
+   "id": "med-0671",
+   "draft_facts": "broken window glass in apartment (caption: broken by firefighters during a water-leak break-in, Paris 2004)",
+   "proposed": [
+    "window"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "cannot_tell",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.00096
+  },
+  {
+   "id": "med-0670",
+   "draft_facts": "broken window glass in apartment (caption: broken by firefighters during a water-leak break-in, Paris 2004)",
+   "proposed": [
+    "window"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "cannot_tell",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.00138
+  },
+  {
+   "id": "med-0768",
+   "draft_facts": "broken window, boarded (caption: boarded window; tags abandoned, Schenectady NY)",
+   "proposed": [
+    "window"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "no",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.00186
+  },
+  {
+   "id": "med-0676",
+   "draft_facts": "broken glass in window (caption, Tallinn); exterior view of wooden house",
+   "proposed": [
+    "window"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "no",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.00164
+  },
+  {
+   "id": "med-0758",
+   "draft_facts": "broken window glass (caption: hailstone-smashed window, 2nd floor of a motel)",
+   "proposed": [
+    "window"
+   ],
+   "f_window_problem": "glass_or_lock",
+   "f_fire_escape": "no",
+   "window_problem_set": "glass_or_lock",
+   "usd_peak": 0.00142
+  }
+ ]
+}
