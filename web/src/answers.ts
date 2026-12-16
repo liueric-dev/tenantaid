@@ -50,17 +50,21 @@ export function encodeAnswers(
   return out
 }
 
-// A question that only fits one answer to another question on the same card waits for that answer: the hot tap
-// reading shows once the tenant says it's the hot water. If the other question isn't on the card, it shows.
-const SHOWN_WHEN: Record<string, [string, string]> = {
-  water_temp_f: ['hhw_problem', 'hot_water'],
-  indoor_temp_f: ['hhw_problem', 'heat'],
+// A question that only fits some answers to another question on the same card waits for one of them: the hot tap
+// reading shows once the tenant says it's the hot water, and the child question once they say it's a window guard.
+// If the other question isn't on the card, it shows.
+const SHOWN_WHEN: Record<string, [string, unknown[]]> = {
+  water_temp_f: ['hhw_problem', ['hot_water']],
+  indoor_temp_f: ['hhw_problem', ['heat']],
+  child_10_or_under: ['window_problem', ['guard']],
+  written_request: ['window_problem', ['guard']],
+  window_fire_escape_access: ['window_problem', ['guard', 'bars']],
 }
 export function shownFacts(facts: string[], picked: Record<string, unknown>): Set<string> {
   return new Set(
     facts.filter((f) => {
       const when = SHOWN_WHEN[f]
-      return !when || !facts.includes(when[0]) || picked[when[0]] === when[1]
+      return !when || !facts.includes(when[0]) || when[1].includes(picked[when[0]])
     }),
   )
 }
@@ -72,8 +76,8 @@ export function answerLabel(fact: string, value: unknown): string | null {
 
 // A confirmation that a choice on the same card already gives. Picking "The hot water isn't hot" says yes to a heat
 // or hot water problem, and "Neither" says no, so the Yes/No confirmation isn't shown; its answer goes with the
-// choice. The tenant still confirms: nothing is sent until they pick.
-const FOLDED: Record<string, string> = { 'confirm_heat-hot-water': 'hhw_problem' }
+// choice. The same for the window problem. The tenant still confirms: nothing is sent until they pick.
+const FOLDED: Record<string, string> = { 'confirm_heat-hot-water': 'hhw_problem', confirm_window: 'window_problem' }
 export const NEITHER = 'neither' // only on the card; never sent
 
 // {confirm fact: the question that stands in for it}, for the pairs that are both on this card.

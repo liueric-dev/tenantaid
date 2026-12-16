@@ -61,6 +61,16 @@ export const QUESTION_COPY: Record<string, QuestionCopy> = {
     label: 'Is it about the heat or the hot water?',
     labelBy: { fact: 'hhw_problem', labels: { hot_water: 'Is it the hot water?', heat: 'Is it the heat?' } },
   },
+  'confirm:window': {
+    labelBy: {
+      fact: 'window_problem',
+      labels: {
+        guard: 'Is a window guard missing or broken?',
+        glass_or_lock: "Is the window's glass, frame or lock broken?",
+        bars: 'Are there bars or a gate on the window?',
+      },
+    },
+  },
   'confirm:mold': {
     label: 'Is it mold?',
     choices: [
@@ -105,6 +115,14 @@ export const QUESTION_COPY: Record<string, QuestionCopy> = {
     choices: [
       { label: "The hot water isn't hot", value: 'hot_water' },
       { label: 'The apartment is too cold', value: 'heat' },
+    ],
+  },
+  window_problem: {
+    label: "What's wrong with the window?",
+    choices: [
+      { label: 'A window guard is missing or broken', value: 'guard' },
+      { label: 'Glass, frame or lock is broken', value: 'glass_or_lock' },
+      { label: 'Bars or a gate on the window', value: 'bars' },
     ],
   },
   water_temp_f: {
@@ -207,4 +225,12 @@ export const RULE_FACT_LABELS: Record<string, string> = {
   pest: 'Pest',
   device: 'Detector',
   leak_source: 'Where the leak comes from',
+  window_problem: 'Problem',
+}
+
+// The window problem on the "Decided by rule" line, however the tenant gave it.
+export const WINDOW_PROBLEM: Record<string, string> = {
+  guard: 'Window guard',
+  glass_or_lock: 'Glass, frame or lock',
+  bars: 'Bars or a gate',
 }

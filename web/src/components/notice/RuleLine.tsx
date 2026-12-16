@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import type { Finding } from '../../api'
 import { BUILDING_KIND } from '../../api'
 import { answerLabel } from '../../answers'
-import { RULE_FACT_LABELS } from '../../copy'
+import { RULE_FACT_LABELS, WINDOW_PROBLEM } from '../../copy'
 
 const SOURCE: Record<string, string> = {
   answer: 'your answer',
@@ -17,6 +17,7 @@ const SOURCE: Record<string, string> = {
 }
 
 function value(name: string, v: unknown, source: string): string {
+  if (name === 'window_problem') return WINDOW_PROBLEM[String(v)] ?? String(v) // the card's choice is a sentence
   const picked = source === 'answer' ? answerLabel(name, v) : null
   if (picked) return picked
   if (typeof v === 'boolean') return v ? 'Yes' : 'No'

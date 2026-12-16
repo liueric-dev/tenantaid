@@ -89,3 +89,32 @@ describe('a confirmation the description already answered part of', () => {
     expect(viewOf(q).label).toBe('Is it about the heat or the hot water?')
   })
 })
+
+describe('the window problem on the card', () => {
+  const facts = ['confirm_window', 'window_problem', 'window_fire_escape_access', 'child_10_or_under']
+  const folded = foldedConfirms(facts)
+  const shown = (picked: Record<string, unknown>) => [...shownFacts(facts, picked)]
+
+  it('stands in for the confirmation, with "Neither" for a no', () => {
+    expect(folded).toEqual({ confirm_window: 'window_problem' })
+    expect(withConfirms({ window_problem: 'bars', window_fire_escape_access: true }, folded)).toEqual({
+      window_problem: 'bars',
+      window_fire_escape_access: true,
+      confirm_window: true,
+    })
+    expect(withConfirms({ window_problem: NEITHER }, folded)).toEqual({ confirm_window: false })
+  })
+  it('asks about a child only for a guard, and the fire escape for a guard or bars', () => {
+    expect(shown({})).toEqual(['confirm_window', 'window_problem'])
+    expect(shown({ window_problem: 'guard' })).toEqual(facts)
+    expect(shown({ window_problem: 'bars' })).toEqual(['confirm_window', 'window_problem', 'window_fire_escape_access'])
+    expect(shown({ window_problem: 'glass_or_lock' })).toEqual(['confirm_window', 'window_problem'])
+    expect(shown({ window_problem: NEITHER })).toEqual(['confirm_window', 'window_problem'])
+    expect([...shownFacts(['written_request'], {})]).toEqual(['written_request']) // the choice was made on an earlier card
+  })
+  it('words the confirmation by the problem the description named', () => {
+    const q = { fact: 'confirm_window', question: 'Is this window broken…?', type: 'bool', options: null }
+    expect(viewOf(q, false, { window_problem: 'bars' }).label).toBe('Are there bars or a gate on the window?')
+    expect(viewOf(q).label).toBe('Is this window broken…?')
+  })
+})
