@@ -85,3 +85,61 @@ def test_the_route_takes_the_inputs_and_refuses_long_ones():
     assert r.status_code == 400 and r.json()["detail"] == "Keep the availability under 120 characters."
     r = client.post("/api/letter", json={"analysis": ANALYSIS, "mailing_address": "x" * 201})
     assert r.status_code == 400 and r.json()["detail"] == "Keep the mailing address under 200 characters."
+
+
+# ---------------------------------------------------------------- the quotes and the readings (Task 018)
+
+def cite(section_id, quote):
+    return {"section_id": section_id, "citation": section_id, "quote": quote}
+
+
+HOT_WATER = {"problem_type": "heat-hot-water", "title": "Heat and hot water", "outcome": "not_settled",
+             "rule_id": "EO-067", "description": "", "where": "",
+             "citations": [cite("nyc-hmc-27-2031", "hot water at a constant minimum temperature of one hundred twenty "
+                                                   "degrees Fahrenheit"),
+                           cite("st-mdl-302-a", "The provisions of this section shall apply to all cities with a "
+                                                "population of four hundred thousand or more.")],
+             "facts_used": [{"name": "hhw_problem", "value": "hot_water", "source": "answer"},
+                            {"name": "hour", "value": 23, "source": "derived"},
+                            {"name": "water_temp_f", "value": 104.0, "source": "answer"},
+                            {"name": "building_kind", "value": "multiple_dwelling", "source": "building"}]}
+
+
+def test_the_letter_quotes_the_law_the_violation_rests_on():
+    text = letter.draft({"findings": [HOT_WATER]})["letter"]
+    assert "nyc-hmc-27-2031 says:" in text and "st-mdl-302-a" not in text and "four hundred thousand" not in text
+
+
+def test_violation_sections_come_before_the_class_and_deadline_law():
+    f = {**HOT_WATER, "rule_id": "EO-064", "outcome": "violation", "class": "C", "class_meaning": "Immediately hazardous",
+         "deadline": {"unit": "none"},
+         "citations": [cite("nyc-hmc-27-2115", "twenty-four hours in the case of immediately hazardous violations"),
+                       cite("st-rpl-223-b", "No landlord shall serve a notice"),
+                       cite("nyc-hmc-27-2031", "one hundred twenty degrees Fahrenheit")]}
+    text = letter.draft({"findings": [f]})["letter"]
+    assert text.index("nyc-hmc-27-2031 says:") < text.index("nyc-hmc-27-2115 says:")
+    assert "st-rpl-223-b says:" not in text
+
+
+def test_with_no_key_section_quoted_the_first_citation_stands():
+    f = {**HOT_WATER, "citations": [cite("st-mdl-302-a", "all cities"), cite("st-rpapl-770", "a second one")]}
+    text = letter.draft({"findings": [f]})["letter"]
+    assert "st-mdl-302-a says:" in text and "st-rpapl-770" not in text
+
+
+def test_the_tenants_readings_go_in_the_letter_and_the_311_text():
+    out = letter.draft({"findings": [HOT_WATER]}, apartment="4B")
+    assert "1. Heat and hot water. The hot water at the tap was 104°F." in out["letter"]
+    assert "The hot water at the tap was 104°F." in out["complaint_311"]
+    assert "23" not in out["complaint_311"] and "multiple" not in out["letter"]  # worked out by code, not the tenant's
+
+
+def test_only_the_condition_and_only_what_the_tenant_said():
+    used = [{"name": "child_under_6_resides", "value": True, "source": "answer"},
+            {"name": "no_heat", "value": False, "source": "answer"},
+            {"name": "indoor_temp_f", "value": 61, "source": "weather"},
+            {"name": "pest", "value": "rat", "source": "photo"},
+            {"name": "mold_area_sqft", "value": 12.5, "source": "your description"}]
+    out = letter.draft({"findings": [{**HOT_WATER, "facts_used": used}]})
+    item = out["letter"].split("1. Heat and hot water.")[1].split("\n")[0]
+    assert item == " I have seen rats. The mold covers about 12.5 square feet."

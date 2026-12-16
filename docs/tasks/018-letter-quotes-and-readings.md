@@ -9,9 +9,8 @@ before the case file (build step 6), which quotes law too.
   explanation listed them in. Code checked every quote word for word, but code didn't pick which ones come first.
   Night hot water (EO-067), as written in `data/problem-map/explanations.json`, quotes HMC § 27-2031 and then MDL
   § 302-a: "The provisions of this section shall apply to all cities with a population of four hundred thousand or
-  more." That is true, but it tells a landlord nothing about hot water. Across the 95 written explanations, some
-  letters lead with a section that isn't the one the violation rests on. Examples are Fire Code 1027.7.2 for window
-  gates (EO-058) and Health Code 131.15 ahead of HMC § 27-2043.1 for lead (EO-050, EO-054).
+  more." That is true, but it tells a landlord nothing about hot water. A few other rows lead with the section behind
+  the class and deadline (HMC § 27-2115) instead of the one the violation rests on (EO-042, EO-057).
 - **The letter leaves out what the tenant measured.** A typed report has no `description`, so a hot water item reads
   "1. Heat and hot water." followed by the quote. The tenant's own answers ("104°F at the tap") are in the finding's
   `facts_used`, but neither the letter nor the 311 text uses them.
@@ -45,8 +44,8 @@ The changes:
 
   The retaliation section is still skipped. It keeps its own sentence. The same citation can't be quoted twice,
   but two different quotes from one section can.
-- **Measured on the written explanations** with the HMC/MDL parse: 16 of 95 letters change. The full list will be in
-  "Built". Night hot water quotes HMC § 27-2031 alone.
+- **Measured on the written explanations:** 9 of 95 letters change (the list is in "Built"). Night hot water
+  quotes HMC § 27-2031 alone.
 
 ### B. The tenant's readings
 

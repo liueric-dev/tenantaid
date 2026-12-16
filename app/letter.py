@@ -29,6 +29,62 @@ def _class_sentence(f: dict) -> str:
 MAX_AVAILABILITY, MAX_MAILING_ADDRESS = 120, 200  # characters (Task 017)
 
 
+def _quotes(citations: list[dict], key: list[dict]) -> list[dict]:
+    """Up to two quotes, picked by code (Task 018): first those from the sections the matrix says the violation
+    rests on, then those from the law behind its class and deadline, each in the explanation's order. When none
+    of the citations is from either, the first one stands, as before. The retaliation section has its own sentence."""
+    cs = [c for c in citations if c["section_id"] != RETALIATION]
+    rank = {k["section_id"]: 0 if k["role"] == "violation" else 1 for k in key}
+    picked: list[dict] = []
+    for c in sorted((c for c in cs if c["section_id"] in rank), key=lambda c: rank[c["section_id"]]):
+        if (c["section_id"], c["quote"]) not in {(p["section_id"], p["quote"]) for p in picked}:
+            picked.append(c)
+    return (picked or cs[:1])[:2]
+
+
+def _num(v) -> str | None:
+    if isinstance(v, bool) or not isinstance(v, int | float):
+        return None
+    return str(int(v)) if float(v).is_integer() else f"{v:.1f}"
+
+
+def _when_true(sentence: str):
+    return lambda v: sentence if v is True else None
+
+
+PESTS = {"rat": "rats", "mouse": "mice", "roach": "roaches", "bedbug": "bed bugs"}
+LEAK_SOURCES = {"roof": "the roof", "pipe": "a pipe"}
+# What the tenant found, in their own words for the letter and the 311 text (Task 018). Only facts that describe
+# the condition: who lives in the apartment, and what the code worked out (hour, season, weather), stay out.
+READINGS = {
+    "indoor_temp_f": lambda v: _num(v) and f"The temperature in the apartment was {_num(v)}°F.",
+    "water_temp_f": lambda v: _num(v) and f"The hot water at the tap was {_num(v)}°F.",
+    "no_heat": _when_true("There was no heat at all."),
+    "no_hot_water": _when_true("There was no hot water at all."),
+    "mold_area_sqft": lambda v: _num(v) and f"The mold covers about {_num(v)} square feet.",
+    "pest": lambda v: v in PESTS and f"I have seen {PESTS[v]}.",
+    "leak_source": lambda v: v in LEAK_SOURCES and f"The water is coming from {LEAK_SOURCES[v]}.",
+    "cascading": _when_true("Water is cascading or soaking electrical fixtures."),
+    "collapse": _when_true("Part of the wall or ceiling has collapsed or is collapsing."),
+}
+TENANT_SOURCES = ("answer", "your description", "photo")
+
+
+def _readings(f: dict) -> str:
+    """The finding's facts that came from the tenant (an answer, their description or their photo), as sentences."""
+    out: list[str] = []
+    for u in f.get("facts_used") or []:
+        make = READINGS.get(u.get("name"))
+        s = make(u.get("value")) if make and u.get("source") in TENANT_SOURCES else None
+        if s and s not in out:
+            out.append(s)
+    return " ".join(out)
+
+
+def _join(*parts: str | None) -> str:
+    return " ".join(p.strip() for p in parts if p and p.strip())
+
+
 def _availability(text: str | None) -> str:
     """What the tenant typed, fitted into "I am available ...": a first word that isn't an acronym starts lower case,
     and the sentence's own full stop replaces theirs."""
@@ -66,17 +122,17 @@ def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None 
     try:
         protected = any(RETALIATION in [s["id"] for s in dbm.sections_for(conn, f["rule_id"])]
                         for f in findings if f.get("rule_id"))
+        key = {f["rule_id"]: dbm.key_sections(conn, f["rule_id"]) for f in findings if f.get("rule_id")}
     finally:
         conn.close()
 
     items = []
     for i, f in enumerate(findings, 1):
-        lines = [f"{i}. {f['title']}. {f.get('description') or ''}".rstrip()]
+        lines = [_join(f"{i}. {f['title']}.", f.get("description"), _readings(f))]
         if f.get("where"):
             lines.append(f"   Location: {f['where']}.".replace("..", "."))
-        for c in f.get("citations", [])[:2]:
-            if c["section_id"] != RETALIATION:
-                lines.append(f"   {c['citation']} says: \"{c['quote']}\"")
+        for c in _quotes(f.get("citations", []), key.get(f.get("rule_id"), [])):
+            lines.append(f"   {c['citation']} says: \"{c['quote']}\"")
         cs = _class_sentence(f)
         if cs:
             lines.append(f"   {cs}")
@@ -99,7 +155,8 @@ def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None 
         f"Sincerely,\n{name}\nApartment {apt}, {address}",
     ])
     complaint = "\n".join(
-        f"{f['title']} in apartment {apt} at {address}. {f.get('description') or ''} {('Location: ' + f['where'] + '.') if f.get('where') else ''}".strip()
+        _join(f"{f['title']} in apartment {apt} at {address}.", f.get("description"), _readings(f),
+              f"Location: {f['where']}." if f.get("where") else None)
         for f in findings)
     return {
         "letter": letter,
