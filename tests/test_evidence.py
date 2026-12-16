@@ -200,3 +200,43 @@ def test_upload_has_its_own_cap(client, monkeypatch):
     r = post(client, photo())
     assert r.status_code == 429 and r.json()["detail"] == "You've reached your hourly limit. Try again later."
     assert main.LIMITS["analyze"] and all(not main._calls[c]["analyze"] for c in main._calls)  # photos untouched
+
+
+# ---- a report with a photo keeps an evidence copy of the same upload
+
+@pytest.fixture
+def analyzing(client, var, monkeypatch):
+    """/api/analyze with the reading replaced: what reaches it is recorded."""
+    from app import media, pipeline
+    monkeypatch.setattr(media, "UPLOADS", var / "uploads")
+    seen = []
+
+    def analyze(image, mime_type=None, **kw):
+        seen.append(image)
+        return {"status": "ok", "findings": [], "nothing_found": True, "building": None}
+    monkeypatch.setattr(pipeline, "analyze", analyze)
+    return seen
+
+
+def test_a_photo_report_returns_an_evidence_copy_and_the_model_still_gets_none_of_it(client, analyzing):
+    r = client.post("/api/analyze", files={"photo": ("p.jpg", photo(exif=phone_exif()), "image/jpeg")},
+                    data={"address": "1 Main St", "explain": "false"})
+    assert r.status_code == 200
+    body = r.json()
+    kept = body["evidence"]
+    assert kept["camera"] == "Apple iPhone 15" and kept["location_match"] is True
+    assert kept["taken_at"] == "2026-12-15T19:42:00-05:00"
+    assert not Image.open(io.BytesIO(analyzing[0])).getexif()  # what the model reads has no metadata (Task 007)
+    assert b"iPhone" not in client.get(body["photo"]["url"]).content
+    assert Image.open(io.BytesIO(client.get(kept["url"]).content)).getexif()[Base.Model] == "iPhone 15"
+    # a follow-up on the same photo is not a new upload: no second copy
+    again = client.post("/api/analyze", data={"photo_id": body["photo"]["id"], "answers": "{}", "explain": "false"})
+    assert again.status_code == 200 and again.json()["evidence"] is None
+    assert len(list(evidence._folder().glob("evidence-*.thumb.jpg"))) == 1
+
+
+def test_a_report_with_no_photo_has_no_evidence(client, monkeypatch):
+    from app import pipeline
+    monkeypatch.setattr(pipeline, "analyze", lambda image, **kw: {"findings": [], "nothing_found": True})
+    r = client.post("/api/analyze", data={"problem_type": "leak", "explain": "false"})
+    assert r.status_code == 200 and r.json()["evidence"] is None

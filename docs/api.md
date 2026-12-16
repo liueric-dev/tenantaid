@@ -49,6 +49,7 @@ Sending none of them gets a 400. With no photo, `photo` is `null` and there is n
   - `camera` is `"Apple iPhone 15"`, or `null`.
   - `location_match` is `true` when the photo's GPS position is within 150 m of the address, `false` when it is farther, and `null` when the photo has no position, no address was sent, or the address can't be placed. The position itself is never in the response.
   - A file that isn't a photo, or a video, gets a 415 with a sentence to show; over 20 MB, a 413. Its own cap: 20 an hour and 60 a day.
+- `POST /api/analyze` with an uploaded photo keeps an evidence copy of the same file and returns it as `evidence`, the same object, so a report's photo is uploaded once. It is `null` for a follow-up on `photo_id`, a description, a picked problem and a video.
 - `GET /api/evidence/{id}` serves the copy; `GET /api/evidence/{id}/thumb` a 400-pixel copy with no metadata, for lists. The id is 32 random hex characters after `evidence-`: the copy shows where the tenant lives, and anyone with the id can open it.
 - Copies are kept under `var/evidence/` until deploy, when they move to a private S3 bucket behind the same calls.
 

@@ -232,6 +232,7 @@ def analyze(
     about_video = (photo is not None and is_video(photo)) or (photo is None and (photo_id or "").startswith("video-"))
     spend("video" if about_video else "analyze", client_key(request))
     clip = None  # the saved video, when this request is about one
+    kept = None  # the evidence copy, when this request uploads a photo
     if photo is not None and is_video(photo):
         data = photo.file.read(MAX_VIDEO + 1)
         if len(data) > MAX_VIDEO:
@@ -254,6 +255,7 @@ def analyze(
             log.exception("video analysis failed")
             raise HTTPException(503, f"The video could not be analysed ({type(e).__name__}). Try again.") from None
         save_seen(clip.stem, seen)
+        result["evidence"] = None
         result["photo"] = {"id": clip.stem}  # send this back as photo_id with answers, in place of the file
         return result
     if photo is not None:
@@ -262,6 +264,8 @@ def analyze(
             raise HTTPException(413, "Photo is larger than 20 MB")
         try:
             photo_id = media.save_upload(data)
+            # the same bytes, kept as evidence with their date, place and camera; never sent to the model (Task 016)
+            kept = evidence.save(data, address or None)
         except ValueError as e:
             raise HTTPException(415, str(e)) from None
     if not photo_id:
@@ -280,7 +284,7 @@ def analyze(
     except Exception as e:  # the venue network drops calls; fall back to the last good answer if there is one
         log.exception("photo analysis failed")
         if saved.exists():
-            return {**json.loads(saved.read_text()), "from_cache": True,
+            return {**json.loads(saved.read_text()), "evidence": kept, "from_cache": True,
                     "cache_note": "The live call failed, so this is the answer saved from the last successful run."}
         raise HTTPException(503, f"The model service did not respond ({type(e).__name__}). Try again.") from None
     save_seen(photo_id, seen)
@@ -288,7 +292,7 @@ def analyze(
     result["from_cache"] = False
     saved.parent.mkdir(parents=True, exist_ok=True)
     saved.write_text(json.dumps(result))
-    return result
+    return {**result, "evidence": kept}  # not in the saved answer: a cached reply belongs to no new upload
 
 
 def analyze_without_photo(request: Request, problem_type: str | None, note: str | None, address: str | None,
@@ -330,6 +334,7 @@ def analyze_without_photo(request: Request, problem_type: str | None, note: str 
         log.exception("analysis without a photo failed")
         raise HTTPException(503, f"The model service did not respond ({type(e).__name__}). Try again.") from None
     result["photo"] = None
+    result["evidence"] = None
     result["from_cache"] = False
     return result
 

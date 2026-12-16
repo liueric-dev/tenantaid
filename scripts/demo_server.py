@@ -80,6 +80,25 @@ BUILDINGS = {  # made-up facts for the demo addresses in docs/api.md
 }
 
 
+# Made-up points for the demo addresses, so an evidence photo's location can be matched without GeoSearch (Task 016).
+# A photo with GPS within 150 m of one of these reads as taken at that address.
+POINTS = {"122 west 167": (40.8380, -73.9250), "39-06 114": (40.7500, -73.8560), "466 columbia": (40.6760, -74.0120),
+          "1180 mace": (40.8650, -73.8560), "1048 washington": (40.8290, -73.9090)}
+
+
+def _key_of(address: str) -> str | None:
+    a = " ".join(address.lower().replace("street", "").replace("st.", "").replace("avenue", "").split())
+    return next((k for k in BUILDINGS if k in a), None)
+
+
+def geocode(address: str) -> dict:
+    k = _key_of(address)
+    if not k:
+        raise building.AddressNotFound(address)
+    bbl, addr = BUILDINGS[k][:2]
+    return {"bbl": bbl, "address": addr, "lat": POINTS[k][0], "lon": POINTS[k][1]}
+
+
 def lookup(address: str, use_cache: bool = True) -> dict:
     a = " ".join(address.lower().replace("street", "").replace("st.", "").replace("avenue", "").split())
     for k, (bbl, addr, year, units, kind, rs) in BUILDINGS.items():
@@ -174,6 +193,7 @@ pipeline.facts_from_note = facts_from_note
 pipeline.route_topics = lambda question, earlier=(): pipeline.topics(question)[:pipeline.MAX_TOPICS]
 pipeline.check_support = lambda citations: [True] * len(citations)
 building.lookup = lookup
+building.geocode = geocode
 hpd_record.main = record
 weather.outside_temp_f = lambda: 38.0
 llm.generate_json = generate_json
