@@ -25,7 +25,7 @@ export function Section({ id, n, title, children }: { id?: string; n: number; ti
   )
 }
 
-function TextField(props: { label: string; value: string; onChange: (v: string) => void; hint?: ReactNode; placeholder?: string; maxLength?: number; autoComplete?: string; type?: string; max?: string; narrow?: boolean }) {
+function TextField(props: { label: string; value: string; onChange: (v: string) => void; hint?: ReactNode; placeholder?: string; maxLength?: number; autoComplete?: string; type?: string; min?: string; max?: string; narrow?: boolean }) {
   const { label, value, onChange, hint, narrow, ...rest } = props
   return (
     <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -36,7 +36,7 @@ function TextField(props: { label: string; value: string; onChange: (v: string) 
   )
 }
 
-export type LetterInputs = { tenant_name: string; apartment: string; availability: string; mailing_address: string }
+export type LetterInputs = { tenant_name: string; apartment: string; availability: string; mailing_address: string; fix_by: string }
 
 // Component 13, the form. `agent`: the managing agent HPD lists, filled in as the mailing address.
 export function LetterForm({
@@ -70,6 +70,7 @@ export function LetterForm({
         placeholder={LETTER.availabilityPlaceholder}
         maxLength={120}
       />
+      <TextField label={LETTER.fixBy} type="date" value={v.fix_by} onChange={set('fix_by')} min={todayYmd()} hint={LETTER.fixByHint} narrow />
       <TextField
         label={LETTER.mailing}
         value={v.mailing_address}

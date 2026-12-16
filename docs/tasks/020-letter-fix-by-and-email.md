@@ -74,3 +74,18 @@ in the repo say:
   - a rats report offers "Draft the letter";
   - a letter with a fix-by date shows the sentence;
   - the delivery note names email.
+
+## Built (Dec 16)
+
+- Built as above.
+- **Also changed:** the letter's own date is now New York's today, like the fix-by check. Before, it used the
+  server's clock, so on a UTC server after 7 p.m. in New York the letter would be dated tomorrow, and a fix-by of
+  "today" could be refused.
+- **Verified:**
+  - `make test` (283 passed, 1 skipped) and ruff pass. In `web/`, lint (no warnings), tests (59) and build pass.
+  - One frontend test changed on purpose: a row without A1 now says "Next: draft the letter", not "Next: report it
+    to 311".
+  - Playwright at 390px on the demo server, with a throwaway `var/`. A rats report (EO-035, no A1) now offers
+    "Draft the letter" and "Report it to 311". With a fix-by of Dec 31 the letter says "Please make the repair by
+    December 31, 2026." The date stays after "Change the details". The delivery note names email, and 311 links
+    the Rat or Mouse article. No console errors.

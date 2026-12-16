@@ -72,7 +72,7 @@ export function LetterPage({ issue, home, subtitle, focus311, onBack, onUpdate, 
     try {
       const r = await draftLetter(analysis, filled(inputs))
       onUpdate({
-        letter: { text: r.letter, sent: issue.letter?.sent ?? false },
+        letter: { text: r.letter, sent: issue.letter?.sent ?? false, ...(inputs.fix_by.trim() ? { fix_by: inputs.fix_by.trim() } : {}) },
         complaint_311: { number: '', filed_at: null, ...issue.complaint_311, text: r.complaint_311, article: article(r) },
       })
       const details: LetterDetails = {
@@ -95,6 +95,7 @@ export function LetterPage({ issue, home, subtitle, focus311, onBack, onUpdate, 
     apartment: home?.apartment ?? '',
     availability: kept?.availability ?? '',
     mailing_address: kept?.mailing_address || (agent ? agentLine(agent) : ''),
+    fix_by: issue.letter?.fix_by ?? '',
   }
   let n = 0
   return (

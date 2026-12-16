@@ -8,12 +8,13 @@ import type { Issue } from './state/types'
 // The outcomes the API drafts a letter for (letter.REPORTABLE).
 const REPORTABLE = new Set(['violation', 'inspector_decides', 'not_settled'])
 
-// Which of the two steps the issue's finding offers: A1 (tell the landlord in writing) and A2 (311).
+// Which of the two steps the issue offers. The letter, for every condition the landlord must repair: HPD, 311 and
+// the court say to tell the landlord first, for any repair, though 33 matrix rows lack step A1 (Task 020). 311, by
+// the finding's step A2.
 export function actions(issue: Issue): { letter: boolean; report311: boolean } {
   const f = findingOf(issue)
   if (!f || !REPORTABLE.has(f.outcome)) return { letter: false, report311: false }
-  const codes = new Set(f.next_steps.map((s) => s.code))
-  return { letter: codes.has('A1'), report311: codes.has('A2') }
+  return { letter: true, report311: f.next_steps.some((s) => s.code === 'A2') }
 }
 
 export const localDay = (ymd: string) => {

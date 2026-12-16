@@ -16,9 +16,11 @@ function hotWater(fields: Partial<Issue> = {}, f: Partial<Finding> = {}): Issue 
 const sent = { text: 'Dear…', sent: { date: '2026-12-16', method: 'Certified mail' } }
 const filed = { text: 'Heat and hot water…', number: '', filed_at: '2026-12-16' }
 
-it('offers the letter and 311 only for an outcome the API drafts a letter for, by the finding\'s steps', () => {
+it('offers the letter for every repair, and 311 by the finding\'s steps, only for an outcome the API drafts a letter for', () => {
   expect(actions(hotWater())).toEqual({ letter: true, report311: true })
-  expect(actions(hotWater({}, { outcome: 'not_settled', next_steps: [{ code: 'A2', title: '' }] }))).toEqual({ letter: false, report311: true })
+  // a row without step A1 (all the pests rows) still gets the letter: tell the landlord first, for any repair (Task 020)
+  expect(actions(hotWater({}, { outcome: 'not_settled', next_steps: [{ code: 'A2', title: '' }] }))).toEqual({ letter: true, report311: true })
+  expect(actions(hotWater({}, { next_steps: [] }))).toEqual({ letter: true, report311: false })
   for (const outcome of ['no_violation', 'not_landlord_responsibility', 'needs_answer'] as const)
     expect(actions(hotWater({}, { outcome }))).toEqual({ letter: false, report311: false })
 })
@@ -51,9 +53,15 @@ it('says what was recorded on each step, and asks for the 311 number until it is
   expect(numbered[1]).toMatchObject({ detail: 'Dec 16 · 311-12345678', addNumber: false })
 })
 
-it('shows only the steps the finding has', () => {
-  const only311 = hotWater({ complaint_311: filed }, { next_steps: [{ code: 'A2', title: '' }] })
-  expect(timeline(only311, TODAY).map((s) => s.key)).toEqual(['311', 'waiting'])
+it('shows the letter, and 311 and court only when the finding has them', () => {
+  const noA1 = hotWater({ complaint_311: filed }, { next_steps: [{ code: 'A2', title: '' }] })
+  expect(timeline(noA1, TODAY).map((s) => s.key)).toEqual(['letter', '311', 'waiting'])
+  expect(timeline(hotWater({}, { next_steps: [] }), TODAY).map((s) => s.key)).toEqual(['letter'])
+})
+
+it('points a row without step A1 at the letter first', () => {
+  expect(rowStatus(hotWater({}, { next_steps: [{ code: 'A2', title: '' }] }), TODAY).next?.text).toBe('Next: draft the letter')
+  expect(rowStatus(hotWater({}, { outcome: 'no_violation' }), TODAY).next).toBeUndefined()
 })
 
 it('gives the row the tracking line once something is recorded', () => {

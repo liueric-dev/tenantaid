@@ -73,8 +73,9 @@ it('says what a violation needs next, in the glossary words', () => {
     line: '30 days from when HPD mails the violation notice',
     next: { text: 'Next: draft the letter', tone: 'action' },
   })
-  const only311 = issue({ next_steps: [{ code: 'A2', title: 'File a 311 complaint so HPD inspects' }] })
-  expect(rowStatus(only311).next?.text).toBe('Next: report it to 311')
+  // the letter comes first for every repair, even on a row without step A1 (Task 020)
+  const noA1 = issue({ next_steps: [{ code: 'A2', title: 'File a 311 complaint so HPD inspects' }] })
+  expect(rowStatus(noA1).next?.text).toBe('Next: draft the letter')
   expect(rowStatus(issue({ outcome: 'inspector_decides', class: null })).line).toBe("HPD's inspector picks the class")
 })
 

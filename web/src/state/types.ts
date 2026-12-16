@@ -46,7 +46,8 @@ export type Issue = {
   answers: Answers
   photo_ids: string[] // the photo this issue was reported with, which follow-ups send back; empty for text or a pick
   evidence: Evidence[]
-  letter: { text: string; sent: false | { date: string; method: string } } | null // dates are YYYY-MM-DD, as typed
+  // dates are YYYY-MM-DD, as typed; fix_by: the date the letter asks the repair by (Task 020)
+  letter: { text: string; sent: false | { date: string; method: string }; fix_by?: string } | null
   // The 311 text arrives before the tenant reports it; filed_at stays null until they say they did (Task 017)
   // `article`: the 311 page to report it on (Task 019); absent in records saved before it, which use 311's home page
   complaint_311: { text: string; number: string; filed_at: string | null; article?: { title: string; url: string } | null } | null

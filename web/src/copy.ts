@@ -328,6 +328,9 @@ export const LETTER = {
   apartment: 'Apartment',
   availability: 'When can the landlord come to fix it?',
   availabilityPlaceholder: 'Weekdays after 6 p.m., weekends',
+  // HPD: the letter "asks for the repairs to be made by a certain date" [proc-hpd-tenants-rights-and-responsibilities]
+  fixBy: 'Ask for the repair by',
+  fixByHint: 'HPD suggests asking for the repair by a certain date.',
   mailing: 'Where should it go?',
   mailingHint: 'Use the address where you send your rent, or the managing agent HPD lists for your building.',
   mailingFromHpd: (name: string) => `Filled in from HPD's registration: ${name}, the managing agent.`,
@@ -347,7 +350,9 @@ export const LETTER = {
   pdf: 'PDF',
   pdfHint: 'PDF opens the print dialog. Choose "Save as PDF" there.',
   deliveryTitle: 'Send it so you can show it arrived',
-  delivery: 'Certified mail with a return receipt, or tracking, shows it was delivered. Keep a copy of the letter and the receipt.',
+  // HPD, ABCs of Housing: "Send written notification through certified mail, with a return receipt requested, or via
+  // email" [proc-hpd-abcs-of-housing-tenants] (Task 020)
+  delivery: 'Send it by certified mail with a return receipt, or by email. HPD accepts both. Keep a copy, and the receipt or the sent email.',
   notSent: 'Not sent yet',
   sent: 'I sent it',
   sentAsk: 'When did you send it, and how?',

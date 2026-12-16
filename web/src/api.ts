@@ -231,7 +231,7 @@ export const lookupBuilding = (address: string) =>
 export type Article311 = { problem_type: string; title: string; url: string }
 export type Letter = { letter: string; complaint_311: string; notes: string[] | string; articles_311?: Article311[] }
 // Drafted by code, no model call. Without a mailing address the API uses the building's managing agent (Task 017).
-export type LetterInput = { tenant_name?: string; apartment?: string; availability?: string; mailing_address?: string }
+export type LetterInput = { tenant_name?: string; apartment?: string; availability?: string; mailing_address?: string; fix_by?: string }
 export const draftLetter = (analysis: Analysis, input: LetterInput = {}) =>
   call<Letter>('/api/letter', json({ analysis, ...input }))
 

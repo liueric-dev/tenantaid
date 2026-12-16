@@ -4,7 +4,7 @@ import type { Finding } from './api'
 import { scenarioTitle } from './copy'
 import { plainDeadline } from './deadline'
 import type { Issue } from './state/types'
-import { rowTracking } from './tracking'
+import { actions, rowTracking } from './tracking'
 
 // The issue's own finding, once the analysis is about the issue's problem.
 export function findingOf(issue: Issue): Finding | null {
@@ -59,8 +59,6 @@ const OUTCOME_LINE: Record<string, string> = {
   not_settled: "The law doesn't settle this one",
 }
 
-// The first thing the tenant can do about a violation, in the glossary's button words.
-const NEXT_STEP: Record<string, string> = { A1: 'Next: draft the letter', A2: 'Next: report it to 311' }
 
 const waitingOn = (issue: Issue, kind: string, done: string) => {
   const last = issue.thread.findLast((t) => t.kind === kind)
@@ -84,6 +82,8 @@ export function rowStatus(issue: Issue, now = new Date()): RowStatus {
   if (tracked) return tracked
   const line = f.outcome === 'violation' ? (plainDeadline(f.deadline)?.headline ?? '') : (OUTCOME_LINE[f.outcome] ?? '')
   if (f.outcome !== 'violation' && f.outcome !== 'inspector_decides') return { line }
-  const step = f.next_steps.find((s) => NEXT_STEP[s.code])
-  return { line, next: step ? { text: NEXT_STEP[step.code], tone: 'action' } : undefined }
+  // The first thing the tenant can do, in the glossary's button words: the letter, then 311 (actions()).
+  const can = actions(issue)
+  const next = can.letter ? 'Next: draft the letter' : can.report311 ? 'Next: report it to 311' : null
+  return { line, next: next ? { text: next, tone: 'action' } : undefined }
 }
