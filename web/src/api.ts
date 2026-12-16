@@ -107,9 +107,12 @@ export type PhotoQuality = {
   retake_requests: string[]
 }
 
+export type SafetyKind = 'crisis' | 'threat' | 'lockout'
+
 export type Analysis = {
   status: string
-  photo: { id: string; url?: string }
+  photo: { id: string; url?: string } | null // null for a typed report or a problem the tenant picked
+  safety?: { kind: SafetyKind; message: string } | null
   media_type?: 'photo' | 'video'
   timings?: Record<string, number>
   nothing_found: boolean
@@ -139,7 +142,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
     res = await fetch(apiUrl(path), init)
-  } catch {
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e
     throw new ApiError(0, "TenantAid couldn't be reached. Check your connection and try again.")
   }
   if (!res.ok) {
@@ -173,21 +177,24 @@ const json = (body: unknown): RequestInit => ({
 export type AnalyzeInput = {
   file?: File
   photoId?: string
+  problemType?: string // a problem the tenant picked: no model call
   address?: string
   answers?: Answers
   note?: string
   explain?: boolean
+  signal?: AbortSignal
 }
 
 export function analyze(input: AnalyzeInput): Promise<Analysis> {
   const form = new FormData()
   if (input.file) form.append('photo', input.file)
   if (input.photoId) form.append('photo_id', input.photoId)
+  if (input.problemType) form.append('problem_type', input.problemType)
   if (input.address) form.append('address', input.address)
   if (input.answers && Object.keys(input.answers).length) form.append('answers', JSON.stringify(input.answers))
   if (input.note) form.append('note', input.note)
   form.append('explain', String(input.explain ?? false))
-  return call<Analysis>('/api/analyze', { method: 'POST', body: form })
+  return call<Analysis>('/api/analyze', { method: 'POST', body: form, signal: input.signal })
 }
 
 export const explain = (analysis: Analysis) => call<Analysis>('/api/explain', json({ analysis }))

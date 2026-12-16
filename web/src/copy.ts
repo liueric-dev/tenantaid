@@ -46,3 +46,160 @@ export const FIRST_VISIT = {
   sampleTitle: 'Try a sample case, no sign-in',
   sampleLine: 'Hot water below 120°F · class C · quote checked',
 }
+
+// How each question reads on the QuestionCard, worded as answers (build-spec component 6). A fact not listed here
+// uses the API's own question, with Yes/No for a yes-or-no question.
+type QuestionCopy = {
+  label?: string
+  help?: string
+  choices?: { label: string; value: boolean | number | string | null }[]
+}
+export const QUESTION_COPY: Record<string, QuestionCopy> = {
+  'confirm:heat-hot-water': { label: 'Is it about the heat or the hot water?' },
+  'confirm:mold': {
+    label: 'Is it mold?',
+    choices: [
+      { label: 'Yes', value: true },
+      { label: 'No, dirt or a shadow', value: false },
+    ],
+  },
+  location: {
+    label: 'Where is it?',
+    choices: [
+      { label: 'In my apartment', value: 'dwelling unit' },
+      { label: 'A hallway or shared area', value: 'common area' },
+    ],
+  },
+  mold_area_sqft: {
+    label: 'About how much of the wall or ceiling does it cover?',
+    help: '15 sheets of printer paper cover about 10 sq ft.',
+    choices: [
+      { label: 'Under 10 sq ft', value: 5 },
+      { label: '10 to under 30 sq ft', value: 15 },
+      { label: '30 sq ft or more', value: 35 },
+      { label: 'Not sure', value: null },
+    ],
+  },
+  mold_area_aggregate_sqft: {
+    label: 'Adding up every hallway and room of the shared area, about how much mold is there?',
+    choices: [
+      { label: 'Under 50 sq ft', value: 25 },
+      { label: '50 sq ft or more', value: 55 },
+      { label: 'Not sure', value: null },
+    ],
+  },
+  mold_on_tile_grout_caulk_only: {
+    label: 'Is the mold only on the surface of tile, grout or caulk?',
+    choices: [
+      { label: 'Yes, only there', value: true },
+      { label: 'No, it is on the wall or ceiling too', value: false },
+    ],
+  },
+  hhw_problem: {
+    label: "What's the problem?",
+    choices: [
+      { label: "The hot water isn't hot", value: 'hot_water' },
+      { label: 'The apartment is too cold', value: 'heat' },
+    ],
+  },
+  water_temp_f: {
+    label: 'Run the hot tap for a minute. What does a thermometer read?',
+    help: "No thermometer? You can still report it to 311. An HPD inspector measures it.",
+  },
+  indoor_temp_f: {
+    label: 'What does a thermometer read in the coldest room? Not the kitchen or bathroom.',
+    help: "No thermometer? You can still report it to 311. An HPD inspector measures it.",
+  },
+  no_heat: {
+    label: 'Is there no heat at all?',
+    choices: [
+      { label: 'No heat at all', value: true },
+      { label: 'Some heat, not enough', value: false },
+    ],
+  },
+  no_hot_water: {
+    label: 'Is there no hot water at all?',
+    choices: [
+      { label: 'No hot water at all', value: true },
+      { label: 'Warm, not hot', value: false },
+    ],
+  },
+}
+
+// facts_used on the notice card: the tenant's own answers, in words.
+export const FACT_LABELS: Record<string, { label: string; unit: string; prefix?: string }> = {
+  water_temp_f: { label: 'Your reading', unit: '°F' },
+  indoor_temp_f: { label: 'Your reading', unit: '°F' },
+  mold_area_sqft: { label: 'Mold area', unit: ' sq ft', prefix: 'about ' },
+}
+
+// A rule's scenario as a card title: "tap water below 120 F, daytime" → "Tap water below 120°F, daytime".
+export function scenarioTitle(scenario: string | undefined, fallback: string): string {
+  if (!scenario) return fallback
+  const s = scenario.replace(/(\d+) F\b/g, '$1°F').replace(/\bmould\b/gi, 'mold')
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+// "That sounds like …"
+const PROBLEM_PHRASE: Record<string, string> = {
+  'heat-hot-water': 'a heat or hot water problem',
+  mold: 'mold',
+  leak: 'a leak',
+  'peeling-paint': 'peeling paint',
+  'wall-ceiling-damage': 'damage to a wall or ceiling',
+  pests: 'pests',
+  'smoke-co-detector': 'a problem with a smoke or carbon monoxide detector',
+  window: 'a problem with a window or window guard',
+}
+
+export const AGENT = {
+  intro: (type: string) =>
+    `That sounds like ${PROBLEM_PHRASE[type] ?? 'a problem in your home'}. A few questions, so I can check what the law says about your situation.`,
+  more: 'One more thing, so I can check the law.',
+  nothingFound:
+    "That doesn't sound like one of the eight problems I can check. You can ask it as a question, or pick the problem yourself.",
+  needAddress:
+    "Before I can tell you the deadline, I need your address. I'll look up your building in the city's records, including who owns it and any open violations.",
+  pick: 'Which of these is it?',
+  // NothingFound.dc.html, without "Nothing has been saved": the issue stays in the browser.
+  saidNo: "Got it. If something else is wrong, describe it and I'll check that instead.",
+  skippedBuilding: 'Going on without building facts.',
+  alsoMentioned: (type: string) => `You also mentioned ${PROBLEM_PHRASE[type] ?? 'another problem'}. I started a separate issue for it.`,
+}
+
+// The problem types for "Pick the problem yourself", in the order a tenant reads them.
+export const PICK_ORDER = [
+  'heat-hot-water',
+  'leak',
+  'mold',
+  'pests',
+  'peeling-paint',
+  'wall-ceiling-damage',
+  'window',
+  'smoke-co-detector',
+]
+
+// The facts a decision used, as the "Decided by rule" line lists them. The API's labels are the fact names.
+export const RULE_FACT_LABELS: Record<string, string> = {
+  hour: 'Time',
+  heat_season: 'Heat season',
+  outside_temp_f: 'Outside temperature',
+  indoor_temp_f: 'Indoor reading',
+  water_temp_f: 'Hot water reading',
+  anti_scald_valve: 'Anti-scald valve',
+  no_hot_water: 'No hot water at all',
+  hhw_problem: 'Problem',
+  no_heat: 'No heat at all',
+  mold_area_sqft: 'Mold area',
+  mold_area_aggregate_sqft: 'Mold area, all shared areas',
+  mold_on_tile_grout_caulk_only: 'Only on tile, grout or caulk',
+  location: 'Where it is',
+  building_kind: 'Building type',
+  year_built: 'Year built',
+  child_under_6_resides: 'Child under 6 lives here',
+  child_10_or_under: 'Child 10 or under in the apartment',
+  child_10_or_under_in_building: 'Child 10 or under in the building',
+  pest: 'Pest',
+  device: 'Detector',
+  leak_source: 'Where the leak comes from',
+}
