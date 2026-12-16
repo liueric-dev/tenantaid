@@ -19,15 +19,15 @@ Proposals P1 and P3 from Task 017, approved by the owner on Dec 16.
 
   | Finding | Article |
   |---|---|
-  | NYCHA building (any problem) | NYCHA Public Housing Maintenance Complaint (KA-01076) |
+  | peeling-paint with a child under 6, any building | Lead Paint (KA-02134), which also takes "Possible lead paint dangers in a NYCHA apartment" |
+| NYCHA building (any other problem) | NYCHA Public Housing Maintenance Complaint (KA-01076) |
   | heat-hot-water | Heat or Hot Water Complaint in a Residential Building (KA-01036) |
   | mold | Mold Complaint (KA-02262) |
   | leak | Water Leak in a Building (KA-01509) |
   | pests: rats | Rat or Mouse Complaint (KA-01107) |
   | pests: bed bugs | Bed Bug Complaint (KA-01236) |
   | pests: anything else | Residential Pest Complaint (KA-02278) |
-  | peeling-paint with a child under 6 | Lead Paint (KA-02134) |
-  | exposed-wiring | Electrical Complaint (KA-01048) |
+    | exposed-wiring | Electrical Complaint (KA-01048) |
   | elevator | Elevator or Escalator Complaint (KA-02015) |
   | blocked-exit | Blocked Building Exit or Fire Escape (KA-02233) |
   | no water (EO-091) | No Water, Low Water Pressure, or Water Temperature Complaint (KA-01405) |

@@ -175,6 +175,7 @@ def test_the_article_follows_the_problem_the_pest_the_child_and_the_building():
     assert kanumber(finding("wall-ceiling-damage")) == "KA-01074"  # 311's Wall Complaint is for stand-alone walls
     assert kanumber(finding("no-water-sewage", "EO-092")) == "KA-01068"
     assert kanumber(finding("mold", building_kind="nycha")) == "KA-01076"
+    assert kanumber(finding("peeling-paint", "EO-027", building_kind="nycha", child_under_6_resides=True)) == "KA-02134"
     assert letter.article(finding("mold"))["title"] == "Mold Complaint"
 
 

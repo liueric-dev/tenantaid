@@ -139,14 +139,15 @@ def _manifest() -> dict[str, dict]:
 def article_id(f: dict) -> str:
     """The 311 article a finding is reported under."""
     facts = {u.get("name"): u.get("value") for u in f.get("facts_used") or []}
+    # 311's Lead Paint article takes "Possible lead paint dangers in a NYCHA apartment" too, so it comes first
+    if f["problem_type"] == "peeling-paint" and facts.get("child_under_6_resides") is True:
+        return LEAD_ARTICLE
     if facts.get("building_kind") == "nycha":
         return NYCHA_ARTICLE
     if f.get("rule_id") in ARTICLES_BY_RULE:
         return ARTICLES_BY_RULE[f["rule_id"]]
     if f["problem_type"] == "pests":
         return ARTICLES_BY_PEST.get(facts.get("pest"), ARTICLES_BY_TYPE["pests"])
-    if f["problem_type"] == "peeling-paint":
-        return LEAD_ARTICLE if facts.get("child_under_6_resides") is True else DEFAULT_ARTICLE
     return ARTICLES_BY_TYPE.get(f["problem_type"], DEFAULT_ARTICLE)
 
 
