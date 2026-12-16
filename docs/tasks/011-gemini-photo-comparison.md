@@ -59,3 +59,24 @@ Only if the owner wants it after seeing the cost: all 165 dev photos, with a pas
 - **What it would mean for the app.** At 4.7 times the cost, photos would go from about $0.0013 to about $0.0065 each. A typical tenant day (5 photos) would add about $0.026, and the $10 daily cap would cover fewer tenants. Video frames would scale the same way: about $0.0075 a clip now, roughly $0.035.
 - **Speed and accuracy can't be read from this run.** Gemini's times include the pacing waits, and 13 photos are too few to judge accuracy. The results file is `eval/results/photo-models-cost.md`.
 - **Stage 2,** if wanted, needs billing on the Gemini key: about $1.10 for the 165 dev photos at this cost per photo, and minutes rather than days of free-tier limits. Production would need the paid tier anyway, because the free tier's terms let Google use what is sent.
+
+### The billed run (Dec 16, 03:07:41–03:08:09 UTC)
+
+- **The setup.** The owner switched to a Gemini key on the paid tier. Eight calls at once all went through, where the free tier allows 5 a minute, so the key is billed. The same 20 photos then went to Hydrogen fresh (`--tag paid`). DeepSeek's saved results were reused, so DeepSeek wasn't called again.
+- **All 20 photos finished:** 32 calls, no retries.
+
+| All 20 photos | DeepSeek | Gemini Hydrogen |
+|---|---|---|
+| Cost per photo, peak / paid rate | $0.00138 | **$0.00847** (6.1 times) |
+| Cost per photo with a proposal | $0.00170 | $0.01080 (6.4 times) |
+| Tokens per photo: input / answer / thinking | 1,901 / 94 / 667 | 2,738 / 120 / 462 |
+| Median seconds per call | 2.9 | 3.2 |
+| Total | $0.028 (billed: $0.03) | $0.169 computed |
+
+- **Why the cost is higher than the free-tier run.** Gemini's cost per photo is higher here than the 13-photo figure ($0.0067). This run includes the 7 photos the free tier didn't finish, and Gemini counts more input tokens per photo than DeepSeek does.
+- **What it would mean for the app.**
+  - A photo would cost about $0.0085 instead of $0.0013.
+  - A typical tenant day (5 photos) would cost about $0.035 more.
+  - Video clips would go from about $0.0075 to roughly $0.046, if frames switched too.
+  - Stage 2 (165 photos) would cost about $1.40 on Gemini.
+- **Checking against the bill.** Gemini's $0.169 is computed from the reported tokens at $1.50 / $7.50 per 1M, and is to be compared with the owner's Gemini bill once it updates. The tier checks before the run add about $0.01. Accuracy on 20 photos is for reference only: on these 20, both models get 18 exactly right with a truthful tenant.
