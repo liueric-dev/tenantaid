@@ -63,8 +63,10 @@ def geocode(address: str) -> dict:
     number = _plain(p.get("housenumber") or "")
     if not pad.get("bbl") or not number or number not in {_plain(t) for t in re.split(r"[\s,]+", address)}:
         raise AddressNotFound(address)
+    # The point GeoSearch puts the address at, for matching an evidence photo's position (Task 016). GeoJSON order.
+    lon, lat = ((features[0].get("geometry") or {}).get("coordinates") or [None, None])[:2]
     return {"bbl": pad["bbl"], "bin": pad.get("bin"), "address": p.get("label"), "borough": p.get("borough"),
-            "match_confidence": p.get("confidence")}
+            "match_confidence": p.get("confidence"), "lat": lat, "lon": lon}
 
 
 def building_kind(units_res: int | None, owner: str | None, building_class: str | None) -> str | None:

@@ -20,6 +20,8 @@ Emergencies (gas, carbon monoxide, fire, collapse) and other edge cases have no 
 | `POST /api/explain` | Working | Adds the written explanation and checked quotes to an analysis made with `explain=false`. Takes `{"analysis": ...}` and returns it filled in |
 | `POST /api/ask` | Working | Answers a question typed into the chat, using only the case, the rules and law for the kind of problem the question mentions, and the escalation steps. Takes `{"question": ..., "analysis": <optional /api/analyze response>, "history": <optional earlier exchange, [{"q": ..., "a": ...}]>}`; returns `answer`, `citations` and `covered` (false when there is no source or the question is off topic, and `answer` is then a fixed reply; see **Chat** below) |
 | `GET /api/photos/{id}` | Working | The image for an upload |
+| `POST /api/evidence` | Working | Keeps a photo as evidence, with its date, place and camera, and **no model call** (Task 016). Form: `photo`, optional `address`. See **Evidence** below |
+| `GET /api/evidence/{id}` | Working | The evidence copy (with its date, GPS position and camera). `/thumb` after the id gives a small copy with no metadata |
 | `POST /api/case-file` | Working | Starts building the case file. Returns a `case_id` at once |
 | `GET /api/case-file/{case_id}` | Working | `status` is `in_progress` until the file is built (a few seconds, mostly NYC Open Data), then `completed` with the case file in `markdown`, or `failed` |
 | `POST /api/letter` | Working | Drafts the letter to the landlord and the 311 complaint text. Takes `{"analysis": <the /api/analyze response>, "tenant_name": ..., "apartment": ...}`; returns `letter`, `complaint_311` and `notes`. Instant: code fills it in, no model call |
@@ -40,6 +42,16 @@ Sending none of them gets a 400. With no photo, `photo` is `null` and there is n
 
 **Photos.** Any format a phone sends is accepted, including HEIC. A photo wider than 1600 pixels is made smaller before the models see it, and a sideways one is turned upright. Every photo is re-saved without its metadata (EXIF: GPS position, phone model and serial, capture date), so `/api/photos/{id}` serves the copy without it. The tenant's phone keeps the original; for court, that file is the one to keep. A file that isn't a photo or a video gets a 415 with a sentence to show the tenant.
 
+**Evidence** (Task 016). The copy above is the one the model reads. An **evidence copy** is a second, separate copy for the tenant's records, never sent to the model:
+- It keeps the date and time taken (with the phone's UTC offset), the GPS position and the camera's make and model. Its EXIF is rebuilt from that list alone, so the device and lens serials, the owner's name, the image's unique id, the maker note, XMP and everything else are left behind. It is upright, at most 3000 pixels on the long side; a PNG stays PNG and anything else becomes JPEG.
+- `POST /api/evidence` (a form with `photo`, and the home's `address` if known) saves one with no model call and returns `{"id", "url", "thumb_url", "taken_at", "camera", "location_match"}`:
+  - `taken_at` is the phone's clock time, `"2026-12-15T19:42:00-05:00"`, or `null` when the file has no date (a screenshot, say). Show it as written; don't convert it to another time zone.
+  - `camera` is `"Apple iPhone 15"`, or `null`.
+  - `location_match` is `true` when the photo's GPS position is within 150 m of the address, `false` when it is farther, and `null` when the photo has no position, no address was sent, or the address can't be placed. The position itself is never in the response.
+  - A file that isn't a photo, or a video, gets a 415 with a sentence to show; over 20 MB, a 413. Its own cap: 20 an hour and 60 a day.
+- `GET /api/evidence/{id}` serves the copy; `GET /api/evidence/{id}/thumb` a 400-pixel copy with no metadata, for lists. The id is 32 random hex characters after `evidence-`: the copy shows where the tenant lives, and anyone with the id can open it.
+- Copies are kept under `var/evidence/` until deploy, when they move to a private S3 bucket behind the same calls.
+
 **Follow-ups.** The response's `photo.id` identifies the upload (a photo or a video). To send answers or an address for the same picture, send `photo_id` with that id and no file. For half an hour the models' reading of the picture is reused, so a follow-up takes under a second and the findings can't change between an answer and the next.
 
 `POST /api/analyze` also takes `note`: what the tenant typed. It is read for facts the rules use (a child's age, the year built) and returned as `facts_from_description`. It is never used to decide what the photo shows.
@@ -57,7 +69,7 @@ Sending none of them gets a 400. With no photo, `photo` is `null` and there is n
 
 **Request size.** `/api/ask`, `/api/explain`, `/api/case-file` and `/api/letter` take an `/api/analyze` response back. A body over 256 KB, or one without a `Content-Length`, gets a **413**: "That request is too large." A real response is under 100 KB (about 10 KB per explained finding, at most 8, plus the building).
 
-**Limits.** A public demo caps the calls that cost money, for each client (its IP address). A request over a cap gets a 429 with a sentence to show, such as "You've reached your hourly limit. Try again later.": photos 5 an hour and 25 a day, videos (and follow-ups on a video) 2 and 4, case files 2 and 4, chat questions 20 and 100.
+**Limits.** A public demo caps the calls that cost money, for each client (its IP address). A request over a cap gets a 429 with a sentence to show, such as "You've reached your hourly limit. Try again later.": photos 5 an hour and 25 a day, videos (and follow-ups on a video) 2 and 4, case files 2 and 4, chat questions 20 and 100, evidence photos 20 and 60.
 
 **The day's limit.** The whole app's model spend is capped per day (New York time). Once it is reached, a request that needs the model gets a **503** with a `Retry-After` header (seconds until midnight in New York) and `{"detail": "TenantAid has reached its limit for today. Try again tomorrow."}`. Show that sentence and don't retry before then. These still work after it: a follow-up on a photo or video read in the last half hour (`photo_id` with answers or an address), `/api/explain` for rows with a written explanation, `/api/letter`, `/api/building` and reading a case file. A case file started after the limit is still built, with its summary written from a template. Other 503s (the model or the city's records not answering) have no `Retry-After` and can be retried.
 
@@ -136,5 +148,7 @@ Try it with one of the demo buildings:
 | 466 Columbia Street, Brooklyn | NYCHA public housing |
 | 1180 Mace Avenue, Bronx | A two-family house |
 | 1048 Washington Avenue, Bronx | Built 1899, under a vacate order |
+
+The answer includes `lat` and `lon`, where NYC GeoSearch puts the address (used to match evidence photos; `null` if GeoSearch gives no point).
 
 The rent-stabilized answer comes from a file that exists only on Eric's machine. Anywhere else it comes back as unknown (`null`).

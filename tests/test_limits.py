@@ -17,11 +17,11 @@ def clock(monkeypatch):
 
 def test_the_defaults_are_per_client_with_a_smaller_chat_cap():
     assert {k: tuple(d for _, d in v) for k, v in main.CAPS.items()} == {
-        "analyze": (5, 25), "video": (2, 4), "case": (2, 4), "chat": (20, 100)}
+        "analyze": (5, 25), "video": (2, 4), "case": (2, 4), "chat": (20, 100), "evidence": (20, 60)}
     assert main.CAPS["analyze"][0][0] == "LIMIT_ANALYZE_PER_HOUR"  # the variables keep their names
 
 
-@pytest.mark.parametrize("kind", ["analyze", "video", "case", "chat"])
+@pytest.mark.parametrize("kind", ["analyze", "video", "case", "chat", "evidence"])
 def test_each_hourly_cap_is_per_client_and_frees_up_an_hour_later(clock, monkeypatch, kind):
     monkeypatch.setitem(main.LIMITS, kind, (3, 100))
     for _ in range(3):
@@ -34,7 +34,7 @@ def test_each_hourly_cap_is_per_client_and_frees_up_an_hour_later(clock, monkeyp
     main.spend(kind, "1.1.1.1")
 
 
-@pytest.mark.parametrize("kind", ["analyze", "video", "case", "chat"])
+@pytest.mark.parametrize("kind", ["analyze", "video", "case", "chat", "evidence"])
 def test_each_daily_cap_is_per_client_even_when_the_hour_is_free(clock, monkeypatch, kind):
     monkeypatch.setitem(main.LIMITS, kind, (3, 5))
     for _ in range(5):

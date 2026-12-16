@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app import building, case_file, config, letter, llm, media, pipeline, video
+from app import building, case_file, config, evidence, letter, llm, media, pipeline, video
 
 app = FastAPI(title="TenantAid")
 log = logging.getLogger("tenant")  # failures are written here with their cause; the tenant sees a plain sentence
@@ -50,6 +50,8 @@ CAPS = {  # kind: ((variable, default) per hour, (variable, default) per day)
     "video": (("LIMIT_VIDEO_PER_HOUR", 2), ("LIMIT_VIDEO_PER_DAY", 4)),
     "case": (("LIMIT_CASE_FILES_PER_HOUR", 2), ("LIMIT_CASE_FILES_PER_DAY", 4)),
     "chat": (("LIMIT_CHAT_PER_HOUR", 20), ("LIMIT_CHAT_PER_DAY", 100)),
+    # no model call, but each one can put 20 MB on the server's disk (Task 016)
+    "evidence": (("LIMIT_EVIDENCE_PER_HOUR", 20), ("LIMIT_EVIDENCE_PER_DAY", 60)),
 }
 LIMITS = {k: tuple(int(os.environ.get(name, str(default))) for name, default in v) for k, v in CAPS.items()}
 # Behind the host's proxy every request comes from the proxy, and the client's address is in X-Forwarded-For. That
@@ -164,6 +166,44 @@ def save_seen(media_id: str, seen: dict) -> None:
     if seen and not _seen_file(media_id).exists():
         _seen_file(media_id).parent.mkdir(parents=True, exist_ok=True)
         _seen_file(media_id).write_text(json.dumps(seen))
+
+
+@app.post("/api/evidence")
+def add_evidence(
+    request: Request,
+    photo: Annotated[UploadFile, File()],
+    address: Annotated[str | None, Form()] = None,
+) -> dict:
+    """Keep a photo as evidence, with its date, place and camera, and no model call (Task 016). With an address,
+    says whether the photo was taken there."""
+    if is_video(photo):
+        raise HTTPException(415, "Add a photo. Videos can't be kept as evidence yet.")
+    spend("evidence", client_key(request))
+    data = photo.file.read(MAX_UPLOAD + 1)
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(413, "Photo is larger than 20 MB")
+    try:
+        return evidence.save(data, address or None)
+    except ValueError as e:
+        raise HTTPException(415, str(e)) from None
+
+
+@app.get("/api/evidence/{evidence_id}")
+def get_evidence(evidence_id: str) -> Response:
+    found = evidence.load(evidence_id)
+    if not found:
+        raise HTTPException(404, "No such photo on this machine")
+    return Response(content=found[0], media_type=found[1],
+                    headers={"Cache-Control": "private, max-age=3600",
+                             "Content-Disposition": f'inline; filename="{found[2]}"'})
+
+
+@app.get("/api/evidence/{evidence_id}/thumb")
+def get_evidence_thumb(evidence_id: str) -> Response:
+    found = evidence.load_thumb(evidence_id)
+    if not found:
+        raise HTTPException(404, "No such photo on this machine")
+    return Response(content=found, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @app.post("/api/analyze")

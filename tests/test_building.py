@@ -26,19 +26,28 @@ def test_live_lookup_of_a_demo_building(tmp_path, monkeypatch):
 
 
 class Reply:
-    def __init__(self, properties):
-        self._p = properties
+    def __init__(self, properties, point=None):
+        self._p, self._point = properties, point
 
     def raise_for_status(self):
         pass
 
     def json(self):
-        return {"features": [{"properties": self._p}] if self._p else []}
+        geometry = {"geometry": {"type": "Point", "coordinates": self._point}} if self._point else {}
+        return {"features": [{"properties": self._p, **geometry}] if self._p else []}
 
 
-def geocoder_says(monkeypatch, label, housenumber, bbl="2025140062"):
+def geocoder_says(monkeypatch, label, housenumber, bbl="2025140062", point=None):
     p = {"label": label, "housenumber": housenumber, "addendum": {"pad": {"bbl": bbl}}}
-    monkeypatch.setattr(building.httpx, "get", lambda *a, **k: Reply(p))
+    monkeypatch.setattr(building.httpx, "get", lambda *a, **k: Reply(p, point))
+
+
+def test_the_address_comes_with_its_point_for_matching_evidence_photos(monkeypatch):
+    geocoder_says(monkeypatch, "122 WEST 167 STREET, Bronx, NY, USA", "122", point=[-73.9254, 40.8375])  # lon, lat
+    geo = building.geocode("122 West 167th Street, Bronx")
+    assert (geo["lat"], geo["lon"]) == (40.8375, -73.9254)
+    geocoder_says(monkeypatch, "122 WEST 167 STREET, Bronx, NY, USA", "122")  # no geometry: no point, no error
+    assert building.geocode("122 West 167th Street, Bronx")["lat"] is None
 
 
 def test_a_match_is_kept_only_if_it_is_the_house_number_that_was_typed(monkeypatch):
