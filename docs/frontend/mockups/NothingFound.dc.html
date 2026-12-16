@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nothing found and out of scope</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 800px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; padding: 20px 16px; display: flex; flex-direction: column; gap: 28px">
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Nothing found in the photo</h2>
+    <div style="max-width: 340px; font-size: 15px; line-height: 1.5">I didn't spot any of the eight problems I can check in this photo. That doesn't mean nothing's wrong. Tell me what you're seeing, and I'll take it from there.</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: #2e6a4e; color: #fbfcfb; font-size: 14px; font-weight: 600">Describe it in words</button>
+      <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Try another photo</button>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Outside what the app checks</h2>
+    <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 12px; align-items: flex-start">
+        <div aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 6px; background: #e8ecea; color: #3c4c55; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 10h12M9 6v2M9 13v3"/></svg></div>
+        <div><div style="font-size: 16px; font-weight: 700">A broken refrigerator door</div><div style="font-size: 14px; color: #3c4c55; margin-top: 2px">Not one of the eight problems I can check</div></div>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #2c3a42">So I can't give you a class or a deadline for it. You can still ask me what the law says, or report it to 311.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Ask about it</button>
+        <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">See what I can check</button>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">The tenant said no to everything</h2>
+    <div style="align-self: flex-end; max-width: 260px; background: #dfe9e3; border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 15px">No · No</div>
+    <div style="max-width: 340px; font-size: 15px; line-height: 1.5">Got it. Nothing has been saved. If something else is wrong, describe it and I'll check that instead.</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Describe something else</button>
+      <a href="HomeCases.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px; text-decoration: none">Back to your issues</a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

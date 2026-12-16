@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notice card outcomes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1330px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; padding: 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 32px; align-items: start">
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; font-weight: 700; color: #4b5b64">Violation: class and deadline known</div>
+    <article style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; gap: 14px; padding: 16px; align-items: flex-start">
+        <div style="flex: none; width: 60px; height: 60px; border-radius: 6px; background: #8f5c0f; color: #fbfcfb; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-size: 34px; font-weight: 800; line-height: 1">B</span><span style="font-size: 10px; font-weight: 600; margin-top: 2px">CLASS</span></div>
+        <div><h2 style="margin: 0; font-size: 18px; line-height: 1.25; font-weight: 750">Mold, 10 to under 30 sq ft</h2><div style="font-size: 14px; color: #7a4e0c; font-weight: 600; margin-top: 4px">Hazardous</div></div>
+      </div>
+      <div style="margin: 0 16px; padding: 12px 0; border-top: 1px solid #e3e9e5; display: flex; gap: 14px; align-items: baseline"><span style="flex: none; white-space: nowrap; font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">30 days</span><span style="font-size: 13px; line-height: 1.4; color: #3c4c55">from when HPD mails the violation notice</span></div>
+      <blockquote style="margin: 0 16px; padding: 10px 0 10px 14px; border-left: 3px solid #cdd7d1; font-family: 'Source Serif 4', Georgia, serif; font-size: 14px; line-height: 1.55; color: #2c3a42">“thirty days from the date of mailing of the notice in the case of hazardous violations”</blockquote>
+      <div style="padding: 6px 16px 14px; font-size: 13px; color: #22513b">✓ Checked against <a href="#" style="white-space: nowrap">NYC Admin Code § 27-2115</a></div>
+    </article>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; font-weight: 700; color: #4b5b64">Inspector decides: a violation, class set by HPD</div>
+    <article style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; gap: 14px; padding: 16px; align-items: flex-start">
+        <div aria-label="Class A, B or C" style="flex: none; width: 60px; height: 60px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px">
+          <span style="border-radius: 4px; border: 2px solid #3f6e8f; color: #3f6e8f; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center">A</span>
+          <span style="border-radius: 4px; border: 2px solid #8f5c0f; color: #7a4e0c; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center">B</span>
+          <span style="border-radius: 4px; border: 2px solid #b42d26; color: #8e231e; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center">C</span>
+        </div>
+        <div><h2 style="margin: 0; font-size: 18px; line-height: 1.25; font-weight: 750">Leak or water stain</h2><div style="font-size: 14px; color: #3c4c55; font-weight: 600; margin-top: 4px">A violation. HPD's inspector picks the class.</div></div>
+      </div>
+      <div style="margin: 0 16px; padding: 12px 0; border-top: 1px solid #e3e9e5; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <div style="font-weight: 700; font-size: 13px; color: #4b5b64">Time to fix, from HPD's notice</div>
+        <div style="display: flex; justify-content: space-between"><span>Class A, non-hazardous</span><span style="font-weight: 700">90 days</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Class B, hazardous</span><span style="font-weight: 700">30 days</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Class C, immediately hazardous</span><span style="font-weight: 700">24 hours</span></div>
+      </div>
+      <div style="background: #f2f5f2; padding: 12px 16px; font-size: 14px; line-height: 1.45; color: #2c3a42">Photos of where the water comes in help the inspector judge how serious it is.</div>
+      <div style="padding: 12px 16px 16px; display: flex; flex-wrap: wrap; gap: 8px"><button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: #2e6a4e; color: #fbfcfb; font-size: 14px; font-weight: 600">Draft the letter</button><button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Report it to 311</button></div>
+    </article>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; font-weight: 700; color: #4b5b64">Needs an answer: confirm first</div>
+    <article style="background: #fbfcfb; border: 2px dashed #7d8d96; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div><h2 style="margin: 0; font-size: 18px; font-weight: 750">This looks like mold</h2><div style="font-size: 14px; color: #3c4c55; margin-top: 4px">A few quick questions before I check the law.</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 14px">Is it mold?</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px"><button style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">Yes</button><button style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">No, dirt or a shadow</button><button style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">Not sure</button></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 14px">Where is it?</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px"><button style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">In my apartment</button><button style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">A hallway or shared area</button></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 14px">About how much of the wall or ceiling does it cover?</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <button style="min-height: 44px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">Under 10 sq ft</button>
+          <button style="min-height: 44px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">10 to under 30 sq ft</button>
+          <button style="min-height: 44px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">30 sq ft or more</button>
+          <button style="min-height: 44px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; font-size: 14px; color: #1c2a33">Not sure</button>
+        </div>
+        <div style="font-size: 13px; color: #4b5b64">15 sheets of printer paper cover about 10 sq ft. Or retake the photo with a sheet beside it.</div>
+      </div>
+      <div style="border-top: 1px solid #e3e9e5; padding-top: 12px; font-size: 13px; color: #3c4c55; line-height: 1.6"><span style="font-weight: 700">It could be:</span> class A (90 days), B (30 days) or C (21 days, under the mold rules), depending on size</div>
+    </article>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; font-weight: 700; color: #4b5b64">Tenant's responsibility: no class, no deadline</div>
+    <article style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; gap: 14px; padding: 16px; align-items: flex-start">
+        <div style="flex: none; width: 60px; height: 60px; border-radius: 6px; background: #e8ecea; color: #3c4c55; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg></div>
+        <div><h2 style="margin: 0; font-size: 18px; line-height: 1.25; font-weight: 750">Surface mold on caulk</h2><div style="font-size: 14px; color: #3c4c55; font-weight: 600; margin-top: 4px">Usually yours to clean</div></div>
+      </div>
+      <p style="margin: 0; padding: 0 16px 14px; font-size: 14px; line-height: 1.5; color: #2c3a42">Mold only on top of tile, grout or caulk in good shape is usually yours to clean. If the caulk is damaged or there's mold behind it, that's the landlord's to fix.</p>
+      <div style="padding: 0 16px 16px; display: flex; flex-wrap: wrap; gap: 8px"><button style="min-height: 44px; padding: 8px 14px; border-radius: 20px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">The caulk is damaged</button><button style="min-height: 44px; padding: 8px 14px; border-radius: 20px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">It keeps coming back</button><button style="min-height: 44px; padding: 8px 14px; border-radius: 20px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">How to clean it safely</button></div>
+    </article>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; font-weight: 700; color: #4b5b64">No violation: the facts rule it out</div>
+    <article style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; gap: 14px; padding: 16px; align-items: flex-start">
+        <div style="flex: none; width: 60px; height: 60px; border-radius: 6px; background: #e2ece6; color: #22513b; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></div>
+        <div><h2 style="margin: 0; font-size: 18px; line-height: 1.25; font-weight: 750">Apartment below 68°F</h2><div style="font-size: 14px; color: #3c4c55; font-weight: 600; margin-top: 4px">Not a violation right now</div></div>
+      </div>
+      <p style="margin: 0; padding: 0 16px 12px; font-size: 14px; line-height: 1.5; color: #2c3a42">During the day, heat to 68°F is required only when it's below 55°F outside. It's 58°F in Central Park right now. From 10 p.m. to 6 a.m., 62°F is required whatever the weather.</p>
+      <blockquote style="margin: 0 16px 6px; padding: 8px 0 8px 14px; border-left: 3px solid #cdd7d1; font-family: 'Source Serif 4', Georgia, serif; font-size: 14px; line-height: 1.55; color: #2c3a42">“…at least sixty-eight degrees Fahrenheit whenever the outside temperature falls below fifty-five degrees”</blockquote>
+      <div style="padding: 6px 16px 14px; font-size: 13px; color: #22513b">✓ Checked against <a href="#" style="white-space: nowrap">NYC Admin Code § 27-2029</a></div>
+      <div style="padding: 0 16px 16px"><button style="min-height: 44px; padding: 8px 14px; border-radius: 20px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Check again tonight</button></div>
+    </article>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; font-weight: 700; color: #4b5b64">Not settled: the law doesn't decide it</div>
+    <article style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; gap: 14px; padding: 16px; align-items: flex-start">
+        <div style="flex: none; width: 60px; height: 60px; border-radius: 6px; background: #e8ecea; color: #3c4c55; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800">?</div>
+        <div><h2 style="margin: 0; font-size: 18px; line-height: 1.25; font-weight: 750">Lukewarm water after midnight</h2><div style="font-size: 14px; color: #3c4c55; font-weight: 600; margin-top: 4px">The law doesn't settle this one</div></div>
+      </div>
+      <p style="margin: 0; padding: 0 16px 12px; font-size: 14px; line-height: 1.5; color: #2c3a42">The 120°F rule covers 6 a.m. to midnight. The law isn't clear about warm-but-not-hot water overnight, so I won't guess. An HPD inspector or a lawyer can decide.</p>
+      <div style="background: #f2f5f2; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <div style="font-weight: 700; font-size: 13px">What you can still do</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px">
+          <button style="min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Start a temperature log</button>
+          <button style="min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Report it to 311</button>
+          <a href="tel:2125773300" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px; text-decoration: none">Call Legal Aid, free</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1330,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

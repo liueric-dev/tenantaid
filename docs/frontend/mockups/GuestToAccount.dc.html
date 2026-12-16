@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guest to signed in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 760px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#2e6a4e"/><path d="M8 15 16 8l8 7v9H8z" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linejoin="round"/><path d="m12.5 18.5 2.6 2.6 4.6-5" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-weight: 700; font-size: 17px">TenantAid</span>
+    </div>
+    <span aria-label="Signed in as Maria Rivera" style="width: 44px; height: 44px; border-radius: 22px; background: #dfe7e2; color: #22513b; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center">MR</span>
+  </header>
+
+  <main style="flex: 1; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 18px">
+    <div>
+      <h1 style="margin: 0; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em">Welcome, Maria</h1>
+      <p style="margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: #2c3a42">You have 2 issues saved in this browser. Move them to your account to see them on any device.</p>
+    </div>
+
+    <ul style="margin: 0; padding: 0; list-style: none; background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <li style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e3e9e5">
+        <span style="flex: none; width: 36px; height: 36px; border-radius: 5px; background: #b42d26; color: #fff; font-weight: 800; font-size: 19px; display: flex; align-items: center; justify-content: center">C</span>
+        <span style="flex: 1"><span style="display: block; font-weight: 700; font-size: 15px">Hot water below 120°F</span><span style="display: block; font-size: 13px; color: #3c4c55">Letter, 311 number, 2 photos</span></span>
+      </li>
+      <li style="display: flex; gap: 12px; align-items: center; padding: 12px 14px">
+        <span style="flex: none; width: 36px; height: 36px; border-radius: 5px; background: #8f5c0f; color: #fff; font-weight: 800; font-size: 19px; display: flex; align-items: center; justify-content: center">B</span>
+        <span style="flex: 1"><span style="display: block; font-weight: 700; font-size: 15px">Mold in the bathroom</span><span style="display: block; font-size: 13px; color: #3c4c55">Letter sent Dec 3, 1 photo</span></span>
+      </li>
+    </ul>
+
+    <button style="min-height: 52px; border-radius: 10px; border: none; background: #2e6a4e; color: #fbfcfb; font-size: 16px; font-weight: 700">Move them to my account</button>
+    <button style="min-height: 44px; border: none; background: transparent; color: #22513b; font-size: 15px; font-weight: 600">Keep them only in this browser</button>
+    <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #3c4c55">Their photos are already in TenantAid's private storage; moving links them to your account. Nothing else changes.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

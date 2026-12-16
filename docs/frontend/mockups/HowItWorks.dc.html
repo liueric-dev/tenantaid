@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How TenantAid works</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #cdd7d1;border-radius:10px;background:#fbfcfb;font-size:15px}
+.t th,.t td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #e3e9e5;line-height:1.45}
+.t thead th{font-size:13px;font-weight:700;color:#3c4c55;background:#eef2ef}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; min-height: 100vh">
+  <header style="border-bottom: 1px solid #dbe3de; background: #fbfcfb">
+    <div style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+      <a href="DesktopHome.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1c2a33">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#2e6a4e"/><path d="M8 15 16 8l8 7v9H8z" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linejoin="round"/><path d="m12.5 18.5 2.6 2.6 4.6-5" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span style="font-weight: 700; font-size: 17px">TenantAid</span>
+      </a>
+      <nav style="display: flex; gap: 20px; font-size: 15px; font-weight: 600"><a href="HowItWorks.dc.html" aria-current="page" style="text-decoration: none; color: #1c2a33">How it works</a><a href="https://github.com/liueric-dev/tenantaid" style="text-decoration: none">Code on GitHub</a></nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1120px; margin: 0 auto; padding: 56px 24px 80px; display: flex; flex-direction: column; gap: 64px">
+    <section style="max-width: 760px">
+      <h1 style="margin: 0; font-size: 46px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em">How TenantAid works</h1>
+      <p style="margin: 20px 0 0; font-size: 19px; line-height: 1.55; color: #2c3a42">An AI model works out what problem you're describing. You confirm it. Then code, not AI, looks up what NYC housing law says: the violation class, the landlord's deadline and the exact words of the law. This page shows every step, how well it works as measured, and where it falls short.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 20px">
+      <h2 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">From your words to the law</h2>
+      <ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+        <li style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 800; color: #22513b">1 · You</span>
+          <span style="font-size: 17px; font-weight: 700">Describe it, and add photos if you like</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #3c4c55">Photos are kept with their date and place as evidence. The copy the AI reads has location and phone details removed.</span>
+        </li>
+        <li style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 800; color: #3c4c55">2 · AI model</span>
+          <span style="font-size: 17px; font-weight: 700">Works out which of 8 problems you mean</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #3c4c55">DeepSeek reads your description, or your photo if that's all you send, and asks only the questions that change the outcome.</span>
+        </li>
+        <li style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 800; color: #22513b">3 · You</span>
+          <span style="font-size: 17px; font-weight: 700">Confirm what you see</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #3c4c55">Nothing is saved until you say yes. The model's mistakes are mostly problems that aren't there, and you know your apartment.</span>
+        </li>
+        <li style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 800; color: #3c4c55">4 · City records</span>
+          <span style="font-size: 17px; font-weight: 700">Your building's facts</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #3c4c55">Year built, size, owner and open HPD violations come from NYC Open Data.</span>
+        </li>
+        <li style="background: #e2ece6; border: 1px solid #b5c9bd; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 800; color: #22513b">5 · Code, no AI</span>
+          <span style="font-size: 17px; font-weight: 700">The law decides the outcome</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #2c3a42">The problem and the facts select one row of a 92-row decision table, built from the Housing Maintenance Code and HPD's records. It sets the class and the deadline.</span>
+        </li>
+        <li style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 800; color: #3c4c55">6 · Checked quotes</span>
+          <span style="font-size: 17px; font-weight: 700">The law, word for word</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #3c4c55">Each row's explanation was written once from its own law sections. A quote is kept only if it appears word for word and a second check agrees it supports the claim.</span>
+        </li>
+        <li style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 800; color: #3c4c55">7 · Code</span>
+          <span style="font-size: 17px; font-weight: 700">Letter and 311 text</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #3c4c55">Filled in from the checked results. You read it and send it yourself.</span>
+        </li>
+        <li style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 800; color: #3c4c55">8 · Code, then AI</span>
+          <span style="font-size: 17px; font-weight: 700">Case file from HPD's records</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #3c4c55">Code matches your problems to HPD violations and counts neighbours' complaints. The AI writes only the summary; a summary with a number that isn't in the facts is replaced by a template.</span>
+        </li>
+      </ol>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 20px">
+      <div style="max-width: 760px">
+        <h2 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">How well it works</h2>
+        <p style="margin: 10px 0 0; font-size: 16px; line-height: 1.55; color: #2c3a42">Measured on a frozen test set: 179 photos whose labels were reviewed by hand and locked on November 21, 2026, before any app code existed. Half show no problem or a look-alike, so false alarms count.</p>
+      </div>
+      <table class="t">
+        <thead><tr><th scope="col" style="width: 52%">Measure</th><th scope="col" style="width: 20%">Result</th><th scope="col" style="width: 28%">What it means</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight: 600">Photos exactly right, AI model alone</th><td style="font-weight: 800; font-size: 17px">119 of 175 (68%)</td><td style="color: #3c4c55">Why the confirm step exists</td></tr>
+          <tr><th scope="row" style="font-weight: 600">With a tenant who answers truthfully (simulated)</th><td style="font-weight: 800; font-size: 17px">158 of 175 (90%)</td><td style="color: #3c4c55">An upper bound, from saved answers</td></tr>
+          <tr><th scope="row" style="font-weight: 600">False alarms on photos with no problem</th><td style="font-weight: 800; font-size: 17px">13 of 66</td><td style="color: #3c4c55">Caught when you say no</td></tr>
+          <tr><th scope="row" style="font-weight: 600">Real problems the model missed</th><td style="font-weight: 800; font-size: 17px">17 photos</td><td style="color: #3c4c55">Confirming can't fix these</td></tr>
+          <tr><th scope="row" style="font-weight: 600">Quotes found word for word in the law</th><td style="font-weight: 800; font-size: 17px">258 of 259</td><td style="color: #3c4c55">18 more removed as not supporting the claim</td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; max-width: 760px; font-size: 15px; line-height: 1.55; color: #3c4c55">The hackathon version used Gemini and got 147 of 175 right on its own. TenantAid switched to DeepSeek because it costs far less. If tenants answer truthfully, confirming would put it at 158 (90%), above Gemini; it can't recover the 17 the model missed. Since then, text became the main way to report, so photos matter less. <a href="https://github.com/liueric-dev/tenantaid">Full results and scoring rules</a></p>
+    </section>
+
+    <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800">Safety in the chat</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2c3a42">If a message is about a threat, a lockout or self-harm, you get a fixed message with the right numbers (911, the city's lockout steps, 988), never the model's own words. In testing, all 13 such messages were caught, including typos and slang. Off-topic questions and attempts to override the rules get a fixed reply. Questions about withholding rent or suing get the law, its risks and free legal-aid numbers.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800">Your data</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2c3a42">Photos you add are kept in TenantAid's private storage with their date and place, as evidence; there's no way to delete them yet. When DeepSeek, a third-party AI service, reads a photo, it gets a copy without location or phone details. Your building address is sent to it when you ask a question or build a case file. TenantAid never contacts your landlord or 311 for you. Your issues are kept in your browser unless you sign in. Please photograph the problem, not people.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800">Cost</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2c3a42">About $0.0013 to read a photo and $0.0024 to answer a question. Letters cost nothing; they're filled in by code. Per-person hourly limits and a $10 daily cap for the whole app keep it free to use.</p>
+      </div>
+    </section>
+
+    <section style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 800">What it can't do</h2>
+      <ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.7; color: #2c3a42">
+        <li>It gives information from NYC housing law, not legal advice, and it can't represent you.</li>
+        <li>It checks eight repair problems, and answers other questions only from the law it has. Some situations, like NYCHA apartments and one- or two-family houses, the law leaves unsettled, and the app says so instead of guessing.</li>
+        <li>It can miss a problem in a photo. If you see one it didn't, describe it in words.</li>
+        <li>It only sees HPD's public records, which can lag by days.</li>
+      </ul>
+      <p style="margin: 4px 0 0; font-size: 15px; line-height: 1.55">Free legal help: Legal Aid Society <a href="tel:2125773300">212-577-3300</a>, Legal Services NYC <a href="tel:9176614500">917-661-4500</a>, or call 311 and ask for the Tenant Helpline.</p>
+    </section>
+    <footer style="border-top: 1px solid #dbe3de; padding-top: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px; color: #3c4c55">
+      <span>Built by Eric · Python, FastAPI, NYC Open Data, DeepSeek behind one model client</span>
+      <a href="https://github.com/liueric-dev/tenantaid">liueric-dev/tenantaid on GitHub</a>
+    </footer>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2280}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

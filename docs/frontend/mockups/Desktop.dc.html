@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop case view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-bottom: 1px solid #dbe3de; background: #fbfcfb">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#2e6a4e"/><path d="M8 15 16 8l8 7v9H8z" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linejoin="round"/><path d="m12.5 18.5 2.6 2.6 4.6-5" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-weight: 700; font-size: 17px">TenantAid</span>
+    </div>
+    <button aria-label="Your account" style="width: 40px; height: 40px; border-radius: 20px; border: none; background: #dfe7e2; color: #22513b; font-weight: 700">MR</button>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+    <nav aria-label="Your issues" style="flex: 1 1 240px; max-width: 280px; padding: 20px 16px; border-right: 1px solid #dbe3de; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box">
+      <div style="font-size: 13px; color: #4b5b64; padding: 0 4px 6px">Apt 4B · 39-06 114th St, Corona, Queens</div>
+      <button style="min-height: 44px; border-radius: 10px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-weight: 600; font-size: 14px; text-align: left; padding: 0 14px">+ New issue</button>
+      <div style="font-size: 13px; font-weight: 700; color: #4b5b64; margin: 12px 4px 4px">Open</div>
+      <a href="#" aria-current="page" style="display: flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; background: #e2ece6; border-radius: 10px; padding: 10px 12px">
+        <span style="flex: none; width: 26px; height: 26px; border-radius: 4px; background: #b42d26; color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center">C</span>
+        <span><span style="display: block; font-weight: 700; font-size: 14px">Hot water</span><span style="display: block; font-size: 12px; color: #4b5b64">5 days since 311 complaint</span></span>
+      </a>
+      <a href="#" style="display: flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; border-radius: 10px; padding: 10px 12px">
+        <span style="flex: none; width: 26px; height: 26px; border-radius: 4px; background: #8f5c0f; color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center">B</span>
+        <span><span style="display: block; font-weight: 600; font-size: 14px">Mold</span><span style="display: block; font-size: 12px; color: #4b5b64">Next: file with 311</span></span>
+      </a>
+      <div style="font-size: 13px; font-weight: 700; color: #4b5b64; margin: 12px 4px 4px">Fixed</div>
+      <a href="#" style="display: block; text-decoration: none; color: inherit; border-radius: 10px; padding: 10px 12px">
+        <div style="font-weight: 600; font-size: 14px; color: #3c4c55">Mice in the kitchen</div>
+        <div style="font-size: 12px; color: #4b5b64; margin-top: 2px">Fixed Oct 2</div>
+      </a>
+    </nav>
+
+    <main style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column">
+      <div style="flex: 1; padding: 28px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 720px; width: 100%; margin: 0 auto; box-sizing: border-box">
+        <div style="max-width: 560px; font-size: 16px; line-height: 1.55">Welcome back. It's been 5 days since you filed with 311 about the hot water, and HPD's records don't show an inspection yet.</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button style="min-height: 44px; padding: 8px 14px; border-radius: 20px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">HPD hasn't come. What now?</button>
+        </div>
+        <div style="align-self: flex-end; max-width: 420px; background: #dfe9e3; border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 15px; line-height: 1.45">Can I stop paying rent until the hot water is fixed?</div>
+        <div style="max-width: 560px; font-size: 16px; line-height: 1.55">The law gives you ways to press for the repair: written notice, a 311 complaint, and an HP action in Housing Court, where a judge can order it. Withholding rent carries risk, including being taken to court for nonpayment.</div>
+        <div style="max-width: 560px; background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5">A free tenant lawyer can look at your situation: Legal Aid Society 212-577-3300, or Legal Services NYC 917-661-4500, or call 311 and ask for the Tenant Helpline.</div>
+      </div>
+      <div style="padding: 12px 32px 24px; max-width: 720px; width: 100%; margin: 0 auto; box-sizing: border-box">
+        <div style="display: flex; align-items: center; gap: 8px; background: #fbfcfb; border: 1px solid #7d8d96; border-radius: 14px; padding: 6px 6px 6px 8px">
+          <button aria-label="Add a photo" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: none; background: #e2ece6; color: #22513b; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          <label style="flex: 1; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message</span><input placeholder="Ask about this issue" style="flex: 1; min-width: 0; border: none; background: transparent; font: inherit; font-size: 15px; color: #1c2a33; outline: none; padding: 10px 4px"></label>
+          <button aria-label="Send" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: none; background: #2e6a4e; color: #fbfcfb; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </div>
+      </div>
+    </main>
+
+    <aside aria-label="Issue details" style="flex: 1 1 320px; max-width: 400px; border-left: 1px solid #dbe3de; background: #fbfcfb; padding: 20px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box">
+      <div>
+        <div style="display: flex; gap: 12px; align-items: center">
+          <span style="flex: none; width: 48px; height: 48px; border-radius: 6px; background: #b42d26; color: #fff; font-weight: 800; font-size: 26px; display: flex; align-items: center; justify-content: center">C</span>
+          <div><h1 style="margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em">Hot water below 120°F</h1><div style="font-size: 13px; color: #8e231e; font-weight: 600; margin-top: 2px">Immediately hazardous</div></div>
+        </div>
+        <div style="font-size: 13px; color: #3c4c55; margin-top: 10px; line-height: 1.45"><span style="font-weight: 800; font-size: 15px">Must be fixed right away</span>: no grace period once HPD posts a notice</div>
+        <blockquote style="margin: 12px 0 0; padding: 4px 0 4px 12px; border-left: 3px solid #cdd7d1; font-family: 'Source Serif 4', Georgia, serif; font-size: 13px; line-height: 1.5; color: #2c3a42">“…with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit…”</blockquote>
+        <div style="font-size: 12px; color: #22513b; margin-top: 6px">✓ Quote checked against <a href="#">§ 27-2031</a> · decided by rule EO-064, not AI</div>
+      </div>
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 14px; font-weight: 700">Timeline</h2>
+        <div style="font-size: 13px; line-height: 1.9; color: #2c3a42">Dec 15 · Reported here<br>Dec 16 · Letter sent<br>Dec 16 · 311 complaint filed<br><span style="font-weight: 700">Today, Dec 21 · no inspection in HPD records yet</span></div>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 14px; font-weight: 700">Documents</h2>
+        <a href="#" style="font-size: 14px">Letter to your landlord</a>
+        <a href="#" style="font-size: 14px">311 complaint text</a>
+        <button style="align-self: flex-start; min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px; font-weight: 600">Build case file</button>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0; font-size: 14px; font-weight: 700">Your building</h2>
+        <div style="font-size: 13px; line-height: 1.6; color: #2c3a42">Owner: 39-06 114 St Realty LLC<br>Built 1965 · 70 units · rent-stabilized<br>17 open HPD violations: 7 B, 10 C<br>9 mold complaints from 6 apartments in 2 years</div>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

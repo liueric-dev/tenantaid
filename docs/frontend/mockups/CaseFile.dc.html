@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Case file on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:8px 6px;text-align:left;border-bottom:1px solid #e3e9e5;vertical-align:top}
+.t thead th{font-weight:700;color:#3c4c55}
+.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 1090px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #dbe3de">
+    <a href="Tracking.dc.html" aria-label="Back to the issue" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1c2a33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div style="flex: 1"><div style="font-weight: 700; font-size: 16px">Case file</div><div style="font-size: 12px; color: #4b5b64">Apt 4B · prepared Dec 15, 2026</div></div>
+  </header>
+
+  <main style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+    <div role="status" style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #3c4c55">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2e6a4e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+      Built from HPD's public records
+    </div>
+
+    <section style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em">39-06 114th St, Apt 4B</h1>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2c3a42">You documented mold. HPD found the same kind of problem in apartment 3F on Oct 6, and it appears to be still open. In the last two years, 6 apartments filed 9 complaints about mold.</p>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 10px"><div style="font-size: 22px; font-weight: 800">1</div><div style="font-size: 12px; color: #3c4c55; line-height: 1.35">open mold violation, apt 3F</div></div>
+      <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 10px"><div style="font-size: 22px; font-weight: 800">6</div><div style="font-size: 12px; color: #3c4c55; line-height: 1.35">apartments with mold complaints</div></div>
+      <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 10px; padding: 10px"><div style="font-size: 22px; font-weight: 800">9</div><div style="font-size: 12px; color: #3c4c55; line-height: 1.35">mold complaints in 2 years</div></div>
+    </div>
+
+    <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <details open style="border-bottom: 1px solid #e3e9e5">
+        <summary style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700">Mold in HPD's record<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></summary>
+        <div style="padding: 0 16px 14px; display: flex; flex-direction: column; gap: 8px">
+          <table class="t">
+            <thead><tr><th scope="col" style="width: 30%">Inspected</th><th scope="col" style="width: 16%">Class</th><th scope="col" style="width: 18%">Apt</th><th scope="col" style="width: 36%">Open</th></tr></thead>
+            <tbody><tr><td>Oct 6, 2026</td><td style="font-weight: 800; color: #8e231e">C</td><td>3F, not yours</td><td>Yes, appears overdue by 49 days</td></tr></tbody>
+          </table>
+          <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #3c4c55">"Appears overdue" counts from the inspection date. The legal deadline runs from HPD's notice to the owner, which isn't public, so the real date may be later.</p>
+        </div>
+      </details>
+      <details style="border-bottom: 1px solid #e3e9e5"><summary style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700">The pattern in the building<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary></details>
+      <details style="border-bottom: 1px solid #e3e9e5"><summary style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700">What you documented<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary></details>
+      <details style="border-bottom: 1px solid #e3e9e5"><summary style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700">Who is responsible<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary></details>
+      <details style="border-bottom: 1px solid #e3e9e5"><summary style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700">Timeline<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary></details>
+      <details style="border-bottom: 1px solid #e3e9e5"><summary style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700">What to bring to Housing Court<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary></details>
+      <details><summary style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700">Sources and limits<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary></details>
+    </div>
+
+    <div style="display: flex; gap: 8px">
+      <button style="flex: 1; min-height: 48px; border-radius: 10px; border: none; background: #2e6a4e; color: #fbfcfb; font-size: 15px; font-weight: 700">Download PDF</button>
+      <button style="flex: 1; min-height: 48px; border-radius: 10px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 15px; font-weight: 600">Print</button>
+    </div>
+    <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #3c4c55">A draft to help you organize your evidence. It isn't legal advice, and nothing has been sent to anyone. Free legal help: Legal Aid Society <a href="tel:2125773300">212-577-3300</a>.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1090}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your issues</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#2e6a4e"/><path d="M8 15 16 8l8 7v9H8z" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linejoin="round"/><path d="m12.5 18.5 2.6 2.6 4.6-5" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-weight: 700; font-size: 17px; letter-spacing: -0.01em">TenantAid</span>
+    </div>
+    <button aria-label="Your account" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #dfe7e2; color: #22513b; font-weight: 700; font-size: 15px">MR</button>
+  </header>
+
+  <main style="flex: 1; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 18px">
+    <div>
+      <h1 style="margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em">Your issues</h1>
+      <div style="display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: #4b5b64">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/></svg>
+        <span>39-06 114th St, Apt 4B, Corona, Queens</span>
+      </div>
+    </div>
+
+    <div style="background: #fbfcfb; border: 1px solid #7d8d96; border-radius: 14px; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 8px">
+      <label style="font-size: 14px; font-weight: 600" for="newissue">Something new?</label>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <input id="newissue" placeholder="Describe it or add a photo" style="flex: 1; min-width: 0; border: none; background: transparent; font: inherit; font-size: 15px; color: #1c2a33; outline: none; padding: 8px 0">
+        <button aria-label="Add a photo" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: none; background: #e2ece6; color: #22513b; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #55656e">I'll start a new issue, or add it to one you have.</p>
+    </div>
+
+    <section aria-label="Open issues" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 700; color: #4b5b64">Open</h2>
+      <a href="Tracking.dc.html" style="display: block; text-decoration: none; color: inherit; background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 14px; overflow: hidden">
+        <div style="padding: 14px 16px; display: flex; gap: 12px; align-items: center">
+          <span style="flex: none; width: 42px; height: 42px; border-radius: 6px; background: #b42d26; color: #fbfcfb; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px">C</span>
+          <div style="flex: 1; min-width: 0">
+            <div style="font-weight: 700; font-size: 16px">Hot water below 120°F</div>
+            <div style="font-size: 13px; color: #4b5b64; margin-top: 2px">5 days since your 311 complaint</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7d8d96" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </div>
+        <div style="background: #e8ecea; padding: 10px 16px; font-size: 13px; color: #2c3a42; font-weight: 600">Next: wait for HPD's inspection</div>
+      </a>
+      <a href="CaseThread.dc.html" style="display: block; text-decoration: none; color: inherit; background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 14px; overflow: hidden">
+        <div style="padding: 14px 16px; display: flex; gap: 12px; align-items: center">
+          <span style="flex: none; width: 42px; height: 42px; border-radius: 6px; background: #8f5c0f; color: #fbfcfb; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px">B</span>
+          <div style="flex: 1; min-width: 0">
+            <div style="font-weight: 700; font-size: 16px">Mold in the bathroom</div>
+            <div style="font-size: 13px; color: #4b5b64; margin-top: 2px">Letter sent Dec 3 · 311 not filed yet</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7d8d96" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </div>
+        <div style="background: #f6ecd9; padding: 10px 16px; font-size: 13px; color: #5c3c08; font-weight: 600">Next: file it with 311</div>
+      </a>
+    </section>
+
+    <section aria-label="Fixed issues" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 700; color: #4b5b64">Fixed</h2>
+      <div style="padding: 12px 16px; border-radius: 14px; border: 1px solid #dbe3de; display: flex; justify-content: space-between; align-items: center">
+        <div>
+          <div style="font-weight: 600; font-size: 15px; color: #3c4c55">Mice in the kitchen</div>
+          <div style="font-size: 13px; color: #55656e; margin-top: 2px">Fixed Oct 2</div>
+        </div>
+        <span style="font-size: 12px; font-weight: 600; color: #4b5b64; background: #e8ecea; border-radius: 6px; padding: 3px 8px">Fixed</span>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

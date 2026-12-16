@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notice card: current vs official form</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+</style>
+</helmet>
+<div style="width: 960px; height: 560px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; padding: 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: start">
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 14px; font-weight: 700; color: #3c4c55">Current: a card</div>
+    <article style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; gap: 14px; padding: 16px 16px 12px; align-items: flex-start">
+        <div style="flex: none; width: 64px; height: 64px; border-radius: 6px; background: #b42d26; color: #fbfcfb; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-size: 36px; font-weight: 800; line-height: 1">C</span><span style="font-size: 11px; font-weight: 700; margin-top: 2px">Class</span></div>
+        <div><h2 style="margin: 0; font-size: 19px; line-height: 1.2; font-weight: 750">Hot water below 120°F</h2><div style="font-size: 14px; color: #8e231e; font-weight: 600; margin-top: 4px">Immediately hazardous</div><div style="font-size: 13px; color: #3c4c55; margin-top: 4px">Your reading: 104°F at a sink, 7:40 p.m.</div></div>
+      </div>
+      <div style="margin: 0 16px; padding: 12px 0; border-top: 1px solid #e3e9e5"><div style="font-size: 26px; font-weight: 800; letter-spacing: -0.02em">No grace period</div><div style="font-size: 14px; line-height: 1.45; color: #3c4c55; margin-top: 4px">Once an HPD inspector confirms it and posts a violation notice, the city can fine your landlord for every day it isn't fixed.</div></div>
+      <blockquote style="margin: 4px 16px 0; padding: 10px 0 10px 14px; border-left: 3px solid #cdd7d1; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; line-height: 1.55; color: #2c3a42">“…with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit…”</blockquote>
+      <div style="padding: 8px 16px 14px; font-size: 13px; color: #22513b">✓ Quote checked against <a href="#">NYC Admin Code § 27-2031</a></div>
+    </article>
+    <p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #3c4c55">Reads like part of the app. Fast to scan on a phone.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 14px; font-weight: 700; color: #3c4c55">Variant: an official form</div>
+    <article style="background: #fdfdf9; border: 1.5px solid #1c2a33; border-radius: 2px; position: relative">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1.5px solid #1c2a33">
+        <span style="font-size: 13px; font-weight: 800; letter-spacing: 0.08em; font-variant: small-caps">Notice of condition</span>
+        <span style="font-size: 12px; color: #3c4c55">TenantAid · Dec 15, 2026</span>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: 116px minmax(0, 1fr)">
+        <dt style="padding: 10px 14px; border-bottom: 1px solid #c3ccc6; border-right: 1px solid #c3ccc6; font-size: 12px; font-variant: small-caps; letter-spacing: 0.04em; color: #3c4c55">Condition</dt>
+        <dd style="margin: 0; padding: 10px 108px 10px 14px; border-bottom: 1px solid #c3ccc6; font-size: 16px; font-weight: 700">Hot water below 120°F</dd>
+        <dt style="padding: 10px 14px; border-bottom: 1px solid #c3ccc6; border-right: 1px solid #c3ccc6; font-size: 12px; font-variant: small-caps; letter-spacing: 0.04em; color: #3c4c55">Observed</dt>
+        <dd style="margin: 0; padding: 10px 108px 10px 14px; border-bottom: 1px solid #c3ccc6; font-size: 14px">104°F at a sink, 7:40 p.m.</dd>
+        <dt style="padding: 10px 14px; border-bottom: 1px solid #c3ccc6; border-right: 1px solid #c3ccc6; font-size: 12px; font-variant: small-caps; letter-spacing: 0.04em; color: #3c4c55">Time to fix</dt>
+        <dd style="margin: 0; padding: 10px 108px 10px 14px; border-bottom: 1px solid #c3ccc6; font-size: 14px; line-height: 1.45"><span style="font-weight: 800; font-size: 16px">No grace period.</span> Daily fines from the day HPD posts a notice.</dd>
+        <dt style="padding: 10px 14px; border-right: 1px solid #c3ccc6; font-size: 12px; font-variant: small-caps; letter-spacing: 0.04em; color: #3c4c55">Law</dt>
+        <dd style="margin: 0; padding: 10px 14px; font-family: 'Source Serif 4', Georgia, serif; font-size: 14px; line-height: 1.55; color: #2c3a42">“…with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit…”<div style="font-family: 'Public Sans', system-ui, sans-serif; font-size: 12px; color: #22513b; margin-top: 6px">✓ Checked against <a href="#">§ 27-2031</a></div></dd>
+      </dl>
+      <div aria-label="Class C, immediately hazardous" style="position: absolute; top: 46px; right: 14px; width: 84px; height: 84px; border: 3px solid #b42d26; border-radius: 50%; color: #b42d26; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-8deg); background: rgba(253, 253, 249, 0.9)">
+        <span style="font-size: 10px; font-weight: 800; letter-spacing: 0.06em">CLASS</span>
+        <span style="font-size: 34px; font-weight: 800; line-height: 1">C</span>
+        <span style="font-size: 9px; font-weight: 700; text-align: center; line-height: 1.1">IMMEDIATELY<br>HAZARDOUS</span>
+      </div>
+    </article>
+    <p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #3c4c55">More character, and it echoes the papers tenants get from HPD. Risk: it can be mistaken for an official HPD notice, so it needs the TenantAid name in its header.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

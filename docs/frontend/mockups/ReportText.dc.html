@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report by describing it</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 1860px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #dbe3de">
+    <a href="HomeCases.dc.html" aria-label="Back to your issues" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1c2a33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div style="font-weight: 700; font-size: 16px">New issue</div>
+  </header>
+
+  <main style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="align-self: flex-end; max-width: 280px; background: #dfe9e3; border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 15px; line-height: 1.45">The hot water's been lukewarm since Saturday</div>
+
+    <div style="max-width: 330px; font-size: 15px; line-height: 1.5">That sounds like a hot water problem. A few questions, so I can check what the law says about your situation.</div>
+
+    <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 16px">
+      <div style="font-weight: 700; font-size: 15px">Confirm what's happening</div>
+      <div role="group" aria-label="What's the problem?" style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 14px">What's the problem?</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button aria-pressed="true" style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 2px solid #2e6a4e; background: #e2ece6; color: #22513b; font-weight: 700; font-size: 14px">Warm, not hot</button>
+          <button aria-pressed="false" style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">No hot water at all</button>
+          <button aria-pressed="false" style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Hot only sometimes</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label for="temp" style="font-size: 14px">Run the hot tap for a minute. What does a thermometer read?</label>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <input id="temp" value="104" inputmode="numeric" style="width: 88px; min-height: 44px; box-sizing: border-box; border: 2px solid #2e6a4e; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 17px; font-weight: 700; color: #1c2a33; background: #fbfcfb">
+          <div role="group" aria-label="Units" style="display: flex; border: 1px solid #7d8d96; border-radius: 8px; overflow: hidden"><button aria-pressed="true" style="min-width: 44px; min-height: 42px; border: none; background: #e2ece6; color: #22513b; font-weight: 700; font-size: 14px">°F</button><button aria-pressed="false" style="min-width: 44px; min-height: 42px; border: none; border-left: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">°C</button></div>
+        </div>
+        <div style="background: #f2f5f2; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 13px; font-weight: 700">No thermometer? Tell me how it feels</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px"><button style="min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 13px">Too hot to keep my hand under</button><button style="min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 13px">Warm</button><button style="min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 13px">Cold</button></div>
+          <div style="font-size: 13px; line-height: 1.45; color: #3c4c55">You can still report it to 311. An HPD inspector measures it.</div>
+        </div>
+      </div>
+      <div role="group" aria-label="Where did you measure?" style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 14px">Where did you measure?</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button aria-pressed="true" style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 2px solid #2e6a4e; background: #e2ece6; color: #22513b; font-weight: 700; font-size: 14px">A sink</button>
+          <button aria-pressed="false" style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">The shower</button>
+        </div>
+      </div>
+      <div role="group" aria-label="When did you measure?" style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 14px">When did you measure?</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button aria-pressed="true" style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 2px solid #2e6a4e; background: #e2ece6; color: #22513b; font-weight: 700; font-size: 14px">Just now, 7:40 p.m.</button>
+          <button aria-pressed="false" style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Another time</button>
+        </div>
+      </div>
+      <button style="min-height: 48px; border-radius: 10px; border: none; background: #2e6a4e; color: #fbfcfb; font-size: 15px; font-weight: 700">Check what the law says</button>
+    </div>
+
+    <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e6a4e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 11 12 4l8 7v9H4z"/></svg>
+      <div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 700">39-06 114th St, Apt 4B</div><div style="font-size: 13px; color: #3c4c55">Building found: 70 units, built 1965</div></div>
+      <a href="Address.dc.html" style="font-size: 14px; padding: 12px 4px; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center">Change</a>
+    </div>
+
+    <article style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; gap: 14px; padding: 16px 16px 12px; align-items: flex-start">
+        <div style="flex: none; width: 64px; height: 64px; border-radius: 6px; background: #b42d26; color: #fbfcfb; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-size: 36px; font-weight: 800; line-height: 1">C</span><span style="font-size: 11px; font-weight: 700; margin-top: 2px">Class</span></div>
+        <div><h2 style="margin: 0; font-size: 19px; line-height: 1.2; font-weight: 750">Hot water below 120°F</h2><div style="font-size: 14px; color: #8e231e; font-weight: 600; margin-top: 4px">Immediately hazardous</div><div style="font-size: 13px; color: #3c4c55; margin-top: 4px">Your reading: 104°F at a sink, 7:40 p.m.</div></div>
+      </div>
+      <div style="margin: 0 16px; padding: 12px 0; border-top: 1px solid #e3e9e5"><div style="font-size: 24px; font-weight: 800; letter-spacing: -0.02em">Must be fixed right away</div><div style="font-size: 14px; line-height: 1.45; color: #3c4c55; margin-top: 4px">The law gives no grace period. Once an inspector from HPD (the city's housing agency) posts a violation notice, fines can run every day. For a first violation, the landlord clears them by fixing it within 24 hours and paying $250.</div></div>
+      <blockquote style="margin: 4px 16px 0; padding: 10px 0 10px 14px; border-left: 3px solid #cdd7d1; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; line-height: 1.55; color: #2c3a42">“…with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit…”</blockquote>
+      <div style="padding: 8px 16px 12px; font-size: 13px; color: #22513b">✓ Quote checked against <a href="#" style="white-space: nowrap">NYC Admin Code § 27-2031</a></div>
+      <div style="margin: 0 16px; padding: 10px 0 12px; border-top: 1px solid #e3e9e5; font-size: 13px; color: #3c4c55"><span style="font-weight: 700">Decided by rule, not AI</span> · rule EO-064</div>
+    </article>
+
+    <div style="background: #e2ece6; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 10px; align-items: flex-start">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22513b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <div><div style="font-size: 15px; font-weight: 700; color: #1c3a2c">Add a photo for your records</div><div style="font-size: 14px; line-height: 1.45; color: #2c3a42; margin-top: 2px">A photo of the thermometer in the water, with the date it was taken, helps if this goes to HPD or to court.</div></div>
+      </div>
+      <div style="display: flex; gap: 8px"><a href="Evidence.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #22513b; background: #fbfcfb; color: #22513b; font-size: 14px; font-weight: 600; text-decoration: none">Add a photo</a><button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Later</button></div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <a href="Letter.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #2e6a4e; color: #fbfcfb; font-size: 14px; font-weight: 600; text-decoration: none">Report it to 311 (I'll give you the words)</a>
+      <a href="Letter.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px; text-decoration: none">Draft the letter</a>
+      <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">What are my rights?</button>
+    </div>
+  </main>
+
+  <footer style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 8px; background: #fbfcfb; border: 1px solid #7d8d96; border-radius: 14px; padding: 6px 6px 6px 8px">
+      <button aria-label="Add a photo" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: none; background: #e2ece6; color: #22513b; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <label style="flex: 1; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message</span><input placeholder="Ask about this issue" style="flex: 1; min-width: 0; border: none; background: transparent; font: inherit; font-size: 15px; color: #1c2a33; outline: none; padding: 10px 4px"></label>
+      <button aria-label="Send" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: none; background: #2e6a4e; color: #fbfcfb; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+    <p style="margin: 0; text-align: center; font-size: 12px; color: #55656e">Information from NYC housing law, not legal advice.</p>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

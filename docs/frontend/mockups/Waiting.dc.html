@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Waiting states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 0.9s linear infinite}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 690px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; padding: 20px 16px; display: flex; flex-direction: column; gap: 28px">
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">While a photo is read (about 4 seconds)</h2>
+    <div role="status" aria-live="polite" style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e6a4e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Photo saved as evidence</div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700"><span class="spin" aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #2e6a4e; border-right-color: transparent; margin: 1px"></span>Looking for problems in the photo</div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 15px; color: #3c4c55"><span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid #b5c1ba; margin: 1px; box-sizing: border-box"></span>Looking up your building</div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Taking longer than usual (after 10 seconds)</h2>
+    <div role="status" style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700"><span class="spin" aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #2e6a4e; border-right-color: transparent; margin: 1px"></span>Still looking up your building</div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3c4c55">The city's records are slow right now. Your answer won't be lost; I'll show it as soon as they reply.</p>
+      <button style="align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Continue without building facts</button>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Class known, explanation still loading (rare)</h2>
+    <article style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; gap: 14px; padding: 16px 16px 12px; align-items: flex-start">
+        <div style="flex: none; width: 56px; height: 56px; border-radius: 6px; background: #8f5c0f; color: #fbfcfb; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800">B</div>
+        <div><div style="font-size: 18px; font-weight: 750">Mold, 10 to under 30 sq ft</div><div style="font-size: 14px; color: #7a4e0c; font-weight: 600; margin-top: 4px">Hazardous · 30 days from HPD's notice</div></div>
+      </div>
+      <div aria-hidden="true" style="margin: 0 16px; padding: 12px 0 14px; border-top: 1px solid #e3e9e5; display: flex; flex-direction: column; gap: 8px">
+        <div style="height: 12px; width: 92%; border-radius: 4px; background: #e4eae6"></div>
+        <div style="height: 12px; width: 80%; border-radius: 4px; background: #e4eae6"></div>
+        <div style="height: 12px; width: 64%; border-radius: 4px; background: #e4eae6"></div>
+      </div>
+      <div style="padding: 0 16px 14px; font-size: 13px; color: #3c4c55">Checking the quotes against the law text…</div>
+    </article>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":690}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

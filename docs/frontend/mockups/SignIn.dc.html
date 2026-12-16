@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Save this issue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif">
+  <div aria-hidden="true" style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="height: 44px"></div>
+    <div style="align-self: flex-end; width: 230px; height: 44px; border-radius: 14px; background: #dfe9e3"></div>
+    <div style="width: 300px; height: 60px; border-radius: 6px; background: #e4eae6"></div>
+    <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; height: 230px; display: flex; gap: 14px; padding: 16px; box-sizing: border-box">
+      <div style="width: 64px; height: 64px; border-radius: 6px; background: #b42d26"></div>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div style="height: 18px; width: 80%; background: #e4eae6; border-radius: 4px"></div><div style="height: 14px; width: 50%; background: #e4eae6; border-radius: 4px"></div></div>
+    </div>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(28, 42, 51, 0.45)"></div>
+
+  <section role="dialog" aria-labelledby="save-title" style="position: absolute; left: 0; right: 0; bottom: 0; background: #fbfcfb; border-radius: 18px 18px 0 0; padding: 12px 24px 28px; display: flex; flex-direction: column; gap: 16px">
+    <div style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #cdd7d1"></div>
+    <h2 id="save-title" style="margin: 0; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em">Save this issue</h2>
+    <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3c4c55">Sign in to keep this issue and its timeline in your account, and come back to it from any phone or computer.</p>
+    <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+      <li style="display: flex; gap: 10px; align-items: flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e6a4e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="m5 12 5 5 9-10"/></svg>Come back to it from any device</li>
+      <li style="display: flex; gap: 10px; align-items: flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e6a4e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="m5 12 5 5 9-10"/></svg>Track your letter, 311 complaint and HPD inspection</li>
+      <li style="display: flex; gap: 10px; align-items: flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e6a4e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="m5 12 5 5 9-10"/></svg>Add new problems as they come up</li>
+    </ul>
+    <button style="min-height: 52px; border-radius: 10px; border: none; background: #1c2a33; color: #fbfcfb; font-size: 16px; font-weight: 700">Continue with Google</button>
+    <a href="CaseThread.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: none">Not now, continue as a guest</a>
+    <p style="margin: 0; text-align: center; font-size: 12px; line-height: 1.5; color: #55656e">Photos are kept in our private storage with their date and place, as evidence. The copy an AI service reads has its location removed. <a href="#">Privacy</a></p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

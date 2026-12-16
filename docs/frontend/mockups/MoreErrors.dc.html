@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>More errors</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 1100px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; padding: 20px 16px; display: flex; flex-direction: column; gap: 26px">
+
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Hourly limit (429)</h2>
+    <div role="alert" style="background: #e8ecea; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 15px; font-weight: 700">You've reached your hourly limit. Try again later.</div>
+      <div style="font-size: 14px; line-height: 1.5; color: #3c4c55">Your issues, letters and case files still work. To keep the app free, each person can check 5 photos and ask 20 questions an hour.</div>
+      <a href="tel:311" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #2e6a4e; color: #fbfcfb; font-size: 14px; font-weight: 600; text-decoration: none">Call 311 to report it now</a>
+      <div style="font-size: 13px; color: #3c4c55">Gas smell, sparks or a ceiling coming down? <a href="tel:911" style="font-weight: 700">Call 911</a>.</div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Wrong kind of file (415)</h2>
+    <div role="alert" style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 10px; align-items: flex-start">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3c4c55" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>
+        <div style="font-size: 15px; line-height: 1.45"><span style="font-weight: 700">“lease_scan.pdf”</span> isn't a photo I can read. Try a JPEG, PNG or HEIC photo.</div>
+      </div>
+      <button style="align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Choose another photo</button>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">No connection</h2>
+    <div role="alert" style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 15px; line-height: 1.45"><span style="font-weight: 700">You're offline.</span> Your message is saved here and will send when you're back online.</div>
+      <div style="align-self: flex-end; max-width: 260px; background: #dfe9e3; border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 15px; opacity: 0.75">The radiator is cold again</div>
+      <div style="align-self: flex-end; font-size: 12px; color: #3c4c55">Waiting to send</div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">The AI or the city's records didn't respond (503)</h2>
+    <div role="alert" style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 15px; line-height: 1.45"><span style="font-weight: 700">That didn't go through.</span> The service that reads descriptions didn't respond. Nothing you entered is lost.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: #2e6a4e; color: #fbfcfb; font-size: 14px; font-weight: 600">Try again</button>
+        <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Pick the problem yourself</button>
+      </div>
+      <div style="font-size: 13px; line-height: 1.5; color: #3c4c55">Picking it yourself skips the AI: choose one of the eight problems and answer the questions.</div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>No issues yet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#2e6a4e"/><path d="M8 15 16 8l8 7v9H8z" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linejoin="round"/><path d="m12.5 18.5 2.6 2.6 4.6-5" fill="none" stroke="#f2f5f2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-weight: 700; font-size: 17px; letter-spacing: -0.01em">TenantAid</span>
+    </div>
+    <button aria-label="Your account" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #dfe7e2; color: #22513b; font-weight: 700; font-size: 15px">MR</button>
+  </header>
+
+  <main style="flex: 1; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 20px">
+    <div>
+      <h1 style="margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em">Your issues</h1>
+      <div style="display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: #4b5b64">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/></svg>
+        <span>39-06 114th St, Apt 4B, Corona, Queens</span>
+      </div>
+    </div>
+
+    <div style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 14px; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 20px; line-height: 1.25; font-weight: 750">Nothing reported yet</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3c4c55">When something breaks, describe it or send a photo. I'll check it against NYC housing law and show you what the law requires of your landlord.</p>
+      <label style="display: flex; align-items: center; gap: 8px; border: 1px solid #7d8d96; border-radius: 12px; padding: 4px 4px 4px 12px">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Describe a problem</span>
+        <input placeholder="The kitchen sink is leaking" style="flex: 1; min-width: 0; border: none; background: transparent; font: inherit; font-size: 15px; color: #1c2a33; outline: none; padding: 10px 0">
+        <button aria-label="Add a photo" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: none; background: #e2ece6; color: #22513b; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      </label>
+    </div>
+
+    <section aria-label="What TenantAid checks" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 700; color: #4b5b64">What I can check</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 14px">
+        <span style="padding: 8px 0; border-bottom: 1px solid #dbe3de">Leaks and water damage</span>
+        <span style="padding: 8px 0; border-bottom: 1px solid #dbe3de">Mold</span>
+        <span style="padding: 8px 0; border-bottom: 1px solid #dbe3de">Peeling paint</span>
+        <span style="padding: 8px 0; border-bottom: 1px solid #dbe3de">Cracked walls, ceilings</span>
+        <span style="padding: 8px 0; border-bottom: 1px solid #dbe3de">Roaches, mice, bedbugs</span>
+        <span style="padding: 8px 0; border-bottom: 1px solid #dbe3de">Smoke and CO detectors</span>
+        <span style="padding: 8px 0; border-bottom: 1px solid #dbe3de">Broken windows, guards</span>
+        <span style="padding: 8px 0; border-bottom: 1px solid #dbe3de">Heat and hot water</span>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your home address</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 900px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #dbe3de">
+    <a href="HomeCases.dc.html" aria-label="Back to your issues" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1c2a33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div style="font-weight: 700; font-size: 16px">New issue</div>
+  </header>
+
+  <main style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="max-width: 330px; font-size: 15px; line-height: 1.5">Before I can tell you the deadline, I need your address. I'll look up your building in the city's records, including who owns it and any open violations.</div>
+
+    <form style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Street address
+        <input value="39-06 114th Street, Queens" style="min-height: 44px; box-sizing: border-box; border: 1px solid #7d8d96; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 15px; color: #1c2a33; background: #fbfcfb">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Apartment
+        <input value="4B" style="width: 120px; min-height: 44px; box-sizing: border-box; border: 1px solid #7d8d96; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 15px; color: #1c2a33; background: #fbfcfb">
+      </label>
+      <button type="button" style="min-height: 48px; border-radius: 10px; border: none; background: #2e6a4e; color: #fbfcfb; font-size: 15px; font-weight: 700">Look up my building</button>
+    </form>
+
+    <section aria-label="Your building" style="background: #fbfcfb; border: 1px solid #cdd7d1; border-radius: 12px; overflow: hidden">
+      <div style="padding: 14px 16px 10px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 750">39-06 114th St, Corona, Queens</h2>
+        <div style="font-size: 13px; color: #4b5b64; margin-top: 3px">Built 1965 · 70 apartments · rent-stabilized</div>
+      </div>
+      <dl style="margin: 0; padding: 0 16px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 14px">
+        <dt style="color: #4b5b64">Owner</dt><dd style="margin: 0; font-weight: 600">39-06 114 St Realty LLC</dd>
+        <dt style="color: #4b5b64">Registered with HPD</dt><dd style="margin: 0; font-weight: 600">Yes</dd>
+      </dl>
+      <div style="border-top: 1px solid #e3e9e5; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 14px; font-weight: 700">Open HPD violations</span><span style="font-size: 22px; font-weight: 800">17</span></div>
+        <div aria-hidden="true" style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px"><span style="flex: 7; background: #8f5c0f"></span><span style="flex: 10; background: #b42d26"></span></div>
+        <div style="display: flex; gap: 16px; font-size: 13px"><span><span style="font-weight: 700; color: #7a4e0c">7</span> hazardous (B)</span><span><span style="font-weight: 700; color: #8e231e">10</span> immediately hazardous (C)</span></div>
+        <div style="font-size: 13px; color: #3c4c55; line-height: 1.45; background: #f2f5f2; border-radius: 6px; padding: 8px 10px">Most recent: visible mold in apartment 3F, class C, Oct 6</div>
+      </div>
+      <div style="padding: 0 16px 12px; font-size: 12px; color: #55656e">From NYC's public building and HPD records</div>
+    </section>
+
+    <div style="max-width: 330px; font-size: 15px; line-height: 1.5">Is this your building?</div>
+    <div style="display: flex; gap: 8px">
+      <button style="min-height: 44px; padding: 0 18px; border-radius: 22px; border: none; background: #2e6a4e; color: #fbfcfb; font-size: 14px; font-weight: 600">Yes, that's it</button>
+      <button style="min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">No, change it</button>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

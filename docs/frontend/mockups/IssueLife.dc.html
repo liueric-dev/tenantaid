@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>An issue's life</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22513b}a:hover{color:#1c2a33}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 800px; box-sizing: border-box; background: #f2f5f2; color: #1c2a33; font-family: 'Public Sans', system-ui, sans-serif; padding: 20px 16px; display: flex; flex-direction: column; gap: 28px">
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Opening the app: HPD's records changed</h2>
+    <div role="status" style="background: #fbfcfb; border: 2px solid #2e6a4e; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #22513b"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>New since your last visit</div>
+      <div style="font-size: 16px; font-weight: 700; line-height: 1.35">An HPD inspector confirmed your hot water problem</div>
+      <div style="font-size: 14px; line-height: 1.5; color: #3c4c55">Inspected Dec 23, recorded as a class C violation for apartment 4B. Your landlord must fix it now. Any fines are paid to the city.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px">
+        <a href="Tracking.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #2e6a4e; color: #fbfcfb; font-size: 14px; font-weight: 600; text-decoration: none">See the issue</a>
+        <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">What happens now?</button>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Checking in on an open issue</h2>
+    <div style="max-width: 340px; font-size: 15px; line-height: 1.5">It's been 10 days since HPD's inspection. Is the hot water fixed?</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Yes, it's fixed</button>
+      <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Only some of the time</button>
+      <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Not yet</button>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; color: #4b5b64">Marked fixed</h2>
+    <div style="align-self: flex-end; max-width: 260px; background: #dfe9e3; border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 15px">Yes, it's fixed</div>
+    <div style="max-width: 340px; font-size: 15px; line-height: 1.5">Good. I've moved it to Fixed, saved in this browser with your letter, 311 number and timeline. HPD's violation stays open until the landlord certifies the repair. If HPD mails you a notice that it was fixed and it wasn't, you can object.</div>
+    <div style="background: #fbfcfb; border: 1px solid #dbe3de; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+      <span style="flex: none; width: 40px; height: 40px; border-radius: 6px; background: #e2ece6; color: #22513b; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span>
+      <div style="flex: 1"><div style="font-size: 15px; font-weight: 700">Hot water below 120°F</div><div style="font-size: 13px; color: #3c4c55">Fixed Jan 2 · was class C</div></div>
+      <button style="min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #7d8d96; background: #fbfcfb; color: #1c2a33; font-size: 14px">Reopen</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
