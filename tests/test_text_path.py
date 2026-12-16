@@ -191,3 +191,28 @@ def test_a_common_area_reaches_the_common_area_rows(client, monkeypatch):
     flat = post(client, problem_type="mold", answers={"mold_area_sqft": 35}, explain="false").json()["findings"][0]
     assert flat["rule_id"] == "EO-010"  # unanswered: the apartment, as before
     assert next(u for u in flat["facts_used"] if u["name"] == "location")["source"] == "assumed"
+
+
+def test_bars_on_a_fire_escape_window_named_in_the_description_reach_eo_058(client, monkeypatch):
+    # Task 015: the description answers which window problem it is, so only the fire escape is left to ask.
+    model(monkeypatch, {"safety": "none", "problem_types": ["window"]}, said={"window_problem": "bars"})
+    note = "There are bars on my fire escape window"
+    f = post(client, note=note, explain="false").json()["findings"][0]
+    assert [q["fact"] for q in f["questions"]] == ["confirm_window", "window_fire_escape_access"]
+    answers = {"confirm_window": True, "window_fire_escape_access": True}
+    f = post(client, note=note, answers=answers, explain="false").json()["findings"][0]
+    assert f["rule_id"] == "EO-058" and f["outcome"] == "violation" and f["class"] == "B"
+    used = {u["name"]: u for u in f["facts_used"]}
+    assert used["window_problem"]["source"] == "your description"
+
+
+def test_the_description_reader_may_fill_the_window_problem(own_db, monkeypatch):
+    seen = {}
+
+    def generate_json(parts, schema, thinking=None):
+        seen.update(prompt=parts[-1], schema=schema)
+        return {"window_problem": "bars"}
+    monkeypatch.setattr(llm, "generate_json", generate_json)
+    assert p.facts_from_note("There are bars on my fire escape window") == {"window_problem": "bars"}
+    assert seen["schema"]["properties"]["window_problem"]["enum"] == ["guard", "glass_or_lock", "bars"]
+    assert p.NOTE_HINTS["window_problem"] in seen["prompt"]

@@ -515,10 +515,11 @@ def written_explanations() -> dict[str, dict]:
 
 NOTE_FACTS = ["child_under_6_resides", "child_10_or_under", "year_built", "owner_occupied_unit", "written_request",
               "pest", "device", "leak_source", "indoor_temp_f", "water_temp_f", "outside_temp_f", "voucher",
-              "anti_scald_valve", "no_hot_water", "mold_area_sqft", "hhw_problem", "no_heat"]
-# Said once more for a fact the general rule doesn't cover: heat and hot water are one value, so a tenant who names
-# both has answered neither.
-NOTE_HINTS = {"hhw_problem": "Leave it null if the tenant says both the heat and the hot water are a problem."}
+              "anti_scald_valve", "no_hot_water", "mold_area_sqft", "hhw_problem", "no_heat", "window_problem"]
+# Said once more for a fact the general rule doesn't cover: heat and hot water are one value, and so is the window
+# problem, so a tenant who names more than one has answered neither.
+NOTE_HINTS = {"hhw_problem": "Leave it null if the tenant says both the heat and the hot water are a problem.",
+              "window_problem": "Leave it null if the tenant names more than one of these window problems."}
 
 
 def facts_from_note(note: str) -> dict:

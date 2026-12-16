@@ -3,8 +3,8 @@
 The model and the city's records are replaced with fixed answers; everything else is the real app (the decision
 matrix, the written explanations and their checked quotes, the letter, the case file, the caps). A photo from
 web/public/samples gets the reading written for it below; any other upload is read as mold of unknown size. A typed
-description is matched to problem types by keywords (propose_text below), and heat or hot water is read from it
-the same way (facts_from_note).
+description is matched to problem types by keywords (propose_text below), and heat or hot water, and the window
+problem, are read from it the same way (facts_from_note).
 The building facts are made up for the demo addresses and must never be shown as real records.
 """
 import hashlib
@@ -146,8 +146,13 @@ def generate_json(parts, schema, thinking=None):
                        "isn't connected in this server.)")}
 
 
+WINDOW_WORDS = {"guard": r"\bguards?\b", "bars": r"\bbars?\b|\bgates?\b",
+                "glass_or_lock": r"\bglass\b|\bpanes?\b|\bsash\b|\bcracked\b|won['’]?t (close|lock)|\block\b"}
+
+
 def facts_from_note(note: str) -> dict:
-    """Which of heat or hot water the tenant named, by keyword; nothing when they name both or neither."""
+    """Which of heat or hot water, and which window problem, the tenant named, by keyword; nothing when they name
+    more than one or none."""
     t = note.lower()
     water = bool(re.search(r"\bhot water\b|\bshower\b|\btap\b", t))
     heat = bool(re.search(r"\bheat\b|\bheating\b|\bradiators?\b|\bfreezing\b|\btoo cold\b", t))
@@ -156,6 +161,9 @@ def facts_from_note(note: str) -> dict:
         said["hhw_problem"] = "hot_water" if water else "heat"
     if "no heat" in t:
         said["no_heat"] = True
+    window = [k for k, words in WINDOW_WORDS.items() if re.search(words, t)]
+    if len(window) == 1:
+        said["window_problem"] = window[0]
     return said
 
 
