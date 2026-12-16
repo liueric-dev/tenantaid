@@ -143,3 +143,42 @@ def test_only_the_condition_and_only_what_the_tenant_said():
     out = letter.draft({"findings": [{**HOT_WATER, "facts_used": used}]})
     item = out["letter"].split("1. Heat and hot water.")[1].split("\n")[0]
     assert item == " I have seen rats. The mold covers about 12.5 square feet."
+
+
+# ---------------------------------------------------------------- the 311 article (Task 019)
+
+def finding(problem_type, rule_id=None, **facts):
+    return {"problem_type": problem_type, "rule_id": rule_id,
+            "facts_used": [{"name": k, "value": v, "source": "answer"} for k, v in facts.items()]}
+
+
+def kanumber(f):
+    return letter.article(f)["url"].rsplit("=", 1)[1]
+
+
+def test_every_problem_type_has_an_article_in_the_manifest(db):
+    for (t,) in db.execute("SELECT id FROM problem_types"):
+        a = letter.article(finding(t))
+        assert a["url"].startswith("https://portal.311.nyc.gov/article/?kanumber=KA-") and "NYC311" not in a["title"], t
+    for aid in [*letter.ARTICLES_BY_RULE.values(), *letter.ARTICLES_BY_PEST.values(), letter.LEAD_ARTICLE,
+                letter.NYCHA_ARTICLE]:
+        assert aid in letter._manifest(), aid
+
+
+def test_the_article_follows_the_problem_the_pest_the_child_and_the_building():
+    assert kanumber(finding("heat-hot-water")) == "KA-01036"
+    assert kanumber(finding("pests", pest="rat")) == "KA-01107"
+    assert kanumber(finding("pests", pest="bedbug")) == "KA-01236"
+    assert kanumber(finding("pests", pest="roach")) == "KA-02278"
+    assert kanumber(finding("peeling-paint", child_under_6_resides=True)) == "KA-02134"
+    assert kanumber(finding("peeling-paint", child_under_6_resides=False)) == "KA-01074"
+    assert kanumber(finding("wall-ceiling-damage")) == "KA-01074"  # 311's Wall Complaint is for stand-alone walls
+    assert kanumber(finding("no-water-sewage", "EO-092")) == "KA-01068"
+    assert kanumber(finding("mold", building_kind="nycha")) == "KA-01076"
+    assert letter.article(finding("mold"))["title"] == "Mold Complaint"
+
+
+def test_the_letter_returns_the_articles():
+    out = letter.draft(ANALYSIS)
+    assert [a["problem_type"] for a in out["articles_311"]] == ["mold", "leak"]
+    assert out["articles_311"][0]["url"].endswith("KA-02262")

@@ -4,8 +4,11 @@ Both are filled in by code from an /api/analyze response. No model writes them, 
 is one the pipeline already produced: the class and deadline from the decision matrix, and quotes that
 were checked against the cited section. The tenant reviews and sends them; the app never sends anything.
 """
+import json
 from datetime import date
+from functools import cache
 
+from app import config
 from app import db as dbm
 
 REPORTABLE = ("violation", "inspector_decides", "not_settled")
@@ -106,6 +109,53 @@ def _mailing_line(mailing_address: str | None, building: dict) -> str:
     return "[mailing address]"
 
 
+# The 311 article for each finding (Task 019): manifest ids in data/process/manifest.jsonl, picked by reading each
+# article's text. 311's "Wall Complaint" is for stand-alone and retaining walls, and its "Window Guard Complaint" for
+# a landlord who won't install guards on request, so walls, ceilings and windows go to Apartment Maintenance, which
+# lists them.
+ARTICLES_BY_TYPE = {
+    "heat-hot-water": "proc-311-heat-hot-water-complaint",
+    "mold": "proc-311-mold-complaint",
+    "leak": "proc-311-water-leak-in-building",
+    "pests": "proc-311-residential-pest-complaint",
+    "exposed-wiring": "proc-311-electrical-complaint",
+    "elevator": "proc-311-elevator-complaint",
+    "blocked-exit": "proc-311-blocked-exit-fire-escape",
+    "no-water-sewage": "proc-311-no-water-pressure-temperature",
+}
+ARTICLES_BY_RULE = {"EO-092": "proc-311-sewage-leak-indoors", "EO-088": "proc-311-stove-knob-covers-complaint"}
+ARTICLES_BY_PEST = {"rat": "proc-311-rat-mouse-complaint", "bedbug": "proc-311-bed-bug-complaint"}
+LEAD_ARTICLE = "proc-311-lead-paint"  # peeling or chipped paint where a child under 6 lives
+NYCHA_ARTICLE = "proc-311-nycha-maintenance-complaint"
+DEFAULT_ARTICLE = "proc-311-apartment-maintenance-complaint"
+MANIFEST = config.DATA / "process/manifest.jsonl"
+
+
+@cache
+def _manifest() -> dict[str, dict]:
+    return {r["id"]: r for r in (json.loads(ln) for ln in MANIFEST.read_text(encoding="utf-8").splitlines() if ln.strip())}
+
+
+def article_id(f: dict) -> str:
+    """The 311 article a finding is reported under."""
+    facts = {u.get("name"): u.get("value") for u in f.get("facts_used") or []}
+    if facts.get("building_kind") == "nycha":
+        return NYCHA_ARTICLE
+    if f.get("rule_id") in ARTICLES_BY_RULE:
+        return ARTICLES_BY_RULE[f["rule_id"]]
+    if f["problem_type"] == "pests":
+        return ARTICLES_BY_PEST.get(facts.get("pest"), ARTICLES_BY_TYPE["pests"])
+    if f["problem_type"] == "peeling-paint":
+        return LEAD_ARTICLE if facts.get("child_under_6_resides") is True else DEFAULT_ARTICLE
+    return ARTICLES_BY_TYPE.get(f["problem_type"], DEFAULT_ARTICLE)
+
+
+def article(f: dict) -> dict:
+    r = _manifest()[article_id(f)]
+    return {"problem_type": f["problem_type"], "title": r["title"].removesuffix(" (NYC311 article)"),
+            "url": r["source_url"]}
+
+
 def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None = None,
           availability: str | None = None, mailing_address: str | None = None) -> dict:
     findings = [f for f in analysis.get("findings", []) if f.get("outcome") in REPORTABLE]
@@ -167,4 +217,5 @@ def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None 
             "For 311, call 311 or use the 311 website or app, and keep the service request number.",
         ],
         "findings_included": [f["problem_type"] for f in findings],
+        "articles_311": [article(f) for f in findings],
     }
