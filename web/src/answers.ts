@@ -12,11 +12,13 @@ export type QuestionView =
 
 export const isTemperature = (fact: string) => fact.endsWith('_temp_f')
 
-export function viewOf(q: Question): QuestionView {
+// `confirming`: the question also stands in for the problem's confirmation, so it offers "Neither" (see FOLDED).
+export function viewOf(q: Question, confirming = false): QuestionView {
   const copy = QUESTION_COPY[q.fact] ?? (q.fact.startsWith('confirm_') ? QUESTION_COPY[q.fact.replace('confirm_', 'confirm:')] : undefined)
   const label = copy?.label ?? q.question
   const help = copy?.help
-  if (copy?.choices) return { fact: q.fact, label, help, kind: 'choice', choices: copy.choices }
+  if (copy?.choices)
+    return { fact: q.fact, label, help, kind: 'choice', choices: confirming ? [...copy.choices, { label: 'Neither', value: NEITHER }] : copy.choices }
   if (q.type === 'bool')
     return { fact: q.fact, label, help, kind: 'choice', choices: [{ label: 'Yes', value: true }, { label: 'No', value: false }] }
   if (q.type === 'enum' && q.options)
@@ -64,4 +66,34 @@ export function shownFacts(facts: string[], picked: Record<string, unknown>): Se
 // An answer as the tenant picked it: a mold size of 15 reads "10 to under 30 sq ft", the range they chose.
 export function answerLabel(fact: string, value: unknown): string | null {
   return QUESTION_COPY[fact]?.choices?.find((c) => c.value === value && c.value !== null)?.label ?? null
+}
+
+// A confirmation that a choice on the same card already gives. Picking "The hot water isn't hot" says yes to a heat
+// or hot water problem, and "Neither" says no, so the Yes/No confirmation isn't shown; its answer goes with the
+// choice. The tenant still confirms: nothing is sent until they pick.
+const FOLDED: Record<string, string> = { 'confirm_heat-hot-water': 'hhw_problem' }
+export const NEITHER = 'neither' // only on the card; never sent
+
+// {confirm fact: the question that stands in for it}, for the pairs that are both on this card.
+export function foldedConfirms(facts: string[]): Record<string, string> {
+  return Object.fromEntries(Object.entries(FOLDED).filter(([confirm, by]) => facts.includes(confirm) && facts.includes(by)))
+}
+
+// What is sent: the choice, with the confirmation it gives.
+export function withConfirms(answers: Answers, folded: Record<string, string>): Answers {
+  const out = { ...answers }
+  for (const [confirm, by] of Object.entries(folded)) {
+    if (out[by] === NEITHER) {
+      delete out[by]
+      out[confirm] = false
+    } else if (out[by] !== undefined) out[confirm] = true
+  }
+  return out
+}
+
+// The other way, to show a sent card as the tenant left it: a "no" to the confirmation was "Neither".
+export function asPicked(answers: Answers, folded: Record<string, string>): Answers {
+  const out = { ...answers }
+  for (const [confirm, by] of Object.entries(folded)) if (out[confirm] === false) out[by] = NEITHER
+  return out
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerLabel, encodeAnswers, shownFacts, toFahrenheit, viewOf } from './answers'
+import { answerLabel, asPicked, encodeAnswers, foldedConfirms, NEITHER, shownFacts, toFahrenheit, viewOf, withConfirms } from './answers'
 
 describe('encodeAnswers', () => {
   it('leaves out "Not sure" and empty answers, so the question stays open', () => {
@@ -49,4 +49,32 @@ it('shows a picked size as the range the tenant chose', () => {
   expect(answerLabel('mold_area_sqft', 15)).toBe('10 to under 30 sq ft')
   expect(answerLabel('mold_area_sqft', 12)).toBeNull()
   expect(answerLabel('location', 'common area')).toBe('A hallway or shared area')
+})
+
+describe('the heat or hot water choice stands in for the confirmation', () => {
+  const facts = ['confirm_heat-hot-water', 'hhw_problem', 'water_temp_f']
+  const folded = foldedConfirms(facts)
+
+  it('only when both are on the card', () => {
+    expect(folded).toEqual({ 'confirm_heat-hot-water': 'hhw_problem' })
+    expect(foldedConfirms(['confirm_heat-hot-water', 'water_temp_f'])).toEqual({})
+  })
+  it('sends a yes with the choice, and a no for "Neither"', () => {
+    expect(withConfirms({ hhw_problem: 'hot_water', water_temp_f: 104 }, folded)).toEqual({
+      hhw_problem: 'hot_water',
+      water_temp_f: 104,
+      'confirm_heat-hot-water': true,
+    })
+    expect(withConfirms({ hhw_problem: NEITHER }, folded)).toEqual({ 'confirm_heat-hot-water': false })
+    expect(withConfirms({}, folded)).toEqual({}) // nothing picked: nothing confirmed
+  })
+  it('offers "Neither" only when standing in', () => {
+    const q = { fact: 'hhw_problem', question: '?', type: 'enum', options: ['heat', 'hot_water'] }
+    const labels = (v: ReturnType<typeof viewOf>) => (v.kind === 'choice' ? v.choices.map((c) => c.label) : [])
+    expect(labels(viewOf(q, true))).toContain('Neither')
+    expect(labels(viewOf(q))).not.toContain('Neither')
+  })
+  it('shows a sent "no" as "Neither"', () => {
+    expect(asPicked({ 'confirm_heat-hot-water': false }, folded)).toMatchObject({ hhw_problem: NEITHER })
+  })
 })

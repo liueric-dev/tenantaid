@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Answers, PossibleOutcome, Question } from '../api'
-import { encodeAnswers, shownFacts, viewOf, type Choice } from '../answers'
+import { asPicked, encodeAnswers, foldedConfirms, shownFacts, viewOf, withConfirms, type Choice } from '../answers'
 import { shortDeadline } from '../deadline'
 import { Spinner } from './ui'
 
@@ -24,13 +24,16 @@ export function QuestionCard({ questions, possible = [], retake, answered, sendi
   const [picked, setPicked] = useState<Record<string, Choice['value'] | undefined>>({})
   const [typed, setTyped] = useState<Record<string, { text: string; unit: 'F' | 'C' }>>({})
   const done = Boolean(answered)
-  const shown = shownFacts(
-    questions.map((q) => q.fact),
-    done ? (answered ?? {}) : picked,
-  )
+  const facts = questions.map((q) => q.fact)
+  const folded = foldedConfirms(facts)
+  const current: Record<string, unknown> = done ? asPicked(answered ?? {}, folded) : picked
+  const shown = shownFacts(facts, current)
+  for (const confirm of Object.keys(folded)) shown.delete(confirm) // asked by the choice that stands in for it
   // Only what is on screen is sent: a reading typed before the tenant switched to "heat" stays behind.
-  const answers = Object.fromEntries(Object.entries(encodeAnswers(picked, typed)).filter(([fact]) => shown.has(fact)))
-  const views = questions.map(viewOf).filter((v) => shown.has(v.fact))
+  const onScreen = Object.fromEntries(Object.entries(encodeAnswers(picked, typed)).filter(([fact]) => shown.has(fact)))
+  const answers = withConfirms(onScreen, folded)
+  const standIns = new Set(Object.values(folded))
+  const views = questions.filter((q) => shown.has(q.fact)).map((q) => viewOf(q, standIns.has(q.fact)))
   const confirming = questions.some((q) => q.fact.startsWith('confirm_'))
 
   return (
@@ -49,7 +52,7 @@ export function QuestionCard({ questions, possible = [], retake, answered, sendi
             {v.kind === 'choice' ? (
               <div className={`gap-2 ${v.choices.length === 4 ? 'grid grid-cols-2' : 'flex flex-wrap'}`}>
                 {v.choices.map((c) => {
-                  const on = done ? answered?.[v.fact] === c.value : picked[v.fact] === c.value
+                  const on = current[v.fact] === c.value
                   return (
                     <button
                       key={c.label}
