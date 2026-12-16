@@ -1,0 +1,196 @@
+{
+ "status": "ok",
+ "nothing_found": false,
+ "probabilities": {},
+ "proposed": [
+  "heat-hot-water"
+ ],
+ "unclear": [],
+ "facts_from_description": {},
+ "safety": null,
+ "photo_quality": null,
+ "building": null,
+ "building_error": null,
+ "findings": [
+  {
+   "problem_type": "heat-hot-water",
+   "title": "Heat and hot water",
+   "probability": null,
+   "confidence": null,
+   "description": "",
+   "where": "",
+   "facts_used": [
+    {
+     "name": "hour",
+     "label": "Hour",
+     "value": 19.666666666666668,
+     "source": "derived"
+    },
+    {
+     "name": "hhw_problem",
+     "label": "Hhw problem",
+     "value": "hot_water",
+     "source": "answer"
+    },
+    {
+     "name": "water_temp_f",
+     "label": "Water temp f",
+     "value": 104,
+     "source": "answer"
+    },
+    {
+     "name": "anti_scald_valve",
+     "label": "Anti scald valve",
+     "value": false,
+     "source": "answer"
+    },
+    {
+     "name": "building_kind",
+     "label": "Building type",
+     "value": "multiple_dwelling",
+     "source": "assumed"
+    }
+   ],
+   "questions": [],
+   "possible_outcomes": [],
+   "retake_request": null,
+   "citations": [
+    {
+     "section_id": "nyc-hmc-27-2031",
+     "citation": "NYC Admin Code § 27-2031",
+     "quote": "every bath, shower, washbasin and sink in any dwelling unit in a multiple dwelling or tenant-occupied one-family or two-family dwelling shall be supplied at all times between the hours of six a.m. and midnight with hot water at a constant minimum temperature of one hundred twenty degrees Fahrenheit from a central source of supply",
+     "supports": "Requires hot water at 120°F during specified hours.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-236495",
+     "support": true
+    },
+    {
+     "section_id": "nyc-hmc-27-2115",
+     "citation": "NYC Admin Code § 27-2115",
+     "quote": "the civil penalties set forth in subparagraph (i) of this paragraph shall be deemed satisfied for a first violation of section 27-2028, subdivision a of section 27-2029, section 27-2031 or section 27-2032 of this chapter if a notice, in a form prescribed by the department, that such violation has been corrected by the owner or an agent or employee of the owner within twenty-four hours of the affixing of the notice of such violation pursuant to paragraph two of this subdivision, and a payment of two hundred fifty dollars, are submitted to the department within ten days of affixing the notice of such violation.",
+     "supports": "First violation can be satisfied by 24-hour correction and $250 payment.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-61267",
+     "support": true
+    }
+   ],
+   "explanation": {
+    "summary": "Your tap water is below 120°F during the day or evening, which is a violation of the housing code. This is an immediately hazardous (Class C) violation, and the city can impose penalties on your landlord.",
+    "landlord_duties": "The landlord must supply hot water at a constant minimum temperature of 120°F from a central source to every bath, shower, washbasin, and sink between 6 a.m. and midnight. If the landlord fixes the violation within 24 hours of the city affixing a notice and pays a $250 penalty within 10 days, the first violation's penalties may be satisfied.",
+    "tenant_rights": "You are entitled to hot water at 120°F during the required hours. If the landlord fails to correct the violation, the city may impose daily civil penalties starting from the date the notice is affixed.",
+    "tenant_responsibilities": "You must allow the landlord or the landlord's workers access to your apartment when needed to make repairs. If you refuse entry, the landlord may be able to use that as a defense or mitigation against penalties."
+   },
+   "next_steps": [
+    {
+     "code": "A1",
+     "path": "Get it fixed",
+     "title": "Tell your landlord in writing",
+     "who": "Landlord or managing agent",
+     "how": "Written notice describing the condition; keep a copy and proof of delivery",
+     "when": "Before going further. HPD and the court both say contact the landlord first.",
+     "detail": {
+      "Who": "Landlord or managing agent",
+      "Form or letter": "Written notice describing the condition; keep a copy and proof of delivery",
+      "Timeline": "Before going further. HPD and the court both say contact the landlord first."
+     }
+    },
+    {
+     "code": "A2",
+     "path": "Get it fixed",
+     "title": "File a 311 complaint so HPD inspects",
+     "who": "311 (phone, online, app), which sends it to HPD",
+     "how": "311 complaint; keep the service request number",
+     "when": "HPD aims to inspect within 30 days; if the inspector can't get in, call within 10 days to reschedule; heat complaints may be checked in another unit",
+     "detail": {
+      "Who": "311 (phone, online, app), which sends it to HPD",
+      "Form or letter": "311 complaint; keep the service request number",
+      "Timeline": "HPD aims to inspect within 30 days; if the inspector can't get in, call within 10 days to reschedule; heat complaints may be checked in another unit"
+     }
+    },
+    {
+     "code": "A4",
+     "path": "Get it fixed",
+     "title": "HPD's Emergency Repair Program makes the repair",
+     "who": "HPD Emergency Repair Program",
+     "how": "None for the tenant; HPD calls the tenant to check and may schedule access",
+     "when": "For class C violations the owner doesn't fix; HPD's contractor repairs and bills the owner (tax lien if unpaid)",
+     "detail": {
+      "Who": "HPD Emergency Repair Program",
+      "Form or letter": "None for the tenant; HPD calls the tenant to check and may schedule access",
+      "Timeline": "For class C violations the owner doesn't fix; HPD's contractor repairs and bills the owner (tax lien if unpaid)"
+     }
+    },
+    {
+     "code": "A6",
+     "path": "Get it fixed",
+     "title": "Start an HP action in Housing Court",
+     "who": "Housing Court, HP action (tenant-initiated)",
+     "how": "See \"HP action details\" below",
+     "when": "Can be filed if HPD hasn't issued a violation within 30 days of the tenant's request, or if a violation is outstanding; for an uncorrected violation the tenant normally waits 30 days after the correction date, but this wait is waived for B and C",
+     "detail": {
+      "Who": "Housing Court, HP action (tenant-initiated)",
+      "Form or letter": "See \"HP action details\" below",
+      "Timeline": "Can be filed if HPD hasn't issued a violation within 30 days of the tenant's request, or if a violation is outstanding; for an uncorrected violation the tenant normally waits 30 days after the correction date, but this wait is waived for B and C"
+     }
+    },
+    {
+     "code": "A7",
+     "path": "Get it fixed",
+     "title": "Join with neighbours for a 7-A proceeding",
+     "who": "Housing Court, RPAPL Article 7-A",
+     "how": "Petition by one-third or more of the tenants (or HPD) for an administrator to collect rents and make repairs",
+     "when": "Grounds: lack of heat, running water, light, electricity or sewage disposal, or any other condition dangerous to life, health or safety that has lasted five days; rodent infestation; harassment or deprivation of services; AEP orders",
+     "detail": {
+      "Who": "Housing Court, RPAPL Article 7-A",
+      "Form or letter": "Petition by one-third or more of the tenants (or HPD) for an administrator to collect rents and make repairs",
+      "Timeline": "Grounds: lack of heat, running water, light, electricity or sewage disposal, or any other condition dangerous to life, health or safety that has lasted five days; rodent infestation; harassment or deprivation of services; AEP orders"
+     }
+    },
+    {
+     "code": "C2",
+     "path": "Get a rent reduction",
+     "title": "Ask DHCR for a rent reduction (rent-regulated apartments)",
+     "who": "Rent-stabilized and rent-controlled tenants",
+     "how": "Write to the owner first; then RA-81 (apartment) or RA-84 (building-wide), online or paper; HHW-1 for heat and hot water with an agency report. For rent-stabilized tenants the reduction is generally the most recent guideline increase, effective the first of the month after DHCR serves the complaint on the owner; it stays until DHCR issues a rent restoration order. If the owner doesn't comply within 30 days of the order, file RA-22.1. DHCR fast-tracks a list of emergency conditions. Minor (de minimis) conditions don't count.",
+     "when": null,
+     "detail": {
+      "Who qualifies": "Rent-stabilized and rent-controlled tenants",
+      "How": "Write to the owner first; then RA-81 (apartment) or RA-84 (building-wide), online or paper; HHW-1 for heat and hot water with an agency report. For rent-stabilized tenants the reduction is generally the most recent guideline increase, effective the first of the month after DHCR serves the complaint on the owner; it stays until DHCR issues a rent restoration order. If the owner doesn't comply within 30 days of the order, file RA-22.1. DHCR fast-tracks a list of emergency conditions. Minor (de minimis) conditions don't count."
+     }
+    },
+    {
+     "code": "C3",
+     "path": "Get a rent reduction",
+     "title": "Rent-impairing violations",
+     "who": "Multiple dwellings in cities of 400,000 or more, for orders on HPD's rent-impairing list",
+     "how": "After the violation has been on HPD's record for six months uncorrected, the owner can't recover rent for the affected unit; the tenant pleads it and deposits the rent with the court clerk",
+     "when": null,
+     "detail": {
+      "Who qualifies": "Multiple dwellings in cities of 400,000 or more, for orders on HPD's rent-impairing list",
+      "How": "After the violation has been on HPD's record for six months uncorrected, the owner can't recover rent for the affected unit; the tenant pleads it and deposits the rent with the court clerk"
+     }
+    }
+   ],
+   "outcome": "violation",
+   "rule_id": "EO-064",
+   "scenario": "tap water below 120 F, daytime or evening",
+   "class": "C",
+   "class_options": null,
+   "class_meaning": "Immediately hazardous",
+   "deadline": {
+    "value": 0,
+    "unit": "none",
+    "text": "none: penalties run from day notice affixed; first violation satisfied if corrected within 24 hours and $250 paid within 10 days",
+    "starts": "When HPD issues a violation notice after inspecting"
+   },
+   "certainty": "settled",
+   "hpd_order": "670",
+   "needs_judgement": null,
+   "citations_dropped": 0,
+   "citations_unsupported": 0
+  }
+ ],
+ "out_of_scope": null,
+ "photo": null,
+ "from_cache": false
+}

@@ -1,77 +1,129 @@
-import { useCallback, useState } from 'react'
-import * as api from './api'
+import { useState } from 'react'
+import type { Analysis, Answers, PossibleOutcome, Question, SafetyKind } from './api'
+import { AddressCard, AddressLine } from './components/AddressCard'
 import { Message } from './components/Message'
-import { Spinner } from './components/ui'
-import { friendlyError } from './errors'
+import { NoticeCard } from './components/notice/NoticeCard'
+import { PickProblem } from './components/PickProblem'
+import { QuestionCard } from './components/QuestionCard'
+import { SafetyAlert } from './components/SafetyAlert'
+import { SuggestionChips, type Chip } from './components/SuggestionChips'
+import { WaitingSteps } from './components/WaitingSteps'
+import { AGENT, CLASS_HEADER } from './copy'
 import { FirstVisit } from './pages/FirstVisit'
 import { IssueThread } from './pages/IssueThread'
-import { item, newIssue } from './state/reducer'
 import { useStore } from './state/context'
+import { item, newIssue } from './state/reducer'
 import { StoreProvider } from './state/store'
+import type { Issue, ThreadItem } from './state/types'
+import { useReport } from './useReport'
 
 type View = { name: 'first' } | { name: 'issue'; id: string }
+
+const RIGHTS = 'What are my rights?'
 
 function Shell() {
   const [store, dispatch] = useStore()
   const [view, setView] = useState<View>({ name: 'first' })
-  const [busy, setBusy] = useState<string | null>(null) // the issue the agent is working on
-  const [error, setError] = useState<{ issueId: string; message: string; retry?: [string, api.ChatTurn[]] } | null>(null)
+  const report = useReport()
 
-  // Build step 1: every message goes to the chat. Step 2 sends a description to the report path instead.
-  const reply = useCallback(
-    async (issueId: string, text: string, history: api.ChatTurn[]) => {
-      setBusy(issueId)
-      setError(null)
-      try {
-        const r = await api.ask(text, null, history)
-        dispatch({ type: 'post', issueId, item: item('agent', 'text', { text: r.answer, citations: r.citations }) })
-      } catch (e) {
-        const f = friendlyError(e)
-        setError({ issueId, message: f.message, retry: f.retry ? [text, history] : undefined })
-      } finally {
-        setBusy(null)
-      }
-    },
-    [dispatch],
-  )
-
-  const start = useCallback(
-    (text: string) => {
-      const issue = newIssue({ id: crypto.randomUUID(), note: text })
-      dispatch({ type: 'add_issue', issue })
-      dispatch({ type: 'post', issueId: issue.id, item: item('tenant', 'text', { text }) })
-      setView({ name: 'issue', id: issue.id })
-      reply(issue.id, text, [])
-    },
-    [dispatch, reply],
-  )
+  // The sample case: a saved response for hot water at 104°F, with no building (the demo's building facts are made up).
+  const openSample = async () => {
+    const existing = store.issues.find((i) => i.sample)
+    if (existing) return setView({ name: 'issue', id: existing.id })
+    const analysis = (await fetch('/sample-case.json').then((r) => r.json())) as Analysis
+    const issue = newIssue({
+      id: crypto.randomUUID(),
+      sample: true,
+      problem_type: 'heat-hot-water',
+      title: 'Sample: hot water',
+      analysis,
+      thread: [item('tenant', 'text', { text: 'My hot water is only warm. The thermometer reads 104°F at the kitchen sink.' }), item('agent', 'notice')],
+    })
+    dispatch({ type: 'add_issue', issue })
+    setView({ name: 'issue', id: issue.id })
+  }
 
   if (view.name === 'issue') {
     const issue = store.issues.find((i) => i.id === view.id)
     if (issue) {
-      const history = turns(issue.thread)
+      const work = report.work[issue.id]
+      const failed = report.failed[issue.id]
+      const finding = issue.analysis?.findings[0]
+      const lastNotice = issue.thread.findLastIndex((t) => t.kind === 'notice')
+      const busy = Boolean(work)
+
+      const renderItem = (t: ThreadItem, n: number) => {
+        switch (t.kind) {
+          case 'questions':
+            return (
+              <QuestionCard
+                questions={t.payload.questions as Question[]}
+                possible={t.payload.possible as PossibleOutcome[]}
+                retake={t.payload.retake as string | null}
+                answered={(t.payload.answered as Answers | undefined) ?? null}
+                sending={busy}
+                onSubmit={(answers) => report.answer(issue.id, n, answers)}
+              />
+            )
+          case 'address':
+            if (t.payload.skipped) return <Message role="agent" text={AGENT.skippedBuilding} />
+            if (t.payload.done && store.home) return <AddressLine home={store.home} onChange={() => report.changeAddress(issue.id, n)} />
+            return <AddressCard onConfirm={(home) => report.confirmAddress(issue.id, n, home)} onSkip={() => report.skipAddress(issue.id, n)} />
+          case 'notice':
+            if (n !== lastNotice || !finding) return null
+            return (
+              <NoticeCard
+                finding={finding}
+                explaining={report.explaining[issue.id]}
+                actions={
+                  issue.sample ? undefined : (
+                    <SuggestionChips chips={[{ label: RIGHTS, onClick: () => send(issue, RIGHTS), disabled: busy }]} />
+                  )
+                }
+              />
+            )
+          case 'safety':
+            return <SafetyAlert kind={t.payload.kind as SafetyKind} message={String(t.payload.message)} />
+          case 'chips':
+            return <SuggestionChips chips={chipsFor(issue, n, t.payload.chips as string[], busy || Boolean(t.payload.used))} />
+          case 'pick':
+            return <PickProblem disabled={busy} picked={t.payload.picked as string | undefined} onPick={(type) => report.pick(issue.id, type, n)} />
+          default:
+            return null
+        }
+      }
+
+      const send = (i: Issue, text: string) => report.send(i.id, text)
+      // Each chip works once: the thread moves on from it.
+      const chipsFor = (i: Issue, index: number, names: string[], disabled: boolean): Chip[] => {
+        const used = () => dispatch({ type: 'patch_item', issueId: i.id, index, payload: { used: true } })
+        return names.map((name) =>
+          name === 'ask'
+            ? { label: 'Ask it as a question', primary: true, disabled, onClick: () => (used(), report.ask(i.id, i.note ?? '')) }
+            : { label: 'Pick the problem yourself', disabled, onClick: () => (used(), report.showPicker(i.id)) },
+        )
+      }
+
       return (
         <IssueThread
           issue={issue}
           onBack={() => setView({ name: 'first' })}
-          sending={busy === issue.id}
-          onSend={(text) => {
-            dispatch({ type: 'post', issueId: issue.id, item: item('tenant', 'text', { text }) })
-            reply(issue.id, text, history)
-          }}
+          sending={busy}
+          subtitle={finding?.outcome === 'violation' && finding.class ? CLASS_HEADER[finding.class] : undefined}
+          onSend={(text) => send(issue, text)}
+          renderItem={renderItem}
           footer={
-            busy === issue.id ? (
-              <p role="status" className="flex items-center gap-2 text-[15px] text-ink-soft">
-                <Spinner /> Checking…
-              </p>
-            ) : error?.issueId === issue.id ? (
+            work ? (
+              <WaitingSteps steps={work.steps} slow={work.slow} onSkipBuilding={work.skip} />
+            ) : failed ? (
               <div role="alert" className="flex flex-col gap-2">
-                <Message role="agent" text={error.message} />
-                {error.retry && (
-                  <button type="button" onClick={() => error.retry && reply(issue.id, ...error.retry)} className="min-h-11 self-start font-semibold text-stamp-dark underline underline-offset-4">
-                    Try again
-                  </button>
-                )}
+                <Message role="agent" text={failed.message} />
+                <SuggestionChips
+                  chips={[
+                    ...(failed.retry ? [{ label: 'Try again', primary: true, onClick: failed.retry }] : []),
+                    ...(failed.pick ? [{ label: 'Pick the problem yourself', onClick: () => report.showPicker(issue.id) }] : []),
+                  ]}
+                />
               </div>
             ) : null
           }
@@ -79,18 +131,13 @@ function Shell() {
       )
     }
   }
-  return <FirstVisit onStart={start} onHowItWorks={() => undefined} />
-}
-
-// The chat's earlier exchange for /api/ask: each tenant message with the agent reply after it.
-function turns(thread: { role: string; kind: string; payload: Record<string, unknown> }[]): api.ChatTurn[] {
-  const out: api.ChatTurn[] = []
-  thread.forEach((t, n) => {
-    const next = thread[n + 1]
-    if (t.role === 'tenant' && t.kind === 'text' && next?.role === 'agent' && next.kind === 'text')
-      out.push({ q: String(t.payload.text), a: String(next.payload.text) })
-  })
-  return out
+  return (
+    <FirstVisit
+      onStart={(text) => setView({ name: 'issue', id: report.start(text) })}
+      onHowItWorks={() => undefined}
+      onSample={openSample}
+    />
+  )
 }
 
 export default function App() {

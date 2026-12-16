@@ -1,0 +1,255 @@
+// The report flow (build step 2): a description or a picked problem, the questions, the address, then the notice.
+// Every change to the record goes through the store's reducer; this hook only holds what is in flight.
+import { useEffect, useRef, useState } from 'react'
+import * as api from './api'
+import { AGENT, PROBLEM_TITLES } from './copy'
+import { friendlyError } from './errors'
+import { findingFor, forIssue, looksLikeQuestion, splitFindings } from './report'
+import { useStore } from './state/context'
+import { item, newIssue } from './state/reducer'
+import type { Home, ThreadItem } from './state/types'
+
+export type Work = { steps: string[]; slow: boolean; skip?: () => void }
+export type Failure = { message: string; retry?: () => void; pick: boolean }
+
+const SLOW_MS = 10_000 // build-spec component 8: the slow-records note
+const without = <T,>(map: Record<string, T>, key: string) => {
+  const { [key]: _, ...rest } = map
+  return rest
+}
+
+export function useReport() {
+  const [store, dispatch] = useStore()
+  // Calls finish after renders; they read the record as it is then, not as it was when they started.
+  const latest = useRef(store)
+  useEffect(() => {
+    latest.current = store
+  })
+  const [work, setWork] = useState<Record<string, Work>>({})
+  const [explaining, setExplaining] = useState<Record<string, boolean>>({})
+  const [failed, setFailed] = useState<Record<string, Failure>>({})
+  const noBuilding = useRef(new Set<string>()) // issues where the tenant chose to go on without building facts
+  const runs = useRef<Record<string, number>>({}) // the newest call per issue; an older one's answer is dropped
+
+  const issueOf = (id: string) => latest.current.issues.find((i) => i.id === id)
+  const post = (issueId: string, role: ThreadItem['role'], kind: string, payload: Record<string, unknown> = {}) =>
+    dispatch({ type: 'post', issueId, item: item(role, kind, payload) })
+  const say = (issueId: string, text: string) => post(issueId, 'agent', 'text', { text })
+
+  async function run<T>(
+    issueId: string,
+    steps: string[],
+    call: (signal: AbortSignal) => Promise<T>,
+    done: (result: T) => void,
+    onSlow?: () => void,
+  ) {
+    const token = (runs.current[issueId] ?? 0) + 1
+    runs.current[issueId] = token
+    const current = () => runs.current[issueId] === token
+    const ctl = new AbortController()
+    setFailed((f) => without(f, issueId))
+    setWork((w) => ({ ...w, [issueId]: { steps, slow: false } }))
+    const timer = onSlow
+      ? setTimeout(() => {
+          if (!current()) return
+          const skip = () => {
+            ctl.abort()
+            onSlow()
+          }
+          setWork((w) => (w[issueId] ? { ...w, [issueId]: { ...w[issueId], slow: true, skip } } : w))
+        }, SLOW_MS)
+      : undefined
+    try {
+      const result = await call(ctl.signal)
+      if (current()) done(result)
+    } catch (e) {
+      if ((e instanceof DOMException && e.name === 'AbortError') || !current()) return
+      const f = friendlyError(e)
+      const retry = f.retry ? () => void run(issueId, steps, call, done, onSlow) : undefined
+      setFailed((x) => ({ ...x, [issueId]: { message: f.message, pick: f.pickYourself, retry } }))
+    } finally {
+      clearTimeout(timer)
+      if (current()) setWork((w) => without(w, issueId))
+    }
+  }
+
+  const addressFor = (issueId: string) => (noBuilding.current.has(issueId) ? undefined : latest.current.home?.address)
+  const steps = (first: string, address?: string) => (address ? [first, 'Looking up your building'] : [first])
+  const nothingFound = (issueId: string, text: string) => {
+    dispatch({ type: 'update_issue', issueId, patch: { problem_type: null, title: 'New issue', analysis: null } })
+    say(issueId, text)
+  }
+
+  // An analysis for this issue's problem: ask what's missing, then the address, then show the notice.
+  function land(issueId: string, a: api.Analysis, answers: api.Answers, first: boolean) {
+    const f = a.findings[0]
+    dispatch({ type: 'update_issue', issueId, patch: { problem_type: f.problem_type, title: PROBLEM_TITLES[f.problem_type] ?? f.title } })
+    dispatch({ type: 'set_analysis', issueId, analysis: a, answers })
+    if (f.outcome === 'needs_answer') {
+      say(issueId, first ? AGENT.intro(f.problem_type) : AGENT.more)
+      post(issueId, 'agent', 'questions', { questions: f.questions, possible: f.possible_outcomes ?? [], retake: a.photo ? (f.retake_request ?? null) : null })
+      return
+    }
+    if (!a.building && !latest.current.home && !noBuilding.current.has(issueId)) {
+      say(issueId, AGENT.needAddress)
+      post(issueId, 'agent', 'address')
+      return
+    }
+    post(issueId, 'agent', 'notice', { rule_id: f.rule_id })
+    setExplaining((x) => ({ ...x, [issueId]: true }))
+    api
+      .explain(a)
+      .then((r) => dispatch({ type: 'set_analysis', issueId, analysis: r }))
+      .catch(() => undefined) // the notice stands without its quote; the class and deadline came from code
+      .finally(() => setExplaining((x) => without(x, issueId)))
+  }
+
+  function describe(issueId: string, note: string) {
+    const address = addressFor(issueId)
+    run(
+      issueId,
+      steps('Reading what you wrote', address),
+      (signal) => api.analyze({ note, address, explain: false, signal }),
+      (a) => {
+        if (a.safety) return post(issueId, 'agent', 'safety', a.safety)
+        const [head, ...rest] = splitFindings(a)
+        if (!head) {
+          nothingFound(issueId, AGENT.nothingFound)
+          post(issueId, 'agent', 'chips', { chips: ['ask', 'pick'] })
+          return
+        }
+        land(issueId, head.analysis, {}, true)
+        for (const p of rest) {
+          const other = newIssue({ id: crypto.randomUUID(), note })
+          dispatch({ type: 'add_issue', issue: other })
+          post(other.id, 'tenant', 'text', { text: note })
+          land(other.id, p.analysis, {}, true)
+          say(issueId, AGENT.alsoMentioned(p.type))
+        }
+      },
+      address ? () => (noBuilding.current.add(issueId), describe(issueId, note)) : undefined,
+    )
+  }
+
+  // The same report again with the answers: the note for a description, the type for a picked problem.
+  function followUp(issueId: string, answers: api.Answers) {
+    const issue = issueOf(issueId)
+    if (!issue) return
+    const address = addressFor(issueId)
+    run(
+      issueId,
+      steps('Checking what the law says', address),
+      (signal) =>
+        api.analyze({
+          note: issue.note,
+          problemType: issue.note ? undefined : (issue.problem_type ?? undefined),
+          answers,
+          address,
+          explain: false,
+          signal,
+        }),
+      (a) => {
+        const f = findingFor(a, issue.problem_type)
+        if (!f) return nothingFound(issueId, AGENT.saidNo) // the tenant said it isn't this problem
+        land(issueId, forIssue(a, f), answers, false)
+      },
+      address ? () => (noBuilding.current.add(issueId), followUp(issueId, answers)) : undefined,
+    )
+  }
+
+  function chat(issueId: string, text: string) {
+    const issue = issueOf(issueId)
+    run(
+      issueId,
+      ['Checking the law'],
+      () => api.ask(text, issue?.analysis ?? null, issue ? turns(issue.thread) : []),
+      (r) => post(issueId, 'agent', 'text', { text: r.answer, citations: r.citations }),
+    )
+  }
+
+  function pick(issueId: string, type: string, index?: number) {
+    if (index !== undefined) dispatch({ type: 'patch_item', issueId, index, payload: { picked: type } })
+    // A picked problem is followed up by its type, not the description.
+    dispatch({ type: 'update_issue', issueId, patch: { note: undefined, problem_type: type, title: PROBLEM_TITLES[type] } })
+    const address = addressFor(issueId)
+    run(
+      issueId,
+      steps('Checking what the law says', address),
+      (signal) => api.analyze({ problemType: type, address, explain: false, signal }),
+      (a) => {
+        const f = findingFor(a, type)
+        if (f) land(issueId, forIssue(a, f), {}, true)
+      },
+      address ? () => (noBuilding.current.add(issueId), pick(issueId, type)) : undefined,
+    )
+  }
+
+  return {
+    work,
+    explaining,
+    failed,
+
+    start(text: string): string {
+      const issue = newIssue({ id: crypto.randomUUID(), note: text })
+      dispatch({ type: 'add_issue', issue })
+      post(issue.id, 'tenant', 'text', { text })
+      if (looksLikeQuestion(text)) chat(issue.id, text)
+      else describe(issue.id, text)
+      return issue.id
+    },
+
+    // A message typed in an issue: a new description while no problem is settled, otherwise a question.
+    send(issueId: string, text: string) {
+      post(issueId, 'tenant', 'text', { text })
+      const issue = issueOf(issueId)
+      if (issue && !issue.problem_type && !looksLikeQuestion(text)) {
+        dispatch({ type: 'update_issue', issueId, patch: { note: text } })
+        describe(issueId, text)
+      } else chat(issueId, text)
+    },
+
+    ask: chat,
+
+    answer(issueId: string, index: number, answers: api.Answers) {
+      dispatch({ type: 'patch_item', issueId, index, payload: { answered: answers } })
+      followUp(issueId, { ...issueOf(issueId)?.answers, ...answers })
+    },
+
+    showPicker(issueId: string) {
+      setFailed((f) => without(f, issueId))
+      say(issueId, AGENT.pick)
+      post(issueId, 'agent', 'pick')
+    },
+
+    pick,
+
+    confirmAddress(issueId: string, index: number, home: Home) {
+      dispatch({ type: 'set_home', home })
+      dispatch({ type: 'patch_item', issueId, index, payload: { done: true, skipped: false } })
+      noBuilding.current.delete(issueId)
+      latest.current = { ...latest.current, home } // the follow-up below reads it before the next render
+      followUp(issueId, issueOf(issueId)?.answers ?? {})
+    },
+
+    skipAddress(issueId: string, index: number) {
+      noBuilding.current.add(issueId)
+      dispatch({ type: 'patch_item', issueId, index, payload: { done: true, skipped: true } })
+      followUp(issueId, issueOf(issueId)?.answers ?? {})
+    },
+
+    changeAddress(issueId: string, index: number) {
+      dispatch({ type: 'patch_item', issueId, index, payload: { done: false } })
+    },
+  }
+}
+
+// The chat's earlier exchange for /api/ask: each tenant message with the agent reply after it.
+export function turns(thread: ThreadItem[]): api.ChatTurn[] {
+  const out: api.ChatTurn[] = []
+  thread.forEach((t, n) => {
+    const next = thread[n + 1]
+    if (t.role === 'tenant' && t.kind === 'text' && next?.role === 'agent' && next.kind === 'text')
+      out.push({ q: String(t.payload.text), a: String(next.payload.text) })
+  })
+  return out
+}
