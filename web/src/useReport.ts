@@ -87,7 +87,12 @@ export function useReport() {
     dispatch({ type: 'set_analysis', issueId, analysis: a, answers })
     if (f.outcome === 'needs_answer') {
       say(issueId, first ? AGENT.intro(f.problem_type) : AGENT.more)
-      post(issueId, 'agent', 'questions', { questions: f.questions, possible: f.possible_outcomes ?? [], retake: a.photo ? (f.retake_request ?? null) : null })
+      post(issueId, 'agent', 'questions', {
+        questions: f.questions,
+        possible: f.possible_outcomes ?? [],
+        retake: a.photo ? (f.retake_request ?? null) : null,
+        known: a.facts_from_description ?? {},
+      })
       return
     }
     if (!a.building && !latest.current.home && !noBuilding.current.has(issueId)) {

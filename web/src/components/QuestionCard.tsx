@@ -8,6 +8,7 @@ type Props = {
   questions: Question[]
   possible?: PossibleOutcome[]
   retake?: string | null
+  known?: Record<string, unknown> // facts read from the tenant's description
   answered?: Answers | null // once sent, the card stays in the thread showing what was picked
   sending?: boolean
   onSubmit: (answers: Answers) => void
@@ -20,7 +21,7 @@ const choiceClass = (on: boolean) =>
 
 // Component 6, shown as the needs_answer notice: confirm the problem and give the facts the rule needs.
 // One submit sends every answer with the same report, so the API decides in one step.
-export function QuestionCard({ questions, possible = [], retake, answered, sending = false, onSubmit }: Props) {
+export function QuestionCard({ questions, possible = [], retake, known = {}, answered, sending = false, onSubmit }: Props) {
   const [picked, setPicked] = useState<Record<string, Choice['value'] | undefined>>({})
   const [typed, setTyped] = useState<Record<string, { text: string; unit: 'F' | 'C' }>>({})
   const done = Boolean(answered)
@@ -33,7 +34,7 @@ export function QuestionCard({ questions, possible = [], retake, answered, sendi
   const onScreen = Object.fromEntries(Object.entries(encodeAnswers(picked, typed)).filter(([fact]) => shown.has(fact)))
   const answers = withConfirms(onScreen, folded)
   const standIns = new Set(Object.values(folded))
-  const views = questions.filter((q) => shown.has(q.fact)).map((q) => viewOf(q, standIns.has(q.fact)))
+  const views = questions.filter((q) => shown.has(q.fact)).map((q) => viewOf(q, standIns.has(q.fact), known))
   const confirming = questions.some((q) => q.fact.startsWith('confirm_'))
 
   return (

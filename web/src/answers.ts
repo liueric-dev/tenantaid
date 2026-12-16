@@ -13,9 +13,11 @@ export type QuestionView =
 export const isTemperature = (fact: string) => fact.endsWith('_temp_f')
 
 // `confirming`: the question also stands in for the problem's confirmation, so it offers "Neither" (see FOLDED).
-export function viewOf(q: Question, confirming = false): QuestionView {
+// `known`: facts read from the tenant's description, which can word the question (QuestionCopy.labelBy).
+export function viewOf(q: Question, confirming = false, known: Record<string, unknown> = {}): QuestionView {
   const copy = QUESTION_COPY[q.fact] ?? (q.fact.startsWith('confirm_') ? QUESTION_COPY[q.fact.replace('confirm_', 'confirm:')] : undefined)
-  const label = copy?.label ?? q.question
+  const by = copy?.labelBy
+  const label = (by && by.labels[String(known[by.fact])]) ?? copy?.label ?? q.question
   const help = copy?.help
   if (copy?.choices)
     return { fact: q.fact, label, help, kind: 'choice', choices: confirming ? [...copy.choices, { label: 'Neither', value: NEITHER }] : copy.choices }

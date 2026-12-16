@@ -121,6 +121,7 @@ export type Analysis = {
   findings: Finding[]
   photo_quality: PhotoQuality | null
   out_of_scope: { description: string; tenant_responsibility?: boolean } | null
+  facts_from_description?: Record<string, unknown> // facts read from the tenant's own words
   from_cache?: boolean
   cache_note?: string
   [key: string]: unknown

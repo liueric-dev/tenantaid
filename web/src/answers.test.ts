@@ -78,3 +78,14 @@ describe('the heat or hot water choice stands in for the confirmation', () => {
     expect(asPicked({ 'confirm_heat-hot-water': false }, folded)).toMatchObject({ hhw_problem: NEITHER })
   })
 })
+
+describe('a confirmation the description already answered part of', () => {
+  const q = { fact: 'confirm_heat-hot-water', question: 'Is your apartment too cold, or is your tap water not hot enough?', type: 'bool', options: null }
+  it('names what the tenant wrote about', () => {
+    expect(viewOf(q, false, { hhw_problem: 'hot_water' }).label).toBe('Is it the hot water?')
+    expect(viewOf(q, false, { hhw_problem: 'heat' }).label).toBe('Is it the heat?')
+  })
+  it('asks about both when it named neither', () => {
+    expect(viewOf(q).label).toBe('Is it about the heat or the hot water?')
+  })
+})

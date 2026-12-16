@@ -60,6 +60,7 @@ function Shell() {
                 questions={t.payload.questions as Question[]}
                 possible={t.payload.possible as PossibleOutcome[]}
                 retake={t.payload.retake as string | null}
+                known={t.payload.known as Record<string, unknown> | undefined}
                 answered={(t.payload.answered as Answers | undefined) ?? null}
                 sending={busy}
                 onSubmit={(answers) => report.answer(issue.id, n, answers)}

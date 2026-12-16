@@ -51,11 +51,16 @@ export const FIRST_VISIT = {
 // uses the API's own question, with Yes/No for a yes-or-no question.
 type QuestionCopy = {
   label?: string
+  // Worded by a fact the tenant's description already gave: "Is it the hot water?" when they wrote about the water.
+  labelBy?: { fact: string; labels: Record<string, string> }
   help?: string
   choices?: { label: string; value: boolean | number | string | null }[]
 }
 export const QUESTION_COPY: Record<string, QuestionCopy> = {
-  'confirm:heat-hot-water': { label: 'Is it about the heat or the hot water?' },
+  'confirm:heat-hot-water': {
+    label: 'Is it about the heat or the hot water?',
+    labelBy: { fact: 'hhw_problem', labels: { hot_water: 'Is it the hot water?', heat: 'Is it the heat?' } },
+  },
   'confirm:mold': {
     label: 'Is it mold?',
     choices: [
