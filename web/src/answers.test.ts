@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerLabel, asPicked, encodeAnswers, foldedConfirms, NEITHER, shownFacts, toFahrenheit, viewOf, withConfirms } from './answers'
+import { answerLabel, asPicked, cardAnswers, encodeAnswers, foldedConfirms, NEITHER, shownFacts, toFahrenheit, viewOf, withConfirms } from './answers'
 
 describe('encodeAnswers', () => {
   it('leaves out "Not sure" and empty answers, so the question stays open', () => {
@@ -116,5 +116,25 @@ describe('the window problem on the card', () => {
     const q = { fact: 'confirm_window', question: 'Is this window broken…?', type: 'bool', options: null }
     expect(viewOf(q, false, { window_problem: 'bars' }).label).toBe('Are there bars or a gate on the window?')
     expect(viewOf(q).label).toBe('Is this window broken…?')
+  })
+})
+
+describe('cardAnswers', () => {
+  it('merges each problem on a card, with the confirmations its choices give', () => {
+    const mold = ['confirm_mold', 'location', 'mold_area_sqft']
+    const heat = ['confirm_heat-hot-water', 'hhw_problem', 'water_temp_f', 'indoor_temp_f']
+    const picked = { confirm_mold: true, location: 'dwelling unit', hhw_problem: 'hot_water' }
+    // The room reading was typed before the tenant picked the hot water, so it stays behind.
+    const typed = { water_temp_f: { text: '104', unit: 'F' as const }, indoor_temp_f: { text: '60', unit: 'F' as const } }
+    expect(cardAnswers([mold, heat], picked, typed)).toEqual({
+      confirm_mold: true,
+      location: 'dwelling unit',
+      hhw_problem: 'hot_water',
+      'confirm_heat-hot-water': true,
+      water_temp_f: 104,
+    })
+  })
+  it('sends a no for a problem the tenant answered with Neither', () => {
+    expect(cardAnswers([['confirm_window', 'window_problem']], { window_problem: NEITHER }, {})).toEqual({ confirm_window: false })
   })
 })

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Analysis, Finding } from './api'
-import { findingFor, looksLikeQuestion, splitFindings } from './report'
+import { findingFor, looksLikeQuestion, settleSeveral, splitFindings } from './report'
 
 const finding = (problem_type: string) => ({ problem_type }) as Finding
 const analysis = (...types: string[]) => ({ findings: types.map(finding), photo: null }) as unknown as Analysis
@@ -20,4 +20,19 @@ it('reads back an issue’s problem from a follow-up', () => {
 it('sends a question to the chat and a description to the check', () => {
   expect(looksLikeQuestion('Can my landlord retaliate if I complain? ')).toBe(true)
   expect(looksLikeQuestion("My hot water isn't hot")).toBe(false)
+})
+
+it('opens an issue for each problem the tenant confirmed on a several-problem card', () => {
+  const outcome = (o: string) => (f: Finding) => ({ ...f, outcome: o }) as Finding
+  const decided = (...types: string[]) => ({ ...analysis(...types), findings: analysis(...types).findings.map(outcome('violation')) }) as Analysis
+  const asking = (...types: string[]) => ({ ...analysis(...types), findings: analysis(...types).findings.map(outcome('needs_answer')) }) as Analysis
+
+  expect(settleSeveral(analysis(), true)).toEqual({ kind: 'none' })
+  expect(settleSeveral(decided('leak'), true)).toMatchObject({ kind: 'one', part: { type: 'leak' } })
+  // A decided problem needs the building first; the address is asked once, here, before the issues split.
+  expect(settleSeveral(decided('mold', 'leak'), true)).toEqual({ kind: 'address' })
+  expect(settleSeveral({ ...decided('mold', 'leak'), building: {} } as Analysis, true).kind).toBe('split')
+  expect(settleSeveral(asking('mold', 'leak'), true).kind).toBe('split')
+  const s = settleSeveral(decided('mold', 'leak', 'pests'), false)
+  expect(s.kind === 'split' && [s.head.type, s.rest.map((p) => p.type)]).toEqual(['mold', ['leak', 'pests']])
 })

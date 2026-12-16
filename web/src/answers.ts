@@ -103,3 +103,27 @@ export function asPicked(answers: Answers, folded: Record<string, string>): Answ
   for (const [confirm, by] of Object.entries(folded)) if (out[confirm] === false) out[by] = NEITHER
   return out
 }
+
+// The facts a card shows: each question that fits the answers so far, less the confirmations a choice stands in for.
+export function visibleFacts(facts: string[], picked: Record<string, unknown>): Set<string> {
+  const shown = shownFacts(facts, picked)
+  for (const confirm of Object.keys(foldedConfirms(facts))) shown.delete(confirm)
+  return shown
+}
+
+// What one card sends. Each problem on it (one, or several from one description) gives the answers on screen, with
+// the confirmations its choices stand for; a reading typed before the tenant switched to "heat" stays behind.
+export function cardAnswers(
+  groups: string[][],
+  picked: Record<string, Choice['value'] | undefined>,
+  typed: Record<string, { text: string; unit: 'F' | 'C' }>,
+): Answers {
+  const encoded = encodeAnswers(picked, typed)
+  const out: Answers = {}
+  for (const facts of groups) {
+    const shown = visibleFacts(facts, picked)
+    const onScreen = Object.fromEntries(Object.entries(encoded).filter(([fact]) => shown.has(fact)))
+    Object.assign(out, withConfirms(onScreen, foldedConfirms(facts)))
+  }
+  return out
+}
