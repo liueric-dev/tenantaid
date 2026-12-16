@@ -690,3 +690,26 @@ def test_a_photo_read_as_bars_still_asks_the_tenant_which_it_is(db, monkeypatch)
     f = p.analyze(b"jpeg", seen=glass, answers=yes("window"), with_explanation=False)["findings"][0]
     assert f["rule_id"] == "EO-056"
     assert {u["name"]: u["source"] for u in f["facts_used"]}["window_problem"] == "photo"
+
+
+def _leak(outcome, rule_id):
+    return {"problem_type": "leak", "title": "Leaks", "description": "", "where": "", "outcome": outcome,
+            "rule_id": rule_id, "class": None, "class_options": ["A", "B", "C"], "deadline": None, "citations": [],
+            "next_steps": []}
+
+
+def test_the_chat_says_the_inspector_picks_the_class_only_for_inspector_decides(db, monkeypatch):
+    """EO-006 lists classes from HPD's data, but whether a NYCHA leak is a violation at all is unsettled."""
+    own_connection(db, monkeypatch)
+    sent = []
+    monkeypatch.setattr(p.llm, "generate_json", chat_model(lambda parts, schema, thinking: {
+        "safety": "none", "on_topic": True, "covered": True, "strategy": False, "answer": "ok", "citations": []},
+        topics=["leak"], sent=sent))
+    monkeypatch.setattr(p, "check_support", lambda kept: [True] * len(kept))
+    p.ask("what happens now?", {"findings": [_leak("not_settled", "EO-006")]}, None)
+    prompt = next(text for kind, text, _ in sent if kind == "answer")
+    assert "Outcome: not_settled." in prompt and "the HPD inspector decides" not in prompt
+    sent.clear()
+    p.ask("what happens now?", {"findings": [_leak("inspector_decides", "EO-001")]}, None)
+    prompt = next(text for kind, text, _ in sent if kind == "answer")
+    assert "Possible classes: A, B, C; the HPD inspector decides." in prompt

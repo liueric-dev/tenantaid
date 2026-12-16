@@ -130,7 +130,10 @@ def build_case(analysis: dict, apartment: str | None = None) -> dict:
         findings.append({
             "problem_type": f.get("problem_type"),
             "problem": f["title"], "what_the_photo_shows": f.get("description"), "where": f.get("where"),
-            "outcome": f["outcome"], "class": f.get("class"), "class_options": f.get("class_options"),
+            "outcome": f["outcome"], "class": f.get("class"),
+            # classes the inspector picks from, only when it is a violation at all: a row unsettled on that (EO-006,
+            # EO-046) lists classes from HPD's data, which aren't the tenant's
+            "class_options": f.get("class_options") if f["outcome"] == "inspector_decides" else None,
             "landlord_deadline": (f.get("deadline") or {}).get("text"),
             "hpd_orders": f.get("hpd_order"), "how_settled": f.get("certainty"),
             "citations": [{"citation": c["citation"], "quote": c["quote"]} for c in f.get("citations", [])],

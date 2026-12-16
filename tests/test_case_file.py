@@ -242,3 +242,21 @@ def test_the_summary_falls_back_to_the_template_when_the_days_limit_is_reached(m
     monkeypatch.setattr(llm, "generate_json", capped)
     md = cf.write(CASE, RECORD, TODAY)
     assert "written by a template" in md and "The tenant documented mould, pests at 39-06 114 STREET." in md
+
+
+def test_a_finding_unsettled_on_whether_it_is_a_violation_has_no_inspector_line(db, monkeypatch):
+    """A NYCHA leak (EO-006) carries the classes HPD's data shows; the case file says the class isn't settled."""
+    from tests.test_pipeline import own_connection
+
+    own_connection(db, monkeypatch)
+    finding = {"problem_type": "leak", "title": "Leaks", "description": "Water through the ceiling.", "where": "",
+               "outcome": "not_settled", "rule_id": "EO-006", "class": None, "class_options": ["A", "B", "C"],
+               "deadline": None, "citations": [], "next_steps": []}
+    analysis = {"building": CASE["building"], "findings": [finding, {**finding, "outcome": "inspector_decides",
+                                                                       "rule_id": "EO-001"}]}
+    case = cf.build_case(analysis, "4B")
+    assert [f["class_options"] for f in case["findings"]] == [None, ["A", "B", "C"]]
+    md = cf.write({**CASE, "findings": case["findings"]}, RECORD, TODAY)
+    documented = md.split("## 2.")[1].split("## 3.")[0]
+    assert documented.count("Class not settled") == 1
+    assert documented.count("Class A, B, C: the HPD inspector decides") == 1

@@ -715,7 +715,7 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
             facts.append(f"- {_cut(f.get('title'))}: {_cut(f.get('description'))} Outcome: {_cut(f.get('outcome'), 40)}."
                          + (f" Class {_cut(f['class'], 20)}." if f.get("class") else "")
                          + (f" Possible classes: {_cut(', '.join(map(str, f['class_options'])), 40)}; the HPD inspector decides."
-                            if f.get("class_options") else "")
+                            if f.get("class_options") and f.get("outcome") == "inspector_decides" else "")
                          + (f" Landlord's deadline: {_cut(d)} (starts when HPD issues a violation notice)." if d else "")
                          + (f" Situation matched: {_cut(f['scenario'])}." if f.get("scenario") else ""))
             if f.get("rule_id"):
