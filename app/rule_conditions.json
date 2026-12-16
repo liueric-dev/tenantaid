@@ -1,5 +1,5 @@
 {
-  "_about": "Machine-testable conditions for the rows of data/problem-map/expected-outcomes.csv, keyed by row_id. Written by hand from that file's `facts` column on Nov 21, 2026; the CSV itself is frozen and is not edited, except rows EO-093 to EO-095, added by Task 014 with the owner's approval (docs/tasks/014-heat-catch-all-row.md). `when` is a list of alternatives; a row matches if every clause in any one alternative holds. A clause is [fact, op, value] with op in lt, le, gt, ge, eq, in. `judgement` holds the part of the condition that code can't test; a model or a person has to decide it. Rows not listed have no conditions.",
+  "_about": "Machine-testable conditions for the rows of data/problem-map/expected-outcomes.csv, keyed by row_id. Written by hand from that file's `facts` column on Nov 21, 2026; the CSV itself is frozen and is not edited, except rows EO-093 to EO-095, added by Task 014 with the owner's approval (docs/tasks/014-heat-catch-all-row.md), and row EO-096, added by Task 015 with the owner's approval (docs/tasks/015-window-rows.md). `when` is a list of alternatives; a row matches if every clause in any one alternative holds. A clause is [fact, op, value] with op in lt, le, gt, ge, eq, in. `judgement` holds the part of the condition that code can't test; a model or a person has to decide it. Rows not listed have no conditions.",
   "facts": {
     "mold_area_sqft": {"type": "number", "source": "photo", "ask": "About how many square feet does the mould cover?"},
     "mold_area_aggregate_sqft": {"type": "number", "source": "ask", "ask": "Adding up every room or level of the common area, about how many square feet of mould is there?"},
@@ -19,6 +19,7 @@
     "child_10_or_under_in_building": {"type": "bool", "source": "ask", "ask": "Does a child aged 10 or under live in the building?"},
     "written_request": {"type": "bool", "source": "ask", "ask": "Has the tenant asked the landlord in writing for window guards?"},
     "window_fire_escape_access": {"type": "bool", "source": "photo", "ask": "Does this window open onto a fire escape?"},
+    "window_problem": {"type": "enum", "values": ["guard", "glass_or_lock", "bars"], "source": "photo", "ask": "What's wrong with the window?"},
     "heat_season": {"type": "bool", "source": "derived", "ask": "Is the date between October 1 and May 31?"},
     "hour": {"type": "number", "source": "derived", "ask": "What time of day was it (0 to 24)?"},
     "outside_temp_f": {"type": "number", "source": "weather", "ask": "What was the outdoor temperature in °F?"},
@@ -83,12 +84,16 @@
     "EO-048": {"when": [[["tampering", "eq", true]]]},
     "EO-049": {"when": [[["voucher", "eq", true]]]},
 
-    "EO-050": {"when": [[["child_10_or_under", "eq", true], ["window_fire_escape_access", "eq", false]]]},
-    "EO-051": {"when": [[["child_10_or_under_in_building", "eq", true]]]},
-    "EO-052": {"when": [[["written_request", "eq", true], ["child_10_or_under", "eq", false]]]},
-    "EO-053": {"when": [[["window_fire_escape_access", "eq", true]]]},
-    "EO-054": {"when": [[["child_10_or_under", "eq", true]]]},
-    "EO-055": {"when": [[["child_10_or_under", "eq", true]]]},
+    "EO-050": {"when": [[["window_problem", "eq", "guard"], ["child_10_or_under", "eq", true], ["window_fire_escape_access", "eq", false]]]},
+    "EO-051": {"when": [[["window_problem", "eq", "guard"], ["child_10_or_under_in_building", "eq", true]]]},
+    "EO-052": {"when": [[["window_problem", "eq", "guard"], ["written_request", "eq", true], ["child_10_or_under", "eq", false], ["window_fire_escape_access", "eq", false]]]},
+    "EO-053": {"when": [[["window_problem", "eq", "guard"], ["window_fire_escape_access", "eq", true]]]},
+    "EO-054": {"when": [[["window_problem", "eq", "guard"], ["child_10_or_under", "eq", true]]]},
+    "EO-055": {"when": [[["window_problem", "eq", "guard"], ["child_10_or_under", "eq", true]]]},
+    "EO-056": {"when": [[["window_problem", "eq", "glass_or_lock"]]]},
+    "EO-057": {"when": [[["window_problem", "eq", "bars"], ["window_fire_escape_access", "eq", false]]]},
+    "EO-058": {"when": [[["window_problem", "eq", "bars"], ["window_fire_escape_access", "eq", true]]]},
+    "EO-096": {"when": [[["window_problem", "eq", "guard"], ["child_10_or_under", "eq", false], ["written_request", "eq", false], ["window_fire_escape_access", "eq", false]]]},
 
     "EO-059": {"when": [[["hhw_problem", "eq", "heat"], ["heat_season", "eq", true], ["hour", "ge", 6], ["hour", "lt", 22], ["outside_temp_f", "lt", 55], ["indoor_temp_f", "lt", 68]]]},
     "EO-060": {"when": [[["hhw_problem", "eq", "heat"], ["hour", "ge", 6], ["hour", "lt", 22], ["outside_temp_f", "ge", 55], ["indoor_temp_f", "lt", 68]]]},

@@ -1768,7 +1768,7 @@
    ]
   },
   "EO-050": {
-   "hash": "524ce8442357131e",
+   "hash": "7f512aa6e156d5f5",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -1808,7 +1808,7 @@
    ]
   },
   "EO-051": {
-   "hash": "eeb2386c1ca50a47",
+   "hash": "2eef5146426ddcd6",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -1848,7 +1848,7 @@
    ]
   },
   "EO-052": {
-   "hash": "07c2d2a18f3e2d5a",
+   "hash": "901727535cb28ddd",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -1888,7 +1888,7 @@
    ]
   },
   "EO-053": {
-   "hash": "c6f3e653d71ec8bd",
+   "hash": "ceabdb6c88c01fdd",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -1928,7 +1928,7 @@
    ]
   },
   "EO-054": {
-   "hash": "bcebe7bca6badfd0",
+   "hash": "49980621262cecf1",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -1968,7 +1968,7 @@
    ]
   },
   "EO-055": {
-   "hash": "ee2163d3755dc513",
+   "hash": "38acb6d04312db1c",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -1990,7 +1990,7 @@
    ]
   },
   "EO-056": {
-   "hash": "00449e464d8e2b6c",
+   "hash": "ebca5e0ab3d643d5",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2030,7 +2030,7 @@
    ]
   },
   "EO-057": {
-   "hash": "bc870b97a51970e9",
+   "hash": "96958ee6f246f894",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -2070,7 +2070,7 @@
    ]
   },
   "EO-058": {
-   "hash": "63bf32d8acefa7e1",
+   "hash": "ba49513c0708c6ec",
    "model": "deepseek-flash",
    "date": "2026-12-14",
    "explanation": {
@@ -3432,6 +3432,37 @@
      "supports": "Requires hot water at 120°F from 6 a.m. to midnight.",
      "checked": true,
      "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-60027#rid-0-0-0-236495",
+     "support": true
+    }
+   ]
+  },
+  "EO-096": {
+   "hash": "9effe961d232ec07",
+   "model": "claude-opus-5-5",
+   "date": "2026-12-16",
+   "explanation": {
+    "summary": "No child aged 10 or under lives in your apartment, and you haven't asked the landlord in writing for window guards, so a missing window guard is not a violation. The Health Code requires guards in those two cases.",
+    "landlord_duties": "The landlord must install and maintain window guards on the windows of an apartment where a child aged 10 or under lives. The landlord also can't refuse a tenant's written request for window guards, even where no child lives there, except on a window that gives access to a fire escape.",
+    "tenant_rights": "You can ask the landlord in writing to install window guards. Once you have, the landlord can't refuse, whether or not a child lives with you. That doesn't cover a window that opens onto a fire escape.",
+    "tenant_responsibilities": "The sections here don't list a duty for you in this situation."
+   },
+   "citations": [
+    {
+     "section_id": "nyc-healthcode-131-15",
+     "citation": "NYC Health Code § 131.15",
+     "quote": "on the windows of each apartment in which a child or children ten (10) years of age and under reside",
+     "supports": "Requires window guards in an apartment where a child 10 or under lives.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCrules/0-0-0-147482#rid-0-0-0-46782",
+     "support": true
+    },
+    {
+     "section_id": "nyc-healthcode-131-15",
+     "citation": "NYC Health Code § 131.15",
+     "quote": "No owner, manager, lessee or other person who manages or controls a multiple dwelling shall refuse a written request of a tenant or occupant of a multiple dwelling unit, to install window guards regardless of whether such is required by subdivision (a), except that this section shall not apply to windows giving access to fire escapes.",
+     "supports": "The landlord can't refuse a tenant's written request for window guards, except on a fire-escape window.",
+     "checked": true,
+     "source_url": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCrules/0-0-0-147482#rid-0-0-0-46782",
      "support": true
     }
    ]

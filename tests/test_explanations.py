@@ -117,7 +117,7 @@ def test_the_build_keeps_only_quotes_that_pass_both_checks(own_db, monkeypatch):
 def test_the_build_covers_every_row_with_law_sections(own_db):
     build = load_build()
     ids = {it["rule"]["id"] for it in build.rows(own_db)}
-    assert len(ids) == 94 and "EO-027" not in ids  # EO-027 has no law sections
+    assert len(ids) == 95 and "EO-027" not in ids  # EO-027 has no law sections
     assert all(it["description"] is None for it in build.rows(own_db))
 
 

@@ -596,3 +596,55 @@ def test_the_new_heat_facts_are_asked_of_the_tenant(db):
     defs = dbm.fact_defs(db)
     assert defs["hhw_problem"]["source"] == "ask" and json.loads(defs["hhw_problem"]["allowed_values"]) == ["heat", "hot_water"]
     assert defs["no_heat"]["source"] == "ask" and defs["no_heat"]["type"] == "bool"
+
+
+# Task 015: one problem type covers guards, glass or locks, and bars. Which one it is is a fact the rows test
+# (window_problem), and a fire-escape window always reaches EO-053 for a guard: neither the child rule nor the written
+# request covers it (Health Code § 131.15(a)(2) and (c); HMC 27-2043.1(b) and (d)).
+GUARD = {"window_problem": "guard"}
+GLASS = {"window_problem": "glass_or_lock"}
+BARS = {"window_problem": "bars"}
+FIRE_ESCAPE = {"window_fire_escape_access": True}
+NOT_FIRE_ESCAPE = {"window_fire_escape_access": False}
+
+
+@pytest.mark.parametrize("given, rule, asks", [
+    ({}, None, ["window_problem", "window_fire_escape_access", "child_10_or_under"]),
+    (GLASS, "EO-056", []),
+    ({**GLASS, "child_10_or_under": True}, "EO-056", []),  # a child at home doesn't make broken glass a guard problem
+    ({**BARS, **FIRE_ESCAPE}, "EO-058", []),
+    ({**BARS, **NOT_FIRE_ESCAPE}, "EO-057", []),
+    (BARS, None, ["window_fire_escape_access"]),
+    ({**GUARD, "child_10_or_under": True, **NOT_FIRE_ESCAPE}, "EO-050", []),
+    ({**GUARD, **FIRE_ESCAPE}, "EO-053", []),
+    ({**GUARD, "child_10_or_under": False, "written_request": False, **NOT_FIRE_ESCAPE}, "EO-096", []),
+    ({**GUARD, "child_10_or_under": False, "written_request": False}, None, ["window_fire_escape_access"]),
+    ({**GUARD, "child_10_or_under": False, "written_request": True, **FIRE_ESCAPE}, "EO-053", []),
+    ({**GUARD, "child_10_or_under": False, "written_request": True, **NOT_FIRE_ESCAPE}, "EO-052", []),
+])
+def test_window_reports_reach_the_row_for_the_window_problem(db, given, rule, asks):
+    d = p.decide(db, "window", given, MD, fact_sources=sources(db))
+    assert (d["rule"] or {}).get("id") == rule
+    assert d["questions"] == asks
+
+
+def test_bars_on_a_fire_escape_window_with_no_photo_is_a_class_b_violation(db, monkeypatch):
+    own_connection(db, monkeypatch)
+    answers = {**yes("window"), **BARS, **FIRE_ESCAPE}
+    f = p.analyze(None, seen=p.chosen("window"), answers=answers, with_explanation=False)["findings"][0]
+    assert f["rule_id"] == "EO-058" and f["outcome"] == "violation" and f["class"] == "B"
+
+
+def test_a_guard_nobody_has_to_install_is_not_a_violation_and_says_why(db, monkeypatch):
+    own_connection(db, monkeypatch)
+    answers = {**yes("window"), **GUARD, "child_10_or_under": False, "written_request": False, **NOT_FIRE_ESCAPE}
+    f = p.analyze(None, seen=p.chosen("window"), answers=answers, with_explanation=False)["findings"][0]
+    assert f["rule_id"] == "EO-096" and f["outcome"] == "no_violation"
+    entry = p.written_explanations()["EO-096"]
+    assert any(c["section_id"] == "nyc-healthcode-131-15" and "refuse a written request" in c["quote"]
+               for c in entry["citations"])
+
+
+def test_the_window_problem_is_asked_with_three_choices(db):
+    d = dbm.fact_defs(db)["window_problem"]
+    assert d["type"] == "enum" and json.loads(d["allowed_values"]) == ["guard", "glass_or_lock", "bars"]
