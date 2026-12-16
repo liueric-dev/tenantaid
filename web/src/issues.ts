@@ -1,6 +1,7 @@
 // The issues list (build-spec component 16): which issues it shows, in what order, and the line and "Next:" strip
 // under each. Pure, so it can be tested; the words come from the notice card and the copy glossary.
 import type { Finding } from './api'
+import { scenarioTitle } from './copy'
 import { plainDeadline } from './deadline'
 import type { Issue } from './state/types'
 
@@ -19,6 +20,9 @@ export function isConfirmed(issue: Issue): boolean {
   const f = findingOf(issue)
   return Boolean(f && f.outcome !== 'needs_answer')
 }
+
+// The title on a row: the rule's scenario once decided ("Hot water below 120°F"), else the problem.
+export const issueTitle = (issue: Issue) => scenarioTitle(findingOf(issue)?.scenario, issue.title)
 
 // On "Your issues", and saved in the browser. The sample case is neither.
 export const isListed = (issue: Issue) => !issue.sample && isConfirmed(issue)

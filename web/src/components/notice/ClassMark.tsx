@@ -6,40 +6,58 @@ const OUTLINE: Record<string, string> = {
   C: 'border-class-c text-class-c-text',
 }
 
-export function ClassMark({ cls, size = 64 }: { cls: string; size?: number }) {
+// `compact`: the 42px mark on an issue row, the letter alone.
+export function ClassMark({ cls, compact = false }: { cls: string; compact?: boolean }) {
   return (
-    <div
+    <span
       role="img"
       aria-label={`Class ${cls}`}
-      style={{ width: size, height: size }}
-      className={`flex flex-none flex-col items-center justify-center rounded-md text-sheet ${SOLID[cls] ?? 'bg-ink-soft'}`}
+      className={`flex flex-none flex-col items-center justify-center rounded-md text-sheet ${compact ? 'size-[42px]' : 'size-16'} ${
+        SOLID[cls] ?? 'bg-ink-soft'
+      }`}
     >
-      <span className="text-[36px] leading-none font-extrabold">{cls}</span>
-      <span className="mt-0.5 text-[11px] font-bold">Class</span>
-    </div>
+      <span className={`leading-none font-extrabold ${compact ? 'text-[22px]' : 'text-[36px]'}`}>{cls}</span>
+      {!compact && <span className="mt-0.5 text-[11px] font-bold">Class</span>}
+    </span>
   )
 }
 
 // HPD's inspector picks the class: the letters it could be.
-export function ClassOptions({ classes }: { classes: string[] }) {
+export function ClassOptions({ classes, compact = false }: { classes: string[]; compact?: boolean }) {
   return (
-    <div role="img" aria-label={`Class ${classes.join(', ')}`} className="grid size-16 flex-none grid-cols-3 gap-[3px]">
+    <span
+      role="img"
+      aria-label={`Class ${classes.join(', ')}`}
+      className={`grid flex-none grid-cols-3 ${compact ? 'size-[42px] gap-0.5' : 'size-16 gap-[3px]'}`}
+    >
       {classes.map((c) => (
-        <span key={c} className={`flex items-center justify-center rounded border-2 text-[15px] font-extrabold ${OUTLINE[c] ?? ''}`}>
+        <span
+          key={c}
+          className={`flex items-center justify-center border-2 font-extrabold ${compact ? 'rounded-[3px] text-[11px]' : 'rounded text-[15px]'} ${OUTLINE[c] ?? ''}`}
+        >
           {c}
         </span>
       ))}
-    </div>
+    </span>
   )
 }
 
 // No class: tenant's duty, no violation, or not settled ("?").
 // `stamp`: not a violation, in the stamp green (Outcomes.dc.html); otherwise grey.
-export function NeutralMark({ children, tone = 'grey' }: { children: React.ReactNode; tone?: 'grey' | 'stamp' }) {
+export function NeutralMark({
+  children,
+  tone = 'grey',
+  compact = false,
+}: {
+  children: React.ReactNode
+  tone?: 'grey' | 'stamp'
+  compact?: boolean
+}) {
   const colour = tone === 'stamp' ? 'bg-stamp-tint text-stamp-dark' : 'bg-[#e8ecea] text-ink-soft'
+  const size = compact ? 'size-[42px] text-[20px]' : 'size-16 text-[28px]'
   return (
-    <div aria-hidden className={`flex size-16 flex-none items-center justify-center rounded-md text-[28px] font-extrabold ${colour}`}>
+    <span aria-hidden className={`flex flex-none items-center justify-center rounded-md font-extrabold ${size} ${colour}`}>
       {children}
-    </div>
+    </span>
   )
 }
