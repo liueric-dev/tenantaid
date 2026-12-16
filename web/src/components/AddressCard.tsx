@@ -101,7 +101,7 @@ export function BuildingRecord({ building: b }: { building: Building }) {
   return (
     <section aria-label="Your building" className="overflow-hidden rounded-xl border border-rule bg-sheet">
       <div className="px-4 pt-3.5 pb-2.5">
-        <h2 className="text-base font-bold">{b.address}</h2>
+        <h2 className="text-base font-[750]">{b.address}</h2>
         <p className="mt-0.5 text-[13px] text-ink-muted">{facts.filter(Boolean).join(' · ')}</p>
       </div>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 px-4 pb-3 text-sm">

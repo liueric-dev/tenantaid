@@ -56,10 +56,7 @@ export function QuestionCard({ questions, possible = [], retake, known = {}, ans
 
   return (
     <article className="flex flex-col gap-4 rounded-xl border-2 border-dashed border-control bg-sheet p-4">
-      <div>
-        <h2 className="text-[17px] font-bold">{confirming ? "Confirm what's happening" : 'A few more facts'}</h2>
-        {!done && <p className="mt-1 text-sm text-ink-soft">A few quick questions before I check the law.</p>}
-      </div>
+      <h2 className="text-[17px] font-bold">{confirming ? "Confirm what's happening" : 'A few more facts'}</h2>
       {views.map((v) => {
         const labelId = `q-${v.fact}`
         const inGrid = v.kind === 'choice' && v.choices.length === 4 // four choices sit in two columns

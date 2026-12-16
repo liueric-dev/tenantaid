@@ -11,6 +11,9 @@ export const EMERGENCY_AFTER = '.'
 export const LEGAL_HELP =
   'A free tenant lawyer can look at your situation: Legal Aid Society 212-577-3300, or Legal Services NYC 917-661-4500, or call 311 and ask for the Tenant Helpline.'
 
+// Legal Aid Society's number from LEGAL_HELP, for the call button.
+export const LEGAL_AID_TEL = '2125773300'
+
 export const CLASS_HEADER: Record<string, string> = {
   C: 'Most serious (class C)',
   B: 'Serious (class B)',
@@ -135,6 +138,7 @@ export const QUESTION_COPY: Record<string, QuestionCopy> = {
     label: 'What does a thermometer read in the coldest room? Not the kitchen or bathroom.',
     help: "No thermometer? You can still report it to 311. An HPD inspector measures it.",
   },
+  written_request: { label: 'Have you asked your landlord in writing for window guards?' },
   no_heat: {
     label: 'Is there no heat at all?',
     choices: [

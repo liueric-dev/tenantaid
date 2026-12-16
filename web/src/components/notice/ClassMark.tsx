@@ -34,9 +34,11 @@ export function ClassOptions({ classes }: { classes: string[] }) {
 }
 
 // No class: tenant's duty, no violation, or not settled ("?").
-export function NeutralMark({ children }: { children: React.ReactNode }) {
+// `stamp`: not a violation, in the stamp green (Outcomes.dc.html); otherwise grey.
+export function NeutralMark({ children, tone = 'grey' }: { children: React.ReactNode; tone?: 'grey' | 'stamp' }) {
+  const colour = tone === 'stamp' ? 'bg-stamp-tint text-stamp-dark' : 'bg-[#e8ecea] text-ink-soft'
   return (
-    <div aria-hidden className="flex size-16 flex-none items-center justify-center rounded-md bg-[#e8ecea] text-[28px] font-extrabold text-ink-soft">
+    <div aria-hidden className={`flex size-16 flex-none items-center justify-center rounded-md text-[28px] font-extrabold ${colour}`}>
       {children}
     </div>
   )
