@@ -1,0 +1,61 @@
+# Task 011: Gemini vs DeepSeek for reading photos
+
+## Why
+
+The owner is weighing moving photo (and video frame) reading back to Gemini, with chat and text staying on DeepSeek.
+
+**What the earlier runs showed, on the frozen test set of 175 photos:**
+- Exactly right on their own: Gemini 147 (Nov 21, Argon + Decisions API), DeepSeek 119 (Dec 14).
+- Replayed from the saved answers with today's tenant confirmation (no new calls):
+  - exactly right if the tenant answers truthfully: Gemini 163, DeepSeek 158;
+  - questions about problems that aren't there: Gemini 32, DeepSeek 53;
+  - real problems found: Gemini 85, DeepSeek 81.
+
+**What isn't known:**
+- Gemini's cost per photo. It was never measured.
+- Its price per token. Sources found on Dec 15 disagree: Argon is $2 / $10 per million tokens at the intro rate and $4 / $20 after it.
+
+## Stage 1: cost (this task)
+
+- **Photos.** 20 of the 165 dev photos saved by Task 003, an even spread: every 8th, in id order. The frozen test set is not used.
+- **What each model runs.** Today's photo steps, `pipeline.look`: the proposal, then the second look when something is proposed. Both models get the same prompts and schemas.
+  - DeepSeek: as the app runs it.
+  - Gemini: `gemini-4-argon` with thinking low, through an adapter in `eval/` that is called like `llm.generate_json`.
+  - The app itself doesn't change.
+- **What is recorded.**
+  - For each photo and model: tokens in, out and thinking; cost; seconds; and the answers.
+  - Gemini's cost at both rates, until Google's page settles which applies. DeepSeek's at peak and off-peak.
+  - The run's start and end times, so the owner can check them against each provider's billing.
+- **Accuracy.** Reported, but marked as too few to judge. It decides nothing.
+- **Spend.**
+  - Gemini spend is not counted in the app's daily cap.
+  - DeepSeek spend goes to the run's own `runtime.db`, not `var/runtime.db`.
+  - The script stops sending once Gemini's spend at the higher rate reaches $1.
+  - Expected: about $0.03 for DeepSeek and $0.25–0.55 for Gemini.
+
+## Stage 2: accuracy (decided after stage 1)
+
+Only if the owner wants it after seeing the cost: all 165 dev photos, with a pass rule fixed before the run.
+
+## Out of scope
+
+- Changing the app's model.
+- Video.
+- The Decisions API: the tenant's confirmation replaced its cut-offs in Task 005.
+- Other providers.
+
+## Stage 1 result (Dec 16)
+
+- **Argon is gone.** `gemini-4-argon` returned 404: "no longer available to new users". The owner chose `gemini-4-hydrogen`, which scored the same on the 165 dev photos (128 against Argon's 129, with the Decisions API). Its price is $1.50 / $7.50 per 1M tokens, one rate (third-party listings, Dec 16).
+- **The Gemini key is on the free tier.** Hydrogen allows 5 requests a minute and 20 a day there, and the free tier bills nothing. The run was paced to stay under the per-minute limit, and 13 of 20 photos finished before the daily limit. The other 7 failed with no answer and are left out.
+- **Cost on the 13 photos both models finished,** 23 calls each:
+
+  | | DeepSeek | Gemini Hydrogen |
+  |---|---|---|
+  | Cost per photo, peak / paid rate | $0.00143 | **$0.00672** (4.7 times) |
+  | Tokens per photo: input / answer / thinking (DeepSeek over all 20) | 1,901 / 94 / 667 | 2,245 / 102 / 345 |
+
+  Gemini's cost comes from its reported token counts times the paid rate. With nothing billed, it can't be checked against an invoice until billing is on.
+- **What it would mean for the app.** At 4.7 times the cost, photos would go from about $0.0013 to about $0.0065 each. A typical tenant day (5 photos) would add about $0.026, and the $10 daily cap would cover fewer tenants. Video frames would scale the same way: about $0.0075 a clip now, roughly $0.035.
+- **Speed and accuracy can't be read from this run.** Gemini's times include the pacing waits, and 13 photos are too few to judge accuracy. The results file is `eval/results/photo-models-cost.md`.
+- **Stage 2,** if wanted, needs billing on the Gemini key: about $1.10 for the 165 dev photos at this cost per photo, and minutes rather than days of free-tier limits. Production would need the paid tier anyway, because the free tier's terms let Google use what is sent.
