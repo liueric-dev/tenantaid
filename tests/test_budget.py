@@ -50,7 +50,8 @@ def test_the_support_check_lets_it_through_in_the_chat(capped, own_db, monkeypat
 
     def support(kept):
         raise llm.BudgetReached("limit")
-    monkeypatch.setattr(p.llm, "generate_json", model)
+    from tests.test_pipeline import chat_model
+    monkeypatch.setattr(p.llm, "generate_json", chat_model(model))
     monkeypatch.setattr(p, "check_support", support)
     with pytest.raises(llm.BudgetReached):
         p.ask("Is mould a violation?", None, None)

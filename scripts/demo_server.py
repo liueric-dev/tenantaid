@@ -134,7 +134,7 @@ def propose_text(note: str) -> dict:
 
 
 def generate_json(parts, schema, thinking=None):
-    """Only the chat reaches here. Everything else that would call the model is replaced above."""
+    """Only the chat's answer reaches here. Everything else that would call the model is replaced below."""
     text = parts[-1] if isinstance(parts[-1], str) else ""
     q = text.split("<question>")[-1].split("</question>")[0].lower() if "<question>" in text else ""
     off = any(w in q for w in ("poem", "homework", "recipe", "ignore"))
@@ -162,6 +162,8 @@ def facts_from_note(note: str) -> dict:
 pipeline.look = look
 pipeline.propose_text = propose_text
 pipeline.facts_from_note = facts_from_note
+# The chat's topics: the keywords that are the real app's fallback, in place of the model call (Task 013).
+pipeline.route_topics = lambda question, earlier=(): pipeline.topics(question)[:pipeline.MAX_TOPICS]
 pipeline.check_support = lambda citations: [True] * len(citations)
 building.lookup = lookup
 hpd_record.main = record
