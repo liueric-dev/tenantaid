@@ -3,6 +3,7 @@
     uv run python eval/compare_photo_models.py            # 20 dev photos, both models
     options: --photos N   --gemini-model ID (default gemini-4-hydrogen)   --limit-usd X (Gemini spend; default 1)
              --gemini-per-minute N (pace Gemini requests; the free tier allows 5)
+             --tag NAME (keep Gemini results in their own folder, e.g. "paid", so earlier ones aren't reused)
 
 Runs pipeline.look (the proposal, then the second look when something is proposed) on the same dev photos, first on
 DeepSeek through app/llm.py, then on Gemini through eval/gemini.py, with the same prompts and schemas. The photos are
@@ -93,6 +94,7 @@ def main() -> None:
     ap.add_argument("--limit-usd", type=float, default=1.0)
     ap.add_argument("--gemini-model", default=gemini.MODEL, choices=sorted(gemini.PRICES))
     ap.add_argument("--gemini-per-minute", type=float, default=0, help="pace Gemini requests (free tier: 5)")
+    ap.add_argument("--tag", default="", help="a name for this Gemini run's own cache folder, such as paid")
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
     gemini.limit_usd, gemini.MODEL = args.limit_usd, args.gemini_model
@@ -107,14 +109,14 @@ def main() -> None:
     ask_deepseek = llm.generate_json
     llm.generate_json = gemini.generate_json  # pipeline calls llm.generate_json, so the same steps now go to Gemini
     try:
-        gm = run_all(its, "gemini", predictor(gemini.reset, gemini.calls), ROOT / f"gemini-{gemini.MODEL}",
-                     args.workers)
+        gm = run_all(its, "gemini", predictor(gemini.reset, gemini.calls),
+                     ROOT / f"gemini-{gemini.MODEL}{'-' + args.tag if args.tag else ''}", args.workers)
     finally:
         llm.generate_json = ask_deepseek
     ended = datetime.now(UTC)
 
     report = {
-        "task": "011 stage 1", "photos": [it["id"] for it in its],
+        "task": "011 stage 1", "tag": args.tag, "photos": [it["id"] for it in its],
         "started_utc": f"{started:%Y-%m-%dT%H:%M:%SZ}", "ended_utc": f"{ended:%Y-%m-%dT%H:%M:%SZ}",
         "deepseek": {"model": config.MODEL, "thinking": config.PHOTO_THINKING,
                      "prices_per_1m": llm.PRICES,
@@ -123,7 +125,8 @@ def main() -> None:
                    "prices_per_1m": gemini.prices(),
                    **summary(its, gm, {k: (lambda u, p=p: gemini.cost(u, p)) for k, p in gemini.prices().items()})},
     }
-    (OUT / "photo-models-cost.json").write_text(json.dumps(report, indent=1))
+    name = f"photo-models-cost{'-' + args.tag if args.tag else ''}"
+    (OUT / f"{name}.json").write_text(json.dumps(report, indent=1))
     d, g = report["deepseek"], report["gemini"]
     lines = [
         f"# Photo reading cost: DeepSeek vs Gemini (Task 011 stage 1, {report['started_utc'][:10]})", "",
@@ -146,9 +149,9 @@ def main() -> None:
     for k, label in (("always_yes", "Exactly right, tenant says yes to all"),
                      ("truthful", "Exactly right, tenant answers truthfully"), ("found", "Real problems found")):
         lines.append(f"| {label} | {pct(d['accuracy_too_few_to_judge'][k])} | {pct(g['accuracy_too_few_to_judge'][k])} |")
-    (OUT / "photo-models-cost.md").write_text("\n".join(lines) + "\n")
+    (OUT / f"{name}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
-    print(f"\nwrote {OUT / 'photo-models-cost.md'}")
+    print(f"\nwrote {OUT / (name + '.md')}")
 
 
 if __name__ == "__main__":
