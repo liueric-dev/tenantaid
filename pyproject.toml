@@ -15,6 +15,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "fastembed>=0.10.0",
     "google-genai>=3.10.0",
     "pytest>=8",
     "ruff>=0.6",
