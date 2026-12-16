@@ -141,6 +141,16 @@ def sections_for(db: sqlite3.Connection, rule_id: str, official_only: bool = Tru
     return [dict(r) for r in db.execute(q + " ORDER BY s.id", (rule_id,))]
 
 
+def key_sections(db: sqlite3.Connection, rule_id: str) -> list[dict]:
+    """The sections a rule's violation rests on (role 'violation'), then those behind its class and deadline
+    ('basis'), in the matrix's order. Empty for a database built before Task 018, so the letter falls back."""
+    try:
+        rows = db.execute("SELECT section_id, role FROM rule_key_sections WHERE rule_id = ? ORDER BY ord", (rule_id,))
+    except sqlite3.OperationalError:
+        return []
+    return [dict(r) for r in rows]
+
+
 def steps_for(db: sqlite3.Connection, rule_id: str) -> list[dict]:
     """The escalation steps that apply to a rule, in order."""
     q = """SELECT e.* FROM rule_steps rs JOIN escalation_steps e ON e.code = rs.code

@@ -52,6 +52,9 @@ CREATE TABLE rules (
 CREATE TABLE rule_sources (
   rule_id TEXT REFERENCES rules(id), source_id TEXT, subsection TEXT, kind TEXT,
   PRIMARY KEY (rule_id, source_id));
+CREATE TABLE rule_key_sections (
+  rule_id TEXT REFERENCES rules(id), section_id TEXT, ord INTEGER, role TEXT,
+  PRIMARY KEY (rule_id, section_id));
 CREATE TABLE escalation_steps (code TEXT PRIMARY KEY, path TEXT, path_title TEXT, summary TEXT, detail TEXT);
 CREATE TABLE rule_steps (rule_id TEXT REFERENCES rules(id), code TEXT, PRIMARY KEY (rule_id, code));
 CREATE TABLE hpd_orders (
@@ -135,6 +138,47 @@ def step_codes(text: str) -> list[str]:
     return sorted(set(codes))
 
 
+# How expected_sections names each code, and the prefix of that code's section ids in `sections`.
+CODES = [("Health Code", "nyc-healthcode-"), ("Admin Code", "nyc-adm-"), ("Fire Code", "nyc-fc-x-"),
+         ("Electrical Code", "nyc-elec-x-"), ("28 RCNY", "nyc-rcny28-"), ("24 RCNY", "nyc-rcny24-"),
+         ("HMC", "nyc-hmc-"), ("MDL", "st-mdl-")]
+NUMBERED_BY_PARTS = ("nyc-adm-", "nyc-fc-x-", "nyc-elec-x-")
+
+
+def violation_sections(expected: str, section_ids: set[str]) -> list[str]:
+    """The section ids an expected_sections cell names, in order: "HMC 27-2029(a)(1); 27-2028" gives
+    nyc-hmc-27-2029 and nyc-hmc-27-2028. A number without a code takes the one before it. A number with no section
+    of its own ("Admin Code 28-304", "Fire Code 1027.3", in the codes split by subsection) takes the sections under it. Anything else is skipped."""
+    out: list[str] = []
+    prefix = None
+    for part in re.split(r"[;,]", re.sub(r"\([^)]*\)", "", expected)):
+        part = part.strip()
+        code = next(((name, pre) for name, pre in CODES if part.startswith(name)), None)
+        if code:
+            prefix, part = code[1], part[len(code[0]):].strip()
+        m = re.match(r"(\d+(?:[-.]\d+)*)\b", part)
+        if not (m and prefix):
+            continue
+        sid = prefix + m.group(1).replace(".", "-").lower()
+        if sid in section_ids:
+            found = [sid]
+        elif prefix in NUMBERED_BY_PARTS:  # the Admin, Fire and Electrical Codes keep each subsection on its own
+            found = sorted(i for i in section_ids if i.startswith(sid + "-"))
+        else:
+            found = []
+        out += [i for i in found if i not in out]
+    return out
+
+
+def basis_sections(*cells: str, section_ids: set[str]) -> list[str]:
+    """The section ids named in class_basis and deadline_basis, such as "nyc-hmc-27-2115 (k)(1)(iv)"."""
+    out: list[str] = []
+    for tok in re.findall(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)+", " ".join(cells)):
+        if tok in section_ids and tok not in out:
+            out.append(tok)
+    return out
+
+
 def load_rules(db: sqlite3.Connection, section_ids: set[str]) -> int:
     cond = json.loads((config.ROOT / "app/rule_conditions.json").read_text())
     for name, f in cond["facts"].items():
@@ -172,6 +216,14 @@ def load_rules(db: sqlite3.Connection, section_ids: set[str]) -> int:
             sid, _, sub = src.partition(" ")
             kind = "law" if sid in section_ids else ("open-data" if sid.startswith("od-") else "process")
             db.execute("INSERT OR IGNORE INTO rule_sources VALUES (?,?,?,?)", (r["row_id"], sid, sub or None, kind))
+        # The law the violation rests on, then the law behind its class and deadline: the letter quotes these
+        # first (Task 018). A table of its own, because a new column on rules would change every row's
+        # explanation_hash and make the written explanations stale.
+        key = [(sid, "violation") for sid in violation_sections(r["expected_sections"], section_ids)]
+        key += [(sid, "basis") for sid in basis_sections(r["class_basis"], r["deadline_basis"], section_ids=section_ids)
+                if sid not in {k for k, _ in key}]
+        for i, (sid, role) in enumerate(key):
+            db.execute("INSERT INTO rule_key_sections VALUES (?,?,?,?)", (r["row_id"], sid, i, role))
         for code in step_codes(r["escalation"]):
             db.execute("INSERT OR IGNORE INTO rule_steps VALUES (?,?)", (r["row_id"], code))
     return len(rows)

@@ -88,3 +88,21 @@ def test_steps_have_plain_action_titles(db):
     assert by_code["A2"]["when"] and "30 days" in by_code["A2"]["when"]
     assert all(s["action"] and not s["action"].startswith(s["code"]) for s in steps)
     assert [s["code"] for s in dbm.general_steps(db, "A")] == [f"A{i}" for i in range(1, 9)]
+
+
+# ---------------------------------------------------------------- the law a row rests on (Task 018)
+
+def test_key_sections_name_the_violation_then_the_class_and_deadline(db):
+    assert dbm.key_sections(db, "EO-059") == [
+        {"section_id": "nyc-hmc-27-2029", "role": "violation"}, {"section_id": "nyc-hmc-27-2028", "role": "violation"},
+        {"section_id": "nyc-hmc-27-2115", "role": "basis"}]
+    assert [k["section_id"] for k in dbm.key_sections(db, "EO-067")] == ["nyc-hmc-27-2031"]
+    # a number after a code takes that code; the codes split by subsection take the parts under the number
+    assert "nyc-healthcode-131-15" in [k["section_id"] for k in dbm.key_sections(db, "EO-050")]
+    assert "nyc-fc-x-1027-7-2-window-gates" in [k["section_id"] for k in dbm.key_sections(db, "EO-058")]
+
+
+def test_every_row_but_the_unsettled_one_has_a_violation_section(db):
+    missing = [r[0] for r in db.execute(
+        "SELECT id FROM rules WHERE id NOT IN (SELECT rule_id FROM rule_key_sections WHERE role = 'violation')")]
+    assert missing == ["EO-027"]  # "HMC Article 14 (27-2056 exemption placement unsettled)": no section to name
