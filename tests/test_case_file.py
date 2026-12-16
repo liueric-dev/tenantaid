@@ -128,7 +128,7 @@ def test_pattern_uses_the_category_table():
 
 
 def test_responsible_lists_owner_and_agent_only():
-    who = cf.responsible(RECORD)
+    who = hpd_record.responsible(RECORD)
     assert [(p["role"], p["name"]) for p in who["people"]] == [
         ("Corporate owner", "39-06 114 ST REALTY LLC"), ("Managing agent", "PAT LEE")]
     assert who["people"][0]["address"] == "1 MAIN ST, NEW YORK NY 10001"

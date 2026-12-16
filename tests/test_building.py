@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from app import building
+from app import building, hpd_record
 
 
 def test_building_kind_from_pluto_facts():
@@ -62,3 +62,54 @@ def test_a_match_is_kept_only_if_it_is_the_house_number_that_was_typed(monkeypat
     geocoder_says(monkeypatch, "PS/IS 217 ROOSEVELT ISLAND, New York, NY, USA", None)
     with pytest.raises(building.AddressNotFound):
         building.geocode("is my landlord allowed to do this")
+
+
+# ---------------------------------------------------------------- the managing agent (Task 017)
+
+AGENT_ROWS = [
+    {"type": "CorporateOwner", "corporationname": "39-06 114 ST REALTY LLC", "businesshousenumber": "1",
+     "businessstreetname": "MAIN ST", "businesscity": "NEW YORK", "businessstate": "NY", "businesszip": "10001"},
+    {"type": "Agent", "firstname": "PAT", "lastname": "LEE"},  # no address: can't be mailed
+    {"type": "Agent", "corporationname": "ACME MANAGEMENT CORP", "businesshousenumber": "200",
+     "businessstreetname": "BROADWAY", "businesscity": "NEW YORK", "businessstate": "NY", "businesszip": "10007"},
+]
+
+
+def contacts_are(monkeypatch, rows):
+    asked = []
+
+    def soda(dataset, params):
+        asked.append((dataset, params))
+        if isinstance(rows, Exception):
+            raise rows
+        return rows
+    monkeypatch.setattr(building, "_soda", soda)
+    return asked
+
+
+def test_the_managing_agent_comes_from_the_registration_contacts(monkeypatch):
+    asked = contacts_are(monkeypatch, AGENT_ROWS)
+    agent = building.managing_agent([{"registrationid": "123456"}])
+    assert agent == {"name": "ACME MANAGEMENT CORP", "address": "200 BROADWAY, NEW YORK NY 10007"}
+    # the case file's query: the same dataset and fields
+    assert asked == [(hpd_record.CONTACTS, {"registrationid": "123456", "$select": hpd_record.CONTACT_FIELDS})]
+
+
+def test_no_agent_without_a_registration_or_when_the_contacts_fail(monkeypatch):
+    asked = contacts_are(monkeypatch, AGENT_ROWS)
+    assert building.managing_agent([]) is None
+    assert asked == []  # no registration, no query
+    contacts_are(monkeypatch, AGENT_ROWS[:2])
+    assert building.managing_agent([{"registrationid": "1"}]) is None  # the only agent has no address
+    contacts_are(monkeypatch, RuntimeError("503 from Socrata"))
+    assert building.managing_agent([{"registrationid": "1"}]) is None
+
+
+def test_the_building_carries_its_managing_agent(monkeypatch):
+    def soda(dataset, params):
+        return {building.PLUTO: [{"unitsres": "30", "yearbuilt": "1931", "ownername": "39-06 114 ST REALTY LLC"}],
+                building.VIOLATIONS: [], building.REGISTRATIONS: [{"registrationid": "9", "registrationenddate": "2027-09-01T00:00:00"}],
+                hpd_record.CONTACTS: AGENT_ROWS}[dataset]
+    monkeypatch.setattr(building, "_soda", soda)
+    b = building._fetch("4017720015")
+    assert b["managing_agent"]["name"] == "ACME MANAGEMENT CORP" and b["hpd_registered"] is True

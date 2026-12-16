@@ -4,12 +4,13 @@
                                                rent_stabilized, open_violations, ...}
 
 Sources, all live and free to use (NYC Open Data, Admin Code § 23-502(d)): NYC GeoSearch for the address,
-PLUTO for year built and units, HPD for open violations and registration. The rent-stabilized list is a
+PLUTO for year built and units, HPD for open violations and registration (with its managing agent). The rent-stabilized list is a
 local file that exists only where data collection ran; without it the answer is "unknown".
 Results are cached for a day in var/runtime.db, which is separate from the rebuilt var/tenant.db.
 """
 import csv
 import json
+import logging
 import re
 import sqlite3
 import time
@@ -18,7 +19,9 @@ from functools import lru_cache
 
 import httpx
 
-from app import config
+from app import config, hpd_record
+
+log = logging.getLogger("tenant")
 
 GEOSEARCH = "https://geosearch.planninglabs.nyc/v2/search"
 SODA = "https://data.cityofnewyork.us/resource/{}.json"
@@ -99,9 +102,26 @@ def _int(v) -> int | None:
         return None
 
 
+def managing_agent(registrations: list[dict]) -> dict | None:
+    """The first managing agent with a business address on the building's HPD registration, for the letter's mailing
+    address (Task 017). The contacts are the same query and the same reading as the case file's. None if there is
+    no registration or agent, or the contacts can't be fetched: the rest of the building doesn't depend on it."""
+    reg_id = (registrations[0] if registrations else {}).get("registrationid")
+    if not reg_id:
+        return None
+    try:
+        contacts = _soda(hpd_record.CONTACTS, {"registrationid": reg_id, "$select": hpd_record.CONTACT_FIELDS})
+    except Exception:  # a missing address leaves a blank in the letter, not a failed lookup
+        log.warning("registration contacts lookup failed", exc_info=True)
+        return None
+    people = hpd_record.responsible({"registration": {"registered": True, "contacts": contacts}})["people"]
+    return next(({"name": p["name"], "address": p["address"]} for p in people
+                 if p["role"] == "Managing agent" and p["address"]), None)
+
+
 def _fetch(bbl: str) -> dict:
     boro, block, lot = bbl[0], int(bbl[1:6]), int(bbl[6:])
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         pluto = pool.submit(_soda, PLUTO, {
             "$where": f"bbl = {int(bbl)}",
             "$select": "address,yearbuilt,unitsres,unitstotal,bldgclass,numfloors,ownername,numbldgs"})
@@ -109,8 +129,10 @@ def _fetch(bbl: str) -> dict:
             "bbl": bbl, "violationstatus": "Open", "$limit": 1000, "$order": "inspectiondate DESC",
             "$select": "violationid,class,ordernumber,novdescription,inspectiondate,currentstatus,apartment,story,rentimpairing"})
         reg = pool.submit(_soda, REGISTRATIONS, {"boroid": boro, "block": block, "lot": lot})
+        r = reg.result()
+        agent = pool.submit(managing_agent, r)  # while the violations are still coming
         p = (pluto.result() or [{}])[0]
-        v, r = viols.result(), reg.result()
+        v = viols.result()
     units = _int(p.get("unitsres"))
     year = _int(p.get("yearbuilt")) or None
     by_class: dict[str, int] = {}
@@ -129,6 +151,7 @@ def _fetch(bbl: str) -> dict:
         "rent_stabilized": None if rs is None else bbl in rs,
         "hpd_registered": bool(r),
         "hpd_registration_ends": (r[0].get("registrationenddate") or "")[:10] or None if r else None,
+        "managing_agent": agent.result(),
         "open_violations": {
             "total": len(v),
             "by_class": dict(sorted(by_class.items())),

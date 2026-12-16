@@ -222,21 +222,6 @@ def pattern(case: dict, record: dict) -> list[dict]:
     return sorted(out, key=lambda x: -x["complaints"])
 
 
-def responsible(record: dict) -> dict:
-    reg = record.get("registration") or {}
-    people = []
-    for c in reg.get("contacts", []):
-        kind = c.get("type") or ""
-        if not (kind.endswith("Owner") or kind == "Agent"):
-            continue
-        name = c.get("corporationname") or " ".join(x for x in (c.get("firstname"), c.get("lastname")) if x)
-        street = " ".join(x for x in (c.get("businesshousenumber"), c.get("businessstreetname")) if x)
-        place = " ".join(x for x in (c.get("businesscity"), c.get("businessstate"), c.get("businesszip")) if x)
-        people.append({"role": "Managing agent" if kind == "Agent" else re.sub(r"(?<!^)([A-Z])", r" \1", kind).capitalize(),
-                       "name": name or "(no name given)", "address": ", ".join(x for x in (street, place) if x) or None})
-    return {"registered": bool(reg.get("registered")), "ends": reg.get("ends"), "people": people}
-
-
 def timeline(matches: list[dict], pat: list[dict], retrieved: str) -> list[tuple[str, str]]:
     events = set()
     for m in matches:
@@ -324,7 +309,7 @@ def _quote(s: str) -> str:
 def write(case: dict, record: dict, today: date) -> str:
     matches = match(case, record, today)
     pat = pattern(case, record)
-    who = responsible(record)
+    who = hpd_record.responsible(record)
     third = record.get("one_third_of_units")
     retrieved = record.get("retrieved") or today.isoformat()
     overdue = sum(1 for m in matches for v in m["violations"] if v["overdue_days"])

@@ -6,6 +6,7 @@ Standard library only, no API key. app/case_file.py builds the case file from wh
 Everything here is public record published by the city under Admin Code § 23-502.
 """
 import json
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -14,6 +15,9 @@ from datetime import date, timedelta
 
 BASE = "https://data.cityofnewyork.us/resource/{}.json?"
 PLUTO, VIOLATIONS, COMPLAINTS, REGISTRATIONS, CONTACTS = "64uk-42ks", "wvxf-dwi5", "ygpa-z7cr", "tesw-yqqr", "feu5-w2e2"
+# The registration contacts: also fetched by app/building.py for the letter's mailing address (Task 017)
+CONTACT_FIELDS = ("type,corporationname,firstname,lastname,businesshousenumber,businessstreetname,businesscity,"
+                  "businessstate,businesszip")
 
 
 def get(dataset: str, **params) -> list:
@@ -45,8 +49,7 @@ def main(bbl: str) -> dict:
     contacts = []
     if reg and "registrationid" in reg[0]:
         contacts = get(CONTACTS, registrationid=reg[0]["registrationid"],
-                       **{"$select": "type,corporationname,firstname,lastname,businesshousenumber,businessstreetname,"
-                                     "businesscity,businessstate,businesszip"})
+                       **{"$select": CONTACT_FIELDS})
     ok = lambda rows: [r for r in rows if "_error" not in r]
     v, c = ok(viol), ok(comp)
     open_v = [x for x in v if x.get("violationstatus") == "Open"]
@@ -88,6 +91,22 @@ def main(bbl: str) -> dict:
         "one_third_of_units": -(-units // 3) if units else None,
         "errors": [r["_error"] for rows in (pluto, viol, comp, reg, contacts) for r in rows if "_error" in r],
     }
+
+
+def responsible(record: dict) -> dict:
+    """The owners and managing agents on the registration in a main() record, with their business addresses."""
+    reg = record.get("registration") or {}
+    people = []
+    for c in reg.get("contacts", []):
+        kind = c.get("type") or ""
+        if not (kind.endswith("Owner") or kind == "Agent"):
+            continue
+        name = c.get("corporationname") or " ".join(x for x in (c.get("firstname"), c.get("lastname")) if x)
+        street = " ".join(x for x in (c.get("businesshousenumber"), c.get("businessstreetname")) if x)
+        place = " ".join(x for x in (c.get("businesscity"), c.get("businessstate"), c.get("businesszip")) if x)
+        people.append({"role": "Managing agent" if kind == "Agent" else re.sub(r"(?<!^)([A-Z])", r" \1", kind).capitalize(),
+                       "name": name or "(no name given)", "address": ", ".join(x for x in (street, place) if x) or None})
+    return {"registered": bool(reg.get("registered")), "ends": reg.get("ends"), "people": people}
 
 
 if __name__ == "__main__":
