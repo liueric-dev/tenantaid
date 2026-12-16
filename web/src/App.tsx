@@ -82,6 +82,7 @@ function Shell() {
               <NoticeCard
                 finding={finding}
                 explaining={report.explaining[issue.id]}
+                quoteFailed={report.quoteFailed[issue.id]}
                 actions={
                   issue.sample ? undefined : (
                     <SuggestionChips chips={[{ label: RIGHTS, onClick: () => send(issue, RIGHTS), disabled: busy }]} />

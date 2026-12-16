@@ -2,6 +2,8 @@
 
 export const DISCLAIMER = 'Information from NYC housing law, not legal advice.'
 export const NEVER_CONTACTS = 'TenantAid never contacts your landlord or 311 for you.'
+// On the notice card when /api/explain failed: fixed words, never the API's text.
+export const QUOTE_UNCHECKED = "The quote from the law couldn't be checked right now."
 // "Gas smell, sparks or a ceiling coming down? Call 911." The 911 is a link, so the line is split around it.
 export const EMERGENCY_BEFORE = 'Gas smell, sparks or a ceiling coming down? Call '
 export const EMERGENCY_AFTER = '.'

@@ -1,4 +1,5 @@
 import type { Citation } from '../../api'
+import { QUOTE_UNCHECKED } from '../../copy'
 
 // A quote from the law, checked word for word against the cited section by the API. The check mark appears only
 // next to such a quote, never under text the model wrote.
@@ -19,6 +20,16 @@ export function QuoteBlock({ citation }: { citation: Citation }) {
         )}
       </figcaption>
     </figure>
+  )
+}
+
+// /api/explain failed, so there is no checked quote to show. Said rather than left out, so the card doesn't look
+// complete without one.
+export function QuoteUnchecked() {
+  return (
+    <p role="status" className="mx-4 border-t border-[#e3e9e5] pt-3 pb-3.5 text-[13px] text-ink-soft">
+      {QUOTE_UNCHECKED}
+    </p>
   )
 }
 

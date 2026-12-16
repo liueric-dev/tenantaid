@@ -27,6 +27,7 @@ export function useReport() {
   })
   const [work, setWork] = useState<Record<string, Work>>({})
   const [explaining, setExplaining] = useState<Record<string, boolean>>({})
+  const [quoteFailed, setQuoteFailed] = useState<Record<string, boolean>>({}) // /api/explain failed for this issue
   const [failed, setFailed] = useState<Record<string, Failure>>({})
   const noBuilding = useRef(new Set<string>()) // issues where the tenant chose to go on without building facts
   const runs = useRef<Record<string, number>>({}) // the newest call per issue; an older one's answer is dropped
@@ -102,10 +103,12 @@ export function useReport() {
     }
     post(issueId, 'agent', 'notice', { rule_id: f.rule_id })
     setExplaining((x) => ({ ...x, [issueId]: true }))
+    setQuoteFailed((x) => without(x, issueId))
     api
       .explain(a)
       .then((r) => dispatch({ type: 'set_analysis', issueId, analysis: r }))
-      .catch(() => undefined) // the notice stands without its quote; the class and deadline came from code
+      // The notice stands without its quote (the class and deadline came from code), and says the quote wasn't checked.
+      .catch(() => setQuoteFailed((x) => ({ ...x, [issueId]: true })))
       .finally(() => setExplaining((x) => without(x, issueId)))
   }
 
@@ -192,6 +195,7 @@ export function useReport() {
   return {
     work,
     explaining,
+    quoteFailed,
     failed,
 
     start(text: string): string {

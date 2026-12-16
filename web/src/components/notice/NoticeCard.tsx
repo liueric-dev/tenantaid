@@ -5,7 +5,7 @@ import { answerLabel } from '../../answers'
 import { CLASS_ON_NOTICE, FACT_LABELS, LEGAL_HELP, PROBLEM_TITLES, scenarioTitle } from '../../copy'
 import { ClassMark, ClassOptions, NeutralMark } from './ClassMark'
 import { DeadlineBlock, DeadlinesByClass } from './DeadlineBlock'
-import { QuoteBlock, QuotesLoading } from './QuoteBlock'
+import { QuoteBlock, QuotesLoading, QuoteUnchecked } from './QuoteBlock'
 import { RightsBlock } from './RightsBlock'
 import { RuleLine } from './RuleLine'
 
@@ -41,10 +41,21 @@ function Head({ mark, title, line, extra }: { mark: ReactNode; title: string; li
 
 // Component 7: one card, a variant per outcome. Class, deadline and quotes come straight from the API; nothing here
 // is written by a model except the row's checked explanation.
-export function NoticeCard({ finding: f, explaining, actions }: { finding: Finding; explaining?: boolean; actions?: ReactNode }) {
+// `quoteFailed`: /api/explain failed, so the card says the quote couldn't be checked instead of showing none.
+export function NoticeCard({
+  finding: f,
+  explaining,
+  quoteFailed,
+  actions,
+}: {
+  finding: Finding
+  explaining?: boolean
+  quoteFailed?: boolean
+  actions?: ReactNode
+}) {
   const title = scenarioTitle(f.scenario, PROBLEM_TITLES[f.problem_type] ?? f.title)
   const quote = f.citations[0]
-  const quotes = explaining ? <QuotesLoading /> : quote ? <QuoteBlock citation={quote} /> : null
+  const quotes = explaining ? <QuotesLoading /> : quote ? <QuoteBlock citation={quote} /> : quoteFailed ? <QuoteUnchecked /> : null
   const card = 'notice-in overflow-hidden rounded-xl border border-rule bg-sheet'
 
   if (f.outcome === 'violation' && f.class) {
