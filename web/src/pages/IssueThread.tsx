@@ -7,6 +7,7 @@ import type { Issue, ThreadItem } from '../state/types'
 type Props = {
   issue: Issue
   onBack: () => void
+  backLabel?: string
   onSend: (text: string) => void
   sending: boolean
   subtitle?: string
@@ -15,7 +16,7 @@ type Props = {
 }
 
 // One issue's thread: the tenant's messages, the agent's replies and the cards, in order.
-export function IssueThread({ issue, onBack, onSend, sending, subtitle, renderItem, footer }: Props) {
+export function IssueThread({ issue, onBack, backLabel, onSend, sending, subtitle, renderItem, footer }: Props) {
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -24,7 +25,7 @@ export function IssueThread({ issue, onBack, onSend, sending, subtitle, renderIt
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <IssueHeader title={issue.title} subtitle={subtitle} onBack={onBack} />
+      <IssueHeader title={issue.title} subtitle={subtitle} onBack={onBack} backLabel={backLabel} />
       <main aria-live="polite" className="flex flex-1 flex-col gap-3.5 p-4">
         {issue.thread.map((t, n) =>
           t.kind === 'text' ? (

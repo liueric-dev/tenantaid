@@ -1,15 +1,18 @@
-import { useState } from 'react'
-import type { Analysis, Answers, PossibleOutcome, Question, SafetyKind } from './api'
+import { useEffect, useRef, useState } from 'react'
+import type { Analysis, Answers, SafetyKind } from './api'
 import { AddressCard, AddressLine } from './components/AddressCard'
 import { Message } from './components/Message'
 import { NoticeCard } from './components/notice/NoticeCard'
 import { PickProblem } from './components/PickProblem'
-import { QuestionCard } from './components/QuestionCard'
+import { IssueRow } from './components/IssueRow'
+import { QuestionCard, type QuestionGroup } from './components/QuestionCard'
 import { SafetyAlert } from './components/SafetyAlert'
 import { SuggestionChips, type Chip } from './components/SuggestionChips'
 import { WaitingSteps } from './components/WaitingSteps'
 import { AGENT, CLASS_HEADER } from './copy'
+import { findingOf, isListed } from './issues'
 import { FirstVisit } from './pages/FirstVisit'
+import { Home } from './pages/Home'
 import { IssueThread } from './pages/IssueThread'
 import { useStore } from './state/context'
 import { item, newIssue } from './state/reducer'
@@ -17,14 +20,32 @@ import { StoreProvider } from './state/store'
 import type { Issue, ThreadItem } from './state/types'
 import { useReport } from './useReport'
 
-type View = { name: 'first' } | { name: 'issue'; id: string }
+type View = { name: 'first' | 'home' } | { name: 'issue'; id: string }
 
 const RIGHTS = 'What are my rights?'
 
 function Shell() {
   const [store, dispatch] = useStore()
-  const [view, setView] = useState<View>({ name: 'first' })
   const report = useReport()
+  const listed = store.issues.filter(isListed)
+  // Returning tenants land on their issues; a first visit lands in the chat (decisions.md).
+  const hasHome = listed.length > 0 || store.home !== null
+  const [view, setView] = useState<View>(() => ({ name: hasHome ? 'home' : 'first' }))
+  const back = () => setView({ name: hasHome ? 'home' : 'first' })
+  const open = (id: string) => setView({ name: 'issue', id })
+
+  // An issue opened after a reload that cut its quote check short gets the check once more.
+  const rechecked = useRef(new Set<string>())
+  const openId = view.name === 'issue' ? view.id : null
+  useEffect(() => {
+    if (!openId || rechecked.current.has(openId)) return
+    rechecked.current.add(openId)
+    const issue = store.issues.find((i) => i.id === openId)
+    const f = issue && findingOf(issue)
+    if (issue && !issue.sample && f && f.outcome !== 'needs_answer' && !f.explanation && issue.thread.some((t) => t.kind === 'notice'))
+      report.recheck(openId)
+    // Only on opening: a notice that arrives while the issue is open starts its own check.
+  }, [openId])
 
   // The sample case: a saved response for hot water at 104°F, with no building (the demo's building facts are made up).
   const openSample = async () => {
@@ -57,10 +78,8 @@ function Shell() {
           case 'questions':
             return (
               <QuestionCard
-                questions={t.payload.questions as Question[]}
-                possible={t.payload.possible as PossibleOutcome[]}
+                groups={t.payload.groups as QuestionGroup[]}
                 retake={t.payload.retake as string | null}
-                known={t.payload.known as Record<string, unknown> | undefined}
                 answered={(t.payload.answered as Answers | undefined) ?? null}
                 sending={busy}
                 onSubmit={(answers) => report.answer(issue.id, n, answers)}
@@ -90,6 +109,15 @@ function Shell() {
                 }
               />
             )
+          case 'issue_links':
+            return (
+              <div className="flex flex-col gap-2">
+                {(t.payload.ids as string[]).map((id) => {
+                  const other = store.issues.find((i) => i.id === id)
+                  return other ? <IssueRow key={id} issue={other} compact onOpen={() => open(id)} /> : null
+                })}
+              </div>
+            )
           case 'safety':
             return <SafetyAlert kind={t.payload.kind as SafetyKind} message={String(t.payload.message)} />
           case 'chips':
@@ -105,19 +133,21 @@ function Shell() {
       // Each chip works once: the thread moves on from it.
       const chipsFor = (i: Issue, index: number, names: string[], disabled: boolean): Chip[] => {
         const used = () => dispatch({ type: 'patch_item', issueId: i.id, index, payload: { used: true } })
-        return names.map((name) =>
-          name === 'ask'
-            ? { label: 'Ask it as a question', primary: true, disabled, onClick: () => (used(), report.ask(i.id, i.note ?? '')) }
-            : { label: 'Pick the problem yourself', disabled, onClick: () => (used(), report.showPicker(i.id)) },
-        )
+        const chips: Record<string, Chip> = {
+          ask: { label: 'Ask it as a question', primary: true, disabled, onClick: () => (used(), report.ask(i.id, i.note ?? '')) },
+          pick: { label: 'Pick the problem yourself', disabled, onClick: () => (used(), report.showPicker(i.id)) },
+          home: { label: 'Back to your issues', onClick: back }, // NothingFound.dc.html
+        }
+        return names.filter((name) => chips[name] && (name !== 'home' || hasHome)).map((name) => chips[name])
       }
 
       return (
         <IssueThread
           issue={issue}
-          onBack={() => setView({ name: 'first' })}
+          onBack={back}
+          backLabel={hasHome ? 'Back to your issues' : 'Back'}
           sending={busy}
-          subtitle={finding?.outcome === 'violation' && finding.class ? CLASS_HEADER[finding.class] : undefined}
+          subtitle={subtitle(finding, issue.sample ? undefined : store.home?.apartment)}
           onSend={(text) => send(issue, text)}
           renderItem={renderItem}
           footer={
@@ -139,13 +169,30 @@ function Shell() {
       )
     }
   }
+  if (view.name === 'home' || (view.name === 'issue' && hasHome))
+    return (
+      <Home
+        home={store.home}
+        issues={listed}
+        onStart={(text) => open(report.start(text))}
+        onOpen={open}
+        onReopen={(id) => dispatch({ type: 'reopen', issueId: id })}
+        onHowItWorks={() => undefined}
+      />
+    )
   return (
     <FirstVisit
-      onStart={(text) => setView({ name: 'issue', id: report.start(text) })}
+      onStart={(text) => open(report.start(text))}
       onHowItWorks={() => undefined}
       onSample={openSample}
     />
   )
+}
+
+// "Most serious (class C) · Apt 4B" (component 2).
+function subtitle(f: Analysis['findings'][number] | undefined, apartment: string | undefined) {
+  const cls = f?.outcome === 'violation' && f.class ? CLASS_HEADER[f.class] : null
+  return [cls, apartment && `Apt ${apartment}`].filter(Boolean).join(' · ') || undefined
 }
 
 export default function App() {

@@ -52,6 +52,34 @@ export const FIRST_VISIT = {
   sampleLine: 'Hot water below 120°F · class C · quote checked',
 }
 
+// Your issues and the empty home (HomeCases.dc.html, EmptyHome.dc.html).
+export const HOME = {
+  title: 'Your issues',
+  newLabel: 'Something new?',
+  newPlaceholder: 'Describe it',
+  // HomeCases says "or add it to one you have"; that waits for the chat's action (build step 7).
+  newHelp: "I'll start a new issue for it.",
+  open: 'Open',
+  fixed: 'Fixed',
+  // EmptyHome says "Nothing reported yet"; the glossary keeps "report" for 311.
+  emptyTitle: 'No issues yet',
+  emptyBody:
+    "When something breaks, describe it or send a photo. I'll check it against NYC housing law and show you what the law requires of your landlord.",
+  emptyLabel: 'Describe a problem',
+  emptyPlaceholder: 'The kitchen sink is leaking',
+  canCheck: 'What I can check',
+  canCheckList: [
+    'Leaks and water damage',
+    'Mold',
+    'Peeling paint',
+    'Cracked walls, ceilings',
+    'Roaches, mice, bedbugs',
+    'Smoke and CO detectors',
+    'Broken windows, guards',
+    'Heat and hot water',
+  ],
+}
+
 // How each question reads on the QuestionCard, worded as answers (build-spec component 6). A fact not listed here
 // uses the API's own question, with Yes/No for a yes-or-no question.
 type QuestionCopy = {
@@ -181,6 +209,8 @@ const PROBLEM_PHRASE: Record<string, string> = {
   window: 'a problem with a window or window guard',
 }
 
+const NUMBER_WORD: Record<number, string> = { 2: 'two', 3: 'three', 4: 'four' }
+
 export const AGENT = {
   intro: (type: string) =>
     `That sounds like ${PROBLEM_PHRASE[type] ?? 'a problem in your home'}. A few questions, so I can check what the law says about your situation.`,
@@ -190,10 +220,12 @@ export const AGENT = {
   needAddress:
     "Before I can tell you the deadline, I need your address. I'll look up your building in the city's records, including who owns it and any open violations.",
   pick: 'Which of these is it?',
-  // NothingFound.dc.html, without "Nothing has been saved": the issue stays in the browser.
-  saidNo: "Got it. If something else is wrong, describe it and I'll check that instead.",
+  // NothingFound.dc.html. True: an issue is saved only once the tenant confirms its problem.
+  saidNo: "Got it. Nothing has been saved. If something else is wrong, describe it and I'll check that instead.",
   skippedBuilding: 'Going on without building facts.',
-  alsoMentioned: (type: string) => `You also mentioned ${PROBLEM_PHRASE[type] ?? 'another problem'}. I started a separate issue for it.`,
+  // SeveralProblems.dc.html, for a description rather than a photo.
+  several: (n: number) => `That sounds like ${NUMBER_WORD[n] ?? n} problems. Confirm each one, and I'll check them separately.`,
+  opened: "I've opened a separate issue for each problem.",
 }
 
 // The problem types for "Pick the problem yourself", in the order a tenant reads them.

@@ -17,8 +17,8 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
 
 | Shown | Source | Status |
 |---|---|---|
-| Address in the header | `building.address` from the first analysis with an address | Frontend stores it |
-| Issue list: class, title, status, next step | Each issue's saved analysis (`findings[].class`, `.title`) plus tracking fields | Frontend (localStorage); **New** in Phase 3 (saved server-side) |
+| Address in the header | `building.address` from the first analysis with an address | Frontend stores it. Done (build step 3) |
+| Issue list: class, title, status, next step | Each issue's saved analysis (`findings[].class`, `.title`) plus tracking fields | Frontend (localStorage). Done (build step 3) without the tracking fields, which come in step 5; **New** in Phase 3 (saved server-side) |
 | Status line ("5 days since your 311 complaint") | Tracking fields the tenant enters | Frontend |
 | "Something new?" composer | Starts a report (see Report by text) | Depends on the text path |
 | "What I can check" list | The eight problem types (`problem_types` titles) | Static; switch titles to "mold" |
@@ -41,7 +41,7 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
 | Proposed problems, confirm questions | `findings[]` with `outcome: needs_answer` | Exists |
 | Photo quality advice | `photo_quality.good_for_evidence`, `retake_requests`; `findings[].retake_request` | Exists |
 | "Your thermometer reads 104°F" | Not read from photos. The second look reads mold size, pest, device, wall damage, cascading water and fire escape | Dropped by decision: the tenant types readings |
-| Several problems in one photo | `findings[]` is a list | Exists; the frontend creates one issue each |
+| Several problems in one photo | `findings[]` is a list | Exists; the frontend creates one issue each. Done (build step 3) for a description: one card asks about each, and an issue opens for each one the tenant confirms |
 | Nothing found / outside scope | `nothing_found`, `out_of_scope` | Exists |
 
 ## Photos as evidence

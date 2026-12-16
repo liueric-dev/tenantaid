@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as api from './api'
 import { AGENT, PROBLEM_TITLES } from './copy'
 import { friendlyError } from './errors'
-import { findingFor, forIssue, looksLikeQuestion, splitFindings } from './report'
+import { findingFor, forIssue, looksLikeQuestion, settleSeveral, splitFindings } from './report'
 import { useStore } from './state/context'
 import { item, newIssue } from './state/reducer'
 import type { Home, ThreadItem } from './state/types'
@@ -89,10 +89,8 @@ export function useReport() {
     if (f.outcome === 'needs_answer') {
       say(issueId, first ? AGENT.intro(f.problem_type) : AGENT.more)
       post(issueId, 'agent', 'questions', {
-        questions: f.questions,
-        possible: f.possible_outcomes ?? [],
+        groups: [{ type: f.problem_type, questions: f.questions, possible: f.possible_outcomes ?? [], known: a.facts_from_description ?? {} }],
         retake: a.photo ? (f.retake_request ?? null) : null,
-        known: a.facts_from_description ?? {},
       })
       return
     }
@@ -102,6 +100,11 @@ export function useReport() {
       return
     }
     post(issueId, 'agent', 'notice', { rule_id: f.rule_id })
+    explain(issueId, a)
+  }
+
+  // The checked quotes and the written explanation, after the notice is up.
+  function explain(issueId: string, a: api.Analysis) {
     setExplaining((x) => ({ ...x, [issueId]: true }))
     setQuoteFailed((x) => without(x, issueId))
     api
@@ -110,6 +113,38 @@ export function useReport() {
       // The notice stands without its quote (the class and deadline came from code), and says the quote wasn't checked.
       .catch(() => setQuoteFailed((x) => ({ ...x, [issueId]: true })))
       .finally(() => setExplaining((x) => without(x, issueId)))
+  }
+
+  // Nothing confirmed: nothing is kept (issues.ts, isListed), so the thread says so and offers the way back.
+  const saidNo = (issueId: string) => {
+    nothingFound(issueId, AGENT.saidNo)
+    post(issueId, 'agent', 'chips', { chips: ['home'] })
+  }
+
+  // A card with several problems was answered: open an issue for each one the tenant confirmed.
+  function settle(issueId: string, a: api.Analysis, answers: api.Answers) {
+    const noHome = !latest.current.home && !noBuilding.current.has(issueId)
+    const s = settleSeveral(a, noHome)
+    if (s.kind === 'none') return saidNo(issueId)
+    if (s.kind === 'one') return land(issueId, s.part.analysis, answers, false)
+    if (s.kind === 'address') {
+      dispatch({ type: 'set_analysis', issueId, analysis: a, answers })
+      say(issueId, AGENT.needAddress)
+      post(issueId, 'agent', 'address')
+      return
+    }
+    const note = issueOf(issueId)?.note
+    const others = s.rest.map((p) => {
+      const other = newIssue({ id: crypto.randomUUID(), note, answers })
+      dispatch({ type: 'add_issue', issue: other })
+      if (noBuilding.current.has(issueId)) noBuilding.current.add(other.id)
+      if (note) post(other.id, 'tenant', 'text', { text: note })
+      return { id: other.id, part: p }
+    })
+    say(issueId, AGENT.opened)
+    post(issueId, 'agent', 'issue_links', { ids: others.map((o) => o.id) })
+    land(issueId, s.head.analysis, answers, false)
+    for (const o of others) land(o.id, o.part.analysis, answers, false)
   }
 
   function describe(issueId: string, note: string) {
@@ -126,14 +161,19 @@ export function useReport() {
           post(issueId, 'agent', 'chips', { chips: ['ask', 'pick'] })
           return
         }
-        land(issueId, head.analysis, {}, true)
-        for (const p of rest) {
-          const other = newIssue({ id: crypto.randomUUID(), note })
-          dispatch({ type: 'add_issue', issue: other })
-          post(other.id, 'tenant', 'text', { text: note })
-          land(other.id, p.analysis, {}, true)
-          say(issueId, AGENT.alsoMentioned(p.type))
-        }
+        if (!rest.length) return land(issueId, head.analysis, {}, true)
+        // Several problems: one card asks about each, and the issues open once the tenant confirms them.
+        const parts = [head, ...rest]
+        dispatch({ type: 'set_analysis', issueId, analysis: a })
+        say(issueId, AGENT.several(parts.length))
+        post(issueId, 'agent', 'questions', {
+          groups: parts.map((p) => ({
+            type: p.type,
+            questions: p.analysis.findings[0].questions,
+            possible: p.analysis.findings[0].possible_outcomes ?? [],
+            known: a.facts_from_description ?? {},
+          })),
+        })
       },
       address ? () => (noBuilding.current.add(issueId), describe(issueId, note)) : undefined,
     )
@@ -157,8 +197,9 @@ export function useReport() {
           signal,
         }),
       (a) => {
+        if (!issue.problem_type) return settle(issueId, a, answers) // the card asked about several problems
         const f = findingFor(a, issue.problem_type)
-        if (!f) return nothingFound(issueId, AGENT.saidNo) // the tenant said it isn't this problem
+        if (!f) return saidNo(issueId) // the tenant said it isn't this problem
         land(issueId, forIssue(a, f), answers, false)
       },
       address ? () => (noBuilding.current.add(issueId), followUp(issueId, answers)) : undefined,
@@ -244,6 +285,12 @@ export function useReport() {
       noBuilding.current.add(issueId)
       dispatch({ type: 'patch_item', issueId, index, payload: { done: true, skipped: true } })
       followUp(issueId, issueOf(issueId)?.answers ?? {})
+    },
+
+    // An issue opened again after a reload that cut its quote check short: check the quotes once more.
+    recheck(issueId: string) {
+      const a = issueOf(issueId)?.analysis
+      if (a && !explaining[issueId]) explain(issueId, a)
     },
 
     changeAddress(issueId: string, index: number) {
