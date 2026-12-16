@@ -85,7 +85,8 @@ def load_embedder(name: str):
     t0 = time.perf_counter()
     model = TextEmbedding(name, cache_dir=str(cache))
     load_s = time.perf_counter() - t0
-    files = [p for p in cache.rglob("*") if p.is_file() and slug(name.split("/")[-1]) in slug(str(p))]
+    # The Hugging Face cache links each file into a snapshot folder: count every real file once.
+    files = {p.resolve() for p in cache.glob(f"models--*{name.split('/')[-1]}*/**/*") if p.is_file()}
     size_mb = sum(p.stat().st_size for p in files) / 1e6
 
     def embed(texts: list[str]) -> np.ndarray:
