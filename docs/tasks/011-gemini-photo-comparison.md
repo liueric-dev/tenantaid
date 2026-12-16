@@ -80,3 +80,7 @@ Only if the owner wants it after seeing the cost: all 165 dev photos, with a pas
   - Video clips would go from about $0.0075 to roughly $0.046, if frames switched too.
   - Stage 2 (165 photos) would cost about $1.40 on Gemini.
 - **Checking against the bill.** Gemini's $0.169 is computed from the reported tokens at $1.50 / $7.50 per 1M, and is to be compared with the owner's Gemini bill once it updates. The tier checks before the run add about $0.01. Accuracy on 20 photos is for reference only: on these 20, both models get 18 exactly right with a truthful tenant.
+- **Billed (owner, Dec 16).**
+  - Gemini reached **$0.20** after a lag. An hour in, it read $0.04. The computed figure was $0.18 ($0.169 for the run, about $0.01 for the 11 tier-check calls), so the bill came in about 10% above it.
+  - DeepSeek billed $0.03 against $0.028 computed.
+  - Per photo as billed: DeepSeek about $0.0015, Gemini about $0.0085–0.010, roughly 6–7 times.
