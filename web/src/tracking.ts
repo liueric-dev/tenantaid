@@ -85,3 +85,6 @@ export function rowTracking(issue: Issue, now = new Date()): Tracking | null {
     }
   return null
 }
+
+// The managing agent as the API writes it in the letter when no address is sent (letter._mailing_line).
+export const agentLine = (agent: { name: string; address: string }) => `${agent.name}, ${agent.address}`

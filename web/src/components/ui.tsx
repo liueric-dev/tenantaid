@@ -22,20 +22,33 @@ export function Button({
   )
 }
 
-export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
+// `className` replaces the default look. "Copied" is read out where the button sits in an aria-live region.
+export function CopyButton({ text, label = 'Copy', className }: { text: string; label?: string; className?: string }) {
   const [done, setDone] = useState(false)
-  return (
-    <Button
-      variant="secondary"
-      className="px-3 py-1.5 text-sm"
-      onClick={async () => {
-        await navigator.clipboard.writeText(text)
-        setDone(true)
-        setTimeout(() => setDone(false), 1800)
-      }}
-    >
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setDone(true)
+      setTimeout(() => setDone(false), 1800)
+    } catch {
+      /* the browser refused the clipboard; the text is on screen to select */
+    }
+  }
+  const content = (
+    <>
       {done ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
       {done ? 'Copied' : label}
+    </>
+  )
+  if (className)
+    return (
+      <button type="button" className={className} onClick={copy}>
+        {content}
+      </button>
+    )
+  return (
+    <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={copy}>
+      {content}
     </Button>
   )
 }

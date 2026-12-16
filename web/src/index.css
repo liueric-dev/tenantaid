@@ -82,3 +82,27 @@ html {
 .prose-case th, .prose-case td { border-bottom: 1px solid var(--color-rule); padding: .4rem .5rem; text-align: left; vertical-align: top; }
 .prose-case th { font-weight: 650; }
 .prose-case code { font-size: .85em; }
+
+/* "PDF" on the letter prints the letter alone (Task 017); the browser's print dialog saves it as a PDF. */
+@media print {
+  @page {
+    margin: 2cm;
+  }
+  html,
+  body {
+    background: white;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-letter,
+  .print-letter * {
+    visibility: visible;
+  }
+  .print-letter {
+    position: absolute;
+    inset: 0 0 auto 0;
+    border: none;
+    padding: 0;
+  }
+}

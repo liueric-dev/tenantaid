@@ -9,10 +9,12 @@ import { IssueRow } from './components/IssueRow'
 import { QuestionCard, type QuestionGroup } from './components/QuestionCard'
 import { SafetyAlert } from './components/SafetyAlert'
 import { SuggestionChips, type Chip } from './components/SuggestionChips'
+import { Timeline } from './components/Timeline'
 import { WaitingSteps } from './components/WaitingSteps'
-import { AGENT, CLASS_HEADER } from './copy'
+import { ACT, AGENT, CLASS_HEADER } from './copy'
 import { findingOf, isListed, issueTitle } from './issues'
 import { EvidencePage } from './pages/Evidence'
+import { LetterPage } from './pages/Letter'
 import { FirstVisit } from './pages/FirstVisit'
 import { Home } from './pages/Home'
 import { IssueThread } from './pages/IssueThread'
@@ -21,6 +23,7 @@ import { item, newIssue } from './state/reducer'
 import { StoreProvider } from './state/store'
 import type { Issue, ThreadItem } from './state/types'
 import { hashOf, parseHash, sameView, type View } from './route'
+import { actions, isTracked } from './tracking'
 import { useReport } from './useReport'
 
 
@@ -41,7 +44,7 @@ function Shell() {
   }, [])
   const viewKey = hashOf(view)
   useEffect(() => {
-    if (!viewKey.startsWith('#/issue/')) window.scrollTo(0, 0) // a thread scrolls to its own end
+    if (parseHash(viewKey).name !== 'issue') window.scrollTo(0, 0) // a thread scrolls to its own end
   }, [viewKey])
   // Each screen the tenant moves to is a step in the browser's history; `replace` moves without adding one.
   const go = (to: View, replace = false) => {
@@ -53,7 +56,7 @@ function Shell() {
     setView(to)
   }
   // An issue in the URL that isn't here any more (unconfirmed, dropped on reload): the URL moves to what is shown.
-  const missing = (view.name === 'issue' || view.name === 'evidence') && !store.issues.some((i) => i.id === view.id)
+  const missing = (view.name === 'issue' || view.name === 'evidence' || view.name === 'letter') && !store.issues.some((i) => i.id === view.id)
   useEffect(() => {
     if (missing) window.history.replaceState(null, '', hasHome ? '#/issues' : window.location.pathname + window.location.search)
   }, [missing, hasHome, viewKey])
@@ -61,6 +64,12 @@ function Shell() {
   const back = () => (window.history.state?.app ? window.history.back() : go({ name: hasHome ? 'home' : 'first' }, true))
   const open = (id: string) => go({ name: 'issue', id })
   const seeEvidence = (id: string) => go({ name: 'evidence', id })
+  // "Report it to 311" opens the same page as the letter, at its 311 section.
+  const [focus311, setFocus311] = useState(false)
+  const seeLetter = (id: string, at311 = false) => {
+    setFocus311(at311)
+    go({ name: 'letter', id })
+  }
 
 
   // An issue opened after a reload that cut its quote check short gets the check once more.
@@ -114,6 +123,22 @@ function Shell() {
       )
   }
 
+  if (view.name === 'letter') {
+    const issue = store.issues.find((i) => i.id === view.id)
+    if (issue && !issue.sample)
+      return (
+        <LetterPage
+          issue={issue}
+          home={store.home}
+          focus311={focus311}
+          subtitle={[issueTitle(issue), subtitle(findingOf(issue) ?? undefined, store.home?.apartment)].filter(Boolean).join(' · ')}
+          onBack={() => (window.history.state?.app ? window.history.back() : go({ name: 'issue', id: issue.id }, true))}
+          onUpdate={(patch) => dispatch({ type: 'update_issue', issueId: issue.id, patch })}
+          onApartment={(apartment) => store.home && dispatch({ type: 'set_home', home: { ...store.home, apartment } })}
+        />
+      )
+  }
+
   if (view.name === 'issue') {
     const issue = store.issues.find((i) => i.id === view.id)
     if (issue) {
@@ -123,6 +148,7 @@ function Shell() {
       const lastNotice = issue.thread.findLastIndex((t) => t.kind === 'notice')
       const lastSaved = issue.thread.findLastIndex((t) => t.kind === 'evidence_saved')
       const busy = Boolean(work)
+      const can = actions(issue) // the letter and 311, for an outcome the API drafts a letter for
       // The weak-photo note, for an issue reported with a photo (component 11)
       const pq = issue.analysis?.photo ? issue.analysis.photo_quality : null
       const weak = !issue.sample && pq && !pq.good_for_evidence && pq.retake_requests.length ? pq : null
@@ -163,10 +189,17 @@ function Shell() {
                   quoteFailed={report.quoteFailed[issue.id]}
                   actions={
                     issue.sample ? undefined : (
-                      <SuggestionChips chips={[{ label: RIGHTS, onClick: () => send(issue, RIGHTS), disabled: busy }]} />
+                      <SuggestionChips
+                        chips={[
+                          ...(can.letter ? [{ label: ACT.letter, primary: true, onClick: () => seeLetter(issue.id) }] : []),
+                          ...(can.report311 ? [{ label: ACT.report311, primary: !can.letter, onClick: () => seeLetter(issue.id, true) }] : []),
+                          { label: RIGHTS, onClick: () => send(issue, RIGHTS), disabled: busy },
+                        ]}
+                      />
                     )
                   }
                 />
+                {!issue.sample && isTracked(issue) && <Timeline issue={issue} onOpen={(at311) => seeLetter(issue.id, at311)} />}
                 {weak && (
                   <PhotoQualityNote
                     quality={weak}
