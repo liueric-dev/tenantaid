@@ -224,6 +224,8 @@ export const RULE_FACT_LABELS: Record<string, string> = {
   child_under_6_resides: 'Child under 6 lives here',
   child_10_or_under: 'Child 10 or under in the apartment',
   child_10_or_under_in_building: 'Child 10 or under in the building',
+  written_request: 'Asked in writing for guards',
+  window_fire_escape_access: 'Opens onto a fire escape',
   pest: 'Pest',
   device: 'Detector',
   leak_source: 'Where the leak comes from',
