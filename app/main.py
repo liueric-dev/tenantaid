@@ -387,15 +387,17 @@ def draft_letter(
     apartment: Annotated[str | None, Body(embed=True)] = None,
     availability: Annotated[str | None, Body(embed=True)] = None,
     mailing_address: Annotated[str | None, Body(embed=True)] = None,
+    fix_by: Annotated[str | None, Body(embed=True)] = None,
 ) -> dict:
     """Draft the letter to the landlord and the 311 complaint text from an /api/analyze response. availability and
-    mailing_address go into the letter; without an address, the managing agent on HPD's registration is used."""
+    mailing_address go into the letter; without an address, the managing agent on HPD's registration is used.
+    fix_by (YYYY-MM-DD) asks for the repair by that date."""
     if len((availability or "").strip()) > letter.MAX_AVAILABILITY:
         raise HTTPException(400, f"Keep the availability under {letter.MAX_AVAILABILITY} characters.")
     if len((mailing_address or "").strip()) > letter.MAX_MAILING_ADDRESS:
         raise HTTPException(400, f"Keep the mailing address under {letter.MAX_MAILING_ADDRESS} characters.")
     try:
-        return letter.draft(analysis, tenant_name, apartment, availability, mailing_address)
+        return letter.draft(analysis, tenant_name, apartment, availability, mailing_address, fix_by)
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
 

@@ -183,3 +183,30 @@ def test_the_letter_returns_the_articles():
     out = letter.draft(ANALYSIS)
     assert [a["problem_type"] for a in out["articles_311"]] == ["mold", "leak"]
     assert out["articles_311"][0]["url"].endswith("KA-02262")
+
+
+# ---------------------------------------------------------------- the fix-by date (Task 020)
+
+def test_fix_by_asks_for_the_repair_by_that_date(monkeypatch):
+    from datetime import date
+    monkeypatch.setattr(letter, "_today", lambda: date(2026, 12, 16))
+    one = letter.draft({"findings": [HOT_WATER]}, fix_by="2026-12-31")["letter"]
+    assert "Please make the repair by December 31, 2026.\n\nPlease contact me" in one
+    assert "Please make the repairs by December 18, 2026." in letter.draft(ANALYSIS, fix_by="2026-12-18")["letter"]
+    assert "Please make the" not in letter.draft(ANALYSIS)["letter"]
+    assert "Please make the repair by December 16, 2026." in letter.draft({"findings": [HOT_WATER]}, fix_by="2026-12-16")["letter"]
+
+
+def test_the_route_refuses_a_bad_or_past_fix_by_date(monkeypatch):
+    from datetime import date
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    monkeypatch.setattr(letter, "_today", lambda: date(2026, 12, 16))
+    client = TestClient(app)
+    r = client.post("/api/letter", json={"analysis": ANALYSIS, "fix_by": "Dec 31"})
+    assert r.status_code == 400 and r.json()["detail"] == "Use a date like 2026-12-31."
+    r = client.post("/api/letter", json={"analysis": ANALYSIS, "fix_by": "2026-12-15"})
+    assert r.status_code == 400 and r.json()["detail"] == "The fix-by date has passed."
+    assert client.post("/api/letter", json={"analysis": ANALYSIS, "fix_by": "2026-12-31"}).status_code == 200

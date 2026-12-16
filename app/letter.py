@@ -5,10 +5,10 @@ is one the pipeline already produced: the class and deadline from the decision m
 were checked against the cited section. The tenant reviews and sends them; the app never sends anything.
 """
 import json
-from datetime import date
+from datetime import date, datetime
 from functools import cache
 
-from app import config
+from app import config, llm
 from app import db as dbm
 
 REPORTABLE = ("violation", "inspector_decides", "not_settled")
@@ -157,8 +157,28 @@ def article(f: dict) -> dict:
             "url": r["source_url"]}
 
 
+def _today() -> date:
+    """Today in New York, where the tenant is, whatever the server's clock zone."""
+    return datetime.now(llm.NEW_YORK).date()
+
+
+def fix_by_date(text: str | None) -> date | None:
+    """The date the tenant asks the repair to be made by (Task 020; HPD: "asks for the repairs to be made by a
+    certain date"). ValueError, with a sentence to show, for a date that doesn't parse or has passed."""
+    if not (text or "").strip():
+        return None
+    try:
+        d = date.fromisoformat(text.strip())
+    except ValueError:
+        raise ValueError("Use a date like 2026-12-31.") from None
+    if d < _today():
+        raise ValueError("The fix-by date has passed.")
+    return d
+
+
 def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None = None,
-          availability: str | None = None, mailing_address: str | None = None) -> dict:
+          availability: str | None = None, mailing_address: str | None = None, fix_by: str | None = None) -> dict:
+    by = fix_by_date(fix_by)
     findings = [f for f in analysis.get("findings", []) if f.get("outcome") in REPORTABLE]
     if not findings:
         raise ValueError("There is nothing to put in a letter: no finding is a condition the landlord must repair.")
@@ -167,7 +187,7 @@ def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None 
     owner = b.get("owner") or "[Landlord or managing agent]"
     apt = apartment or "[apartment number]"
     name = tenant_name or "[Your name]"
-    today = date.today().strftime("%B %-d, %Y")
+    today = _today().strftime("%B %-d, %Y")
 
     conn = dbm.connect()
     try:
@@ -197,6 +217,7 @@ def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None 
         (f"I am the tenant of the apartment above. I am writing to tell you about the following "
         f"{'conditions' if plural else 'condition'} and to ask that you repair {'them' if plural else 'it'}."),
         "\n\n".join(items),
+        *([f"Please make the {'repairs' if plural else 'repair'} by {by.strftime('%B %-d, %Y')}."] if by else []),
         f"Please contact me to arrange access for the repair. I am available {_availability(availability)}.",
         ("If this is not repaired, I may file a complaint with 311, which refers it to the Department of Housing "
         "Preservation and Development (HPD) for inspection."),
