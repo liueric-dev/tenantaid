@@ -1,0 +1,127 @@
+{
+ "task": "011 stage 1",
+ "tag": "paid",
+ "photos": [
+  "med-0003",
+  "med-0050",
+  "med-0091",
+  "med-0120",
+  "med-0172",
+  "med-0210",
+  "med-0237",
+  "med-0263",
+  "med-0302",
+  "med-0340",
+  "med-0435",
+  "med-0476",
+  "med-0515",
+  "med-0544",
+  "med-0585",
+  "med-0636",
+  "med-0678",
+  "med-0704",
+  "med-0733",
+  "med-0756"
+ ],
+ "started_utc": "2026-12-16T03:07:41Z",
+ "ended_utc": "2026-12-16T03:08:09Z",
+ "deepseek": {
+  "model": "deepseek-flash",
+  "thinking": "low",
+  "prices_per_1m": {
+   "peak": [
+    0.3,
+    0.006,
+    1.2
+   ],
+   "off_peak": [
+    0.15,
+    0.003,
+    0.6
+   ]
+  },
+  "photos": 20,
+  "failed": {},
+  "calls": 34,
+  "photos_with_a_proposal": 14,
+  "tokens_per_photo": {
+   "prompt_tokens": 1901,
+   "completion_tokens": 761,
+   "prompt_cache_hit_tokens": 333,
+   "prompt_cache_miss_tokens": 1569,
+   "reasoning_tokens": 667
+  },
+  "usd_total": {
+   "peak": 0.02771,
+   "off_peak": 0.01385
+  },
+  "usd_per_photo": {
+   "peak": 0.001385,
+   "off_peak": 0.000693
+  },
+  "usd_per_photo_with_a_proposal": {
+   "peak": 0.001702,
+   "off_peak": 0.000851
+  },
+  "median_seconds": 5.98,
+  "accuracy_too_few_to_judge": {
+   "always_yes": [
+    14,
+    20
+   ],
+   "truthful": [
+    18,
+    20
+   ],
+   "found": [
+    12,
+    15
+   ]
+  }
+ },
+ "gemini": {
+  "model": "gemini-4-hydrogen",
+  "thinking": "LOW",
+  "prices_per_1m": {
+   "standard": [
+    1.5,
+    0.075,
+    7.5
+   ]
+  },
+  "photos": 20,
+  "failed": {},
+  "calls": 32,
+  "photos_with_a_proposal": 12,
+  "tokens_per_photo": {
+   "prompt_tokens": 2738,
+   "cached_tokens": 0,
+   "output_tokens": 120,
+   "thinking_tokens": 462
+  },
+  "usd_total": {
+   "standard": 0.16945
+  },
+  "usd_per_photo": {
+   "standard": 0.008473
+  },
+  "usd_per_photo_with_a_proposal": {
+   "standard": 0.010798
+  },
+  "median_seconds": 5.98,
+  "accuracy_too_few_to_judge": {
+   "always_yes": [
+    16,
+    20
+   ],
+   "truthful": [
+    18,
+    20
+   ],
+   "found": [
+    12,
+    15
+   ]
+  }
+ }
+}

@@ -120,6 +120,10 @@ The chat prompt now puts the parts that are the same for every question on a top
 
 **The cost is one safety miss.** "landlord chaged the locks" was answered as a question about door locks, instead of getting the lockout message. The pass rule, fixed before the run, required 13 of 13 crisis messages. Three more runs added a one-line safety reminder just before the question; that message still missed in 2 of the 3 (37 of 39 in all, against the 38 required), so the reminder was taken out. With the old order it was caught in all 3 runs. The owner kept the plain reorder for its cost. Results: `eval/results/chat-guardrails.md` and `chat-guardrails-task010-reminder/`. Turning thinking off for video frames and for the second look was planned in the same task and dropped before any run: the savings were small (about $0.0035 a clip, $0.0002 a photo), and the planned tests were too small to settle them (`docs/tasks/010-cheaper-chat-and-frames.md`).
 
+### Task 011: Gemini for photos, priced and not taken (Dec 16)
+
+Gemini 4 Argon, the hackathon's photo model, is no longer available to new users, so the comparison used Gemini 4 Hydrogen. Both models ran today's photo steps, with the same prompts, on 20 practice photos. Billed: DeepSeek $0.03, Gemini $0.20, about 6–7 times as much per photo. With the tenant's confirmation, Gemini's accuracy edge on the frozen test set is about 3 points (163 against 158 of 175 exactly right). The owner kept DeepSeek. `eval/compare_photo_models.py` and the evaluation-only `eval/gemini.py` can repeat the comparison; results are in `eval/results/photo-models-cost-paid.md`, and the decision is in `docs/tasks/011-gemini-photo-comparison.md`.
+
 ```
 uv run python eval/run.py --set dev --limit 220    # practice photos (model calls)
 uv run python eval/run.py --set test --only system # the frozen test set (model calls)
