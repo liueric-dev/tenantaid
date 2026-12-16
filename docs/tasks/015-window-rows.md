@@ -141,10 +141,11 @@ check that it still fits, then restamp. EO-096 is new and written by hand. No mo
 ## Owner's answers (Dec 16)
 
 1. EO-096: approved.
-2. Read the window problem from photos: yes in principle. Which way is still open; see below.
+2. Read the window problem from photos: yes, the **safe read** (decided Dec 16): take only `glass_or_lock` from
+   the photo, and ask when it reads guard or bars.
 3. Test the photo reading on the 10 broken-glass photos in the review set: yes.
 
-How a photo could set `window_problem`, for the build session to settle with the owner:
+The ways a photo could set `window_problem` that were weighed:
 
 - **Read it and use it (C as written).** No extra tap. But a window guard and window bars look alike, and a guard
   read as bars (or the reverse) on a fire-escape window flips the outcome between EO-053 "not a violation" and
@@ -156,4 +157,5 @@ How a photo could set `window_problem`, for the build session to settle with the
   tenant submits. One tap, never silent. Needs the API to return it as a suggestion rather than a settled fact.
 - **Always ask.** One more tap on every window photo, no model risk.
 
-Recommended: the safe read, unless the 10-photo run shows the model mislabels broken glass.
+Chosen: the safe read. If the 10-photo run shows the model mislabels broken glass, bring it back to the owner
+(always ask, or pre-select).
