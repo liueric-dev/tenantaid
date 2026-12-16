@@ -34,6 +34,18 @@ def test_leak_needs_no_question_because_no_answer_changes_the_outcome(db):
     assert p._outcome(d["rule"]) == "inspector_decides"
 
 
+@pytest.mark.parametrize("problem, facts, kind, rule_id", [
+    ("leak", {}, "nycha", "EO-006"),  # HPD inspects NYCHA only at Housing Court's request
+    ("smoke-co-detector", {"device": "smoke"}, "one_two_family", "EO-046"),  # statute vs data conflict
+])
+def test_a_row_unsettled_on_whether_it_is_a_violation_is_not_settled(db, problem, facts, kind, rule_id):
+    """The row lists the classes HPD's data shows, but whether there is a violation at all is unsettled, so the
+    tenant isn't told it's a violation whose class the inspector picks."""
+    d = p.decide(db, problem, facts, kind, fact_sources=sources(db))
+    assert d["rule"]["id"] == rule_id and d["rule"]["class_options"]
+    assert p._outcome(d["rule"]) == "not_settled"
+
+
 def test_paint_asks_about_a_child_under_six(db):
     d = p.decide(db, "peeling-paint", {"year_built": 1950}, MD, fact_sources=sources(db))
     assert d["rule"] is None and "child_under_6_resides" in d["questions"]

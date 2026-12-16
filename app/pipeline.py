@@ -320,6 +320,10 @@ ASKABLE = ("ask", "photo")  # facts a tenant can supply; records, weather and de
 def _outcome(rule: dict) -> str:
     if rule["violation"] == "no":
         return "not_landlord_responsibility" if rule["id"] in TENANT_DUTY_RULES else "no_violation"
+    # Whether it's a violation at all is unsettled (EO-006, EO-046): any classes the row lists are what HPD's data
+    # shows if it does cite one, not a finding that it's a violation.
+    if rule["violation"] == "unsettled":
+        return "not_settled"
     if rule["class"]:
         return "violation"
     if rule["class_options"]:
