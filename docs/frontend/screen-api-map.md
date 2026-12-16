@@ -27,11 +27,11 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
 
 | Step | Source | Status |
 |---|---|---|
-| Identify which of the eight problems the description is about | One text model call over the description | **New**: `/api/analyze` requires a photo. It needs a text input that proposes problem types (reuse the proposal schema, with text instead of an image) |
+| Identify which of the eight problems the description is about | One text model call over the description | Done (build step 2): `note` alone proposes types with one text call; see `docs/api.md` |
 | Confirm and follow-up questions | `findings[].questions` (`fact`, `question`, `type`, `options`) | Exists once the text path proposes types |
 | Readings typed by the tenant (temperature) | Fact questions `water_temp_f`, `indoor_temp_f` (type number) | Exists (asked when the photo doesn't settle them) |
 | Facts from the tenant's own words | `note` → `facts_from_description` | Exists |
-| Mold location (apartment vs. hallway) | `decide(..., location=)` exists but `/api/analyze` never passes it | **New**: a `location` answer for mold, passed through |
+| Mold location (apartment vs. hallway) | `decide(..., location=)`, fed from the `location` answer | Done (build step 2): a `location` answer, asked for mold |
 
 ## Report with only a photo
 
@@ -120,13 +120,13 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
 | Request too large | 413 | Exists |
 | City records down | 503 without `Retry-After`; `building_error` inside analyze | Exists |
 | Model didn't respond | 503 whose text includes a technical name ("…did not respond (ReadTimeout)") | Exists; the frontend shows its own plain message instead of the API text |
-| "Pick the problem yourself" when the AI is down | Choosing one of the eight types skips the model; the decision is code | **New** (small): `/api/analyze` accepts a chosen problem type with no photo or description |
+| "Pick the problem yourself" when the AI is down | Choosing one of the eight types skips the model; the decision is code | Done (build step 2): `problem_type`, no model call and not counted against a limit |
 
 ## Backend work this implies (v1, guest-only)
 
-1. **Text path in `/api/analyze`:** a description without a photo proposes problem types (one text call), then the existing questions and decision run.
-2. **Accept a chosen problem type** in `/api/analyze` (no model call), for "Pick the problem yourself".
-3. **Mold location** passed to `decide()`.
+1. **Text path in `/api/analyze`:** a description without a photo proposes problem types (one text call), then the existing questions and decision run. *Done in build step 2.*
+2. **Accept a chosen problem type** in `/api/analyze` (no model call), for "Pick the problem yourself". *Done in build step 2.*
+3. **Mold location** passed to `decide()`. *Done in build step 2.*
 4. **Upload-only endpoint** for evidence photos (no model call).
    - Add an **evidence copy** that keeps the date, location and camera model, stored in **S3** (a private bucket; the app hands out short-lived signed links).
    - The stripped copy for the model stays on the server as today.
