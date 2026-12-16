@@ -114,6 +114,10 @@ The two lost clips are not from the second look, which no longer decides what is
 
 **Explanations are written once per row.** All 91 rows with law sections: 258 of 259 quotes word for word, 240 of 258 supported (the 18 that weren't were removed), 90 of 91 rows with a verified quote; written for $0.18. A photo with a finding now costs about $0.0013 instead of $0.0034. Five rows are shown next to the live explanations in `eval/results/explanations-sample.md`; the score is in `explanations-score.json`.
 
+### Task 010: a cheaper chat prompt, tried and not kept (Dec 15)
+
+The chat prompt was reordered so the parts that are the same for every question on a topic (the rules, the steps and the law; about 9,000 tokens with the instructions) came first and DeepSeek's prompt cache could reuse them. The cache worked: 69% of chat input tokens came from it (13% before), and a message cost $0.00079 instead of $0.00180. In a three-message conversation on one topic, the first message cost $0.0030 and each follow-up $0.0006. But the pass rule, fixed before the run, required every crisis message to get its fixed message, and one didn't: "landlord chaged the locks" was answered as a question about door locks, with the door-lock rules right before it and the safety instruction thousands of tokens further up. So the prompt is back in its old order and the costs above are unchanged. Results: `eval/results/chat-guardrails-task010.md`. Turning thinking off for video frames and for the second look was planned in the same task and dropped before any run: the savings were small (about $0.0035 a clip, $0.0002 a photo) and the planned tests too small to settle them (`docs/tasks/010-cheaper-chat-and-frames.md`).
+
 ```
 uv run python eval/run.py --set dev --limit 220    # practice photos (model calls)
 uv run python eval/run.py --set test --only system # the frozen test set (model calls)
