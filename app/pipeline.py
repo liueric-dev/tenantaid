@@ -43,7 +43,8 @@ DEFINITIONS = {
     "wall-ceiling-damage": "holes, cracks, or broken or fallen plaster in a wall or ceiling",
     "pests": "roaches, mice, rats or bedbugs, or signs of them such as droppings, gnaw holes or nests",
     "smoke-co-detector": "a missing, broken, disconnected or painted-over smoke or carbon monoxide detector",
-    "window": "a broken window, a window that won't close or lock, or a missing or broken window guard",
+    "window": ("a broken window, a window that won't close or lock, a missing or broken window guard, or bars or a gate "
+               "on a window"),
     "heat-hot-water": "a thermometer showing a low indoor temperature, or tap water that isn't hot",
 }
 CLASS_MEANING = {"A": "Non-hazardous", "B": "Hazardous", "C": "Immediately hazardous"}
@@ -175,7 +176,7 @@ CONFIRM_QUESTIONS = {
     "wall-ceiling-damage": "Is there a hole, a crack, or broken or fallen plaster in this wall or ceiling?",
     "pests": "Are these pests (roaches, mice, rats or bedbugs) or signs of them, such as droppings or gnaw holes?",
     "smoke-co-detector": "Is a smoke or carbon monoxide detector missing, broken, disconnected or not working here?",
-    "window": "Is this window broken, unable to close or lock, or missing a window guard?",
+    "window": "Is this window broken, unable to close or lock, missing a window guard, or fitted with bars or a gate?",
     "heat-hot-water": "Is your apartment too cold, or is your tap water not hot enough?",
 }
 
@@ -216,8 +217,13 @@ FACT_QUESTIONS = {
         "structural": "The damage looks structural", "other": "Other damage, such as a hole or broken plaster"})},
     "leak": {"f_cascading": ("Is water actively cascading or soaking an electrical fixture?",
                              {"yes": "Yes", "no": "No", "cannot_tell": "The photo doesn't show"})},
-    "window": {"f_fire_escape": ("Does the window shown open onto a fire escape?",
-                                 {"yes": "Yes", "no": "No", "cannot_tell": "The photo doesn't show"})},
+    "window": {
+        "f_fire_escape": ("Does the window shown open onto a fire escape?",
+                          {"yes": "Yes", "no": "No", "cannot_tell": "The photo doesn't show"}),
+        "f_window_problem": ("What is wrong with the window shown?", {
+            "guard": "A window guard is missing or broken", "glass_or_lock": "The glass, frame or lock is broken",
+            "bars": "Bars or a gate on the window", "cannot_tell": "The photo doesn't show which"}),
+    },
 }
 MOLD_BINS = {"under_10_sqft": 5, "10_to_under_30_sqft": 15, "30_sqft_or_more": 35}
 
@@ -279,8 +285,14 @@ def photo_facts(problem_type: str, check: dict) -> dict:
     elif problem_type == "leak":
         if yes_no("f_cascading") is not None:
             out["cascading"] = yes_no("f_cascading")
-    elif problem_type == "window" and yes_no("f_fire_escape") is not None:
-        out["window_fire_escape_access"] = yes_no("f_fire_escape")
+    elif problem_type == "window":
+        if yes_no("f_fire_escape") is not None:
+            out["window_fire_escape_access"] = yes_no("f_fire_escape")
+        # Only broken glass, a frame or a lock is taken from the photo (the owner's "safe read", Task 015). A guard and
+        # bars look alike, and on a fire-escape window mixing them up flips EO-053 "not a violation" and EO-058 class
+        # B, so for those the tenant is asked.
+        if check.get("f_window_problem") == "glass_or_lock":
+            out["window_problem"] = "glass_or_lock"
     return out
 
 

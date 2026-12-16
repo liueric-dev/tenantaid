@@ -648,3 +648,33 @@ def test_a_guard_nobody_has_to_install_is_not_a_violation_and_says_why(db, monke
 def test_the_window_problem_is_asked_with_three_choices(db):
     d = dbm.fact_defs(db)["window_problem"]
     assert d["type"] == "enum" and json.loads(d["allowed_values"]) == ["guard", "glass_or_lock", "bars"]
+
+
+@pytest.mark.parametrize("read, facts", [
+    ("glass_or_lock", {"window_problem": "glass_or_lock"}),
+    ("guard", {}),  # guard and bars look alike: the tenant is asked (the safe read)
+    ("bars", {}),
+    ("cannot_tell", {}),
+])
+def test_the_photo_settles_only_glass_frame_or_lock(read, facts):
+    assert p.photo_facts("window", {"f_window_problem": read}) == facts
+
+
+def test_the_second_look_reads_the_window_problem_when_a_window_is_proposed(monkeypatch):
+    proposed = {"findings": [{"problem_type": "window", "description": "x", "where": "y"}]}
+    second = {"f_fire_escape": "no", "f_window_problem": "glass_or_lock",
+              "sharp_and_lit": True, "close_enough": True, "shows_location": True, "has_scale_reference": True}
+    sent = stub_model(monkeypatch, [proposed, second])
+    p.look(b"jpeg", "image/jpeg")
+    assert sent[1][1]["properties"]["f_window_problem"]["enum"] == ["guard", "glass_or_lock", "bars", "cannot_tell"]
+
+
+def test_a_photo_read_as_bars_still_asks_the_tenant_which_it_is(db, monkeypatch):
+    own_connection(db, monkeypatch)
+    seen = {**looked("window"), "check": {"f_window_problem": "bars", "f_fire_escape": "yes"}}
+    f = p.analyze(b"jpeg", seen=seen, answers=yes("window"), with_explanation=False)["findings"][0]
+    assert f["outcome"] == "needs_answer" and [q["fact"] for q in f["questions"]] == ["window_problem"]
+    glass = {**looked("window"), "check": {"f_window_problem": "glass_or_lock"}}
+    f = p.analyze(b"jpeg", seen=glass, answers=yes("window"), with_explanation=False)["findings"][0]
+    assert f["rule_id"] == "EO-056"
+    assert {u["name"]: u["source"] for u in f["facts_used"]}["window_problem"] == "photo"
