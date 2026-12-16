@@ -159,3 +159,42 @@ The ways a photo could set `window_problem` that were weighed:
 
 Chosen: the safe read. If the 10-photo run shows the model mislabels broken glass, bring it back to the owner
 (always ask, or pre-select).
+
+## Built (Dec 16)
+
+Built as above (A, B, C with the safe read, D), with two additions the owner approved while planning:
+
+- **The fire-escape exception on EO-052 and EO-096.** Health Code § 131.15(c) and HMC 27-2043.1(d) say the
+  written-request duty does not apply to a window giving access to a fire escape. EO-052 had no such condition,
+  so a guard, a written request and a fire-escape window gave EO-052 (class C) instead of EO-053. EO-096 would
+  have beaten EO-053 the same way and told the tenant to ask in writing. Both rows now also need
+  `window_fire_escape_access = false`.
+- **Bars in the wording.** `DEFINITIONS["window"]` (what the model proposes from) and `CONFIRM_QUESTIONS["window"]`
+  named only broken windows, locks and guards, so a typed report of bars might not be proposed as a window problem,
+  and its confirmation left bars out. Both now name bars or a gate. On the card, a confirmation whose problem the
+  description already named is worded for it ("Are there bars or a gate on the window?").
+
+`decide()` as built, multiple dwelling, in the apartment (`tests/test_pipeline.py`):
+
+| What the tenant gave | Row |
+|---|---|
+| Nothing yet | asks `window_problem`, fire escape, child |
+| Glass, frame or lock (with or without a child) | EO-056 |
+| Bars, fire-escape window | EO-058, class B |
+| Bars, not a fire-escape window | EO-057 |
+| Bars (first answer only) | asks fire escape only |
+| Guard, child, not a fire-escape window | EO-050 |
+| Guard, fire-escape window (anything else) | EO-053 |
+| Guard, no child, no written request, not a fire-escape window | EO-096 |
+| Guard, no child, no written request | asks fire escape |
+| Guard, written request, no child, not a fire-escape window | EO-052 |
+
+The photo read (`eval/run_window_read.py`, `eval/results/window-read.json`): DeepSeek read 9 of the 10 broken-glass
+photos as `glass_or_lock` and none as a guard or bars. The tenth, med-0672 (glass on the floor, the window not in the
+frame, no problem proposed), read `cannot_tell`, which leaves the question to the tenant. 21 calls, $0.0173 at peak.
+The owner kept the safe read.
+
+Explanations: EO-050 to 058 restamped with their text kept (none depends on the window problem); EO-096 written by hand
+from § 131.15, quoting (a)(1) and (c), both checked word for word by `pipeline.check_citations`.
+
+Still out of scope: the no-duty gap for a condo (EO-054) or a one- or two-family house (EO-055) with no child.
