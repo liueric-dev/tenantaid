@@ -94,12 +94,3 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 
 export const inputClass =
   'w-full rounded-md border border-ink/25 bg-sheet px-3 py-2.5 text-base placeholder:text-ink-soft/60 focus:border-stamp focus:outline-none focus-visible:outline-3 focus-visible:outline-stamp/50'
-
-export function downloadText(name: string, text: string, type = 'text/plain') {
-  const url = URL.createObjectURL(new Blob([text], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(url)
-}
