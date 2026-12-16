@@ -80,6 +80,39 @@ def test_a_follow_up_resends_the_note_and_makes_no_model_call(client, monkeypatc
     assert f["rule_id"] == "EO-093" and f["outcome"] == "violation" and f["class"] == "C"
 
 
+
+def test_a_description_that_names_the_hot_water_is_not_asked_which_it_is(client, monkeypatch):
+    model(monkeypatch, {"safety": "none", "problem_types": ["heat-hot-water"]}, said={"hhw_problem": "hot_water"})
+    note = "My hot water isn't hot"
+    f = post(client, note=note, explain="false").json()["findings"][0]
+    asked = [q["fact"] for q in f["questions"]]
+    assert "hhw_problem" not in asked and "water_temp_f" in asked and "indoor_temp_f" not in asked
+    answers = {"confirm_heat-hot-water": True, "water_temp_f": 104}
+    f = post(client, note=note, answers=answers, explain="false").json()["findings"][0]
+    assert f["rule_id"] == "EO-093"
+    used = {u["name"]: u for u in f["facts_used"]}
+    assert used["hhw_problem"]["value"] == "hot_water" and used["hhw_problem"]["source"] == "your description"
+
+
+def test_the_tenants_own_answer_wins_over_what_was_read_from_the_description(client, monkeypatch):
+    model(monkeypatch, {"safety": "none", "problem_types": ["heat-hot-water"]}, said={"hhw_problem": "hot_water"})
+    answers = {"confirm_heat-hot-water": True, "hhw_problem": "heat", "indoor_temp_f": 60}
+    f = post(client, note="My hot water isn't hot", answers=answers, explain="false").json()["findings"][0]
+    used = {u["name"]: u for u in f["facts_used"]}
+    assert used["hhw_problem"]["value"] == "heat" and used["hhw_problem"]["source"] == "answer"
+
+
+def test_the_description_reader_may_fill_heat_or_hot_water_but_not_both(own_db, monkeypatch):
+    seen = {}
+
+    def generate_json(parts, schema, thinking=None):
+        seen.update(prompt=parts[-1], schema=schema)
+        return {"hhw_problem": "heat", "no_heat": True, "year_built": None}
+    monkeypatch.setattr(llm, "generate_json", generate_json)
+    assert p.facts_from_note("The radiators are cold and there's no heat") == {"hhw_problem": "heat", "no_heat": True}
+    assert seen["schema"]["properties"]["hhw_problem"]["enum"] == ["heat", "hot_water"]
+    assert p.NOTE_HINTS["hhw_problem"] in seen["prompt"]
+
 def test_a_safety_message_is_the_fixed_text_and_nothing_else(client, monkeypatch):
     model(monkeypatch, {"safety": "lockout", "problem_types": ["heat-hot-water"]})
     body = post(client, note="the landlord changed the locks and shut off my heat", explain="false").json()

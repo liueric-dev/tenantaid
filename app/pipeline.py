@@ -503,7 +503,10 @@ def written_explanations() -> dict[str, dict]:
 
 NOTE_FACTS = ["child_under_6_resides", "child_10_or_under", "year_built", "owner_occupied_unit", "written_request",
               "pest", "device", "leak_source", "indoor_temp_f", "water_temp_f", "outside_temp_f", "voucher",
-              "anti_scald_valve", "no_hot_water", "mold_area_sqft"]
+              "anti_scald_valve", "no_hot_water", "mold_area_sqft", "hhw_problem", "no_heat"]
+# Said once more for a fact the general rule doesn't cover: heat and hot water are one value, so a tenant who names
+# both has answered neither.
+NOTE_HINTS = {"hhw_problem": "Leave it null if the tenant says both the heat and the hot water are a problem."}
 
 
 def facts_from_note(note: str) -> dict:
@@ -529,7 +532,7 @@ def facts_from_note(note: str) -> dict:
             props[name] = {"type": "number", "nullable": True}
         else:
             props[name] = {"type": "string", "nullable": True, "enum": json.loads(d["allowed_values"])}
-        lines.append(f"- {name}: {d['question']}")
+        lines.append(f"- {name}: {d['question']}" + (f" {NOTE_HINTS[name]}" if name in NOTE_HINTS else ""))
     prompt = (
         "A tenant wrote this about a problem in their apartment:\n\n\"" + note.strip()[:2000] + "\"\n\n"
         "Fill in a field only if the tenant states it outright. Leave everything else null. Do not infer or "

@@ -3,11 +3,13 @@
 The model and the city's records are replaced with fixed answers; everything else is the real app (the decision
 matrix, the written explanations and their checked quotes, the letter, the case file, the caps). A photo from
 web/public/samples gets the reading written for it below; any other upload is read as mold of unknown size. A typed
-description is matched to problem types by keywords (propose_text below).
+description is matched to problem types by keywords (propose_text below), and heat or hot water is read from it
+the same way (facts_from_note).
 The building facts are made up for the demo addresses and must never be shown as real records.
 """
 import hashlib
 import os
+import re
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -144,9 +146,22 @@ def generate_json(parts, schema, thinking=None):
                        "isn't connected in this server.)")}
 
 
+def facts_from_note(note: str) -> dict:
+    """Which of heat or hot water the tenant named, by keyword; nothing when they name both or neither."""
+    t = note.lower()
+    water = bool(re.search(r"\bhot water\b|\bshower\b|\btap\b", t))
+    heat = bool(re.search(r"\bheat\b|\bheating\b|\bradiators?\b|\bfreezing\b|\btoo cold\b", t))
+    said = {}
+    if water != heat:
+        said["hhw_problem"] = "hot_water" if water else "heat"
+    if "no heat" in t:
+        said["no_heat"] = True
+    return said
+
+
 pipeline.look = look
 pipeline.propose_text = propose_text
-pipeline.facts_from_note = lambda note: {}
+pipeline.facts_from_note = facts_from_note
 pipeline.check_support = lambda citations: [True] * len(citations)
 building.lookup = lookup
 hpd_record.main = record
