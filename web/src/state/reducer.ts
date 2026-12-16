@@ -1,4 +1,4 @@
-// Every change to the browser's record goes through here, so step 3 can save it in one place.
+// Every change to the browser's record goes through here; StoreProvider saves the result (state/storage.ts).
 import type { Answers, Analysis } from '../api'
 import type { Home, Issue, Store, ThreadItem } from './types'
 
@@ -9,6 +9,8 @@ export type Action =
   | { type: 'set_analysis'; issueId: string; analysis: Analysis; answers?: Answers }
   | { type: 'update_issue'; issueId: string; patch: Partial<Issue> }
   | { type: 'set_home'; home: Home | null }
+  | { type: 'mark_fixed'; issueId: string; at: string }
+  | { type: 'reopen'; issueId: string }
 
 export const emptyStore: Store = { version: 1, home: null, issues: [] }
 
@@ -64,5 +66,9 @@ export function reducer(store: Store, action: Action): Store {
       return mapIssue(store, action.issueId, (i) => ({ ...i, ...action.patch }))
     case 'set_home':
       return { ...store, home: action.home }
+    case 'mark_fixed':
+      return mapIssue(store, action.issueId, (i) => ({ ...i, status: 'fixed', fixed_at: action.at }))
+    case 'reopen':
+      return mapIssue(store, action.issueId, (i) => ({ ...i, status: 'open', fixed_at: null }))
   }
 }

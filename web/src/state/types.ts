@@ -1,5 +1,5 @@
-// What the browser keeps in guest mode: docs/frontend/build-spec.md section 4. The issues list and the
-// localStorage save come in build step 3; until then the same record lives in memory.
+// What the browser keeps in guest mode: docs/frontend/build-spec.md section 4, saved in localStorage by
+// state/storage.ts. An issue is saved once the tenant confirms its problem (issues.ts, isListed).
 import type { Analysis, Answers, Building } from '../api'
 
 export type Home = {
