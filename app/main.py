@@ -175,18 +175,22 @@ def analyze(
     answers: Annotated[str | None, Form()] = None,
     explain: Annotated[bool, Form()] = True,
     note: Annotated[str | None, Form()] = None,
+    problem_type: Annotated[str | None, Form()] = None,
 ) -> dict:
-    """A photo to findings. Send an uploaded photo or the id of a test photo, plus an optional address
-    and answers (a JSON object of fact name to value) to questions from an earlier response."""
-    # a clip, or a follow-up on one, counts against the video cap; anything else against the photo cap
-    about_video = (photo is not None and is_video(photo)) or (photo is None and (photo_id or "").startswith("video-"))
-    spend("video" if about_video else "analyze", client_key(request))
+    """A report to findings. Send one of: an uploaded photo or the id of an earlier one (note, if sent, is read for
+    facts only); a problem the tenant picked (problem_type, no model call); or a description alone (note). Plus an
+    optional address and answers (a JSON object of fact name to value) to questions from an earlier response."""
     try:
         parsed = json.loads(answers) if answers else {}
     except json.JSONDecodeError:
         raise HTTPException(400, "answers must be a JSON object") from None
     if not isinstance(parsed, dict):
         raise HTTPException(400, "answers must be a JSON object")
+    if photo is None and not photo_id:
+        return analyze_without_photo(request, problem_type, note, address, parsed, explain)
+    # a clip, or a follow-up on one, counts against the video cap; anything else against the photo cap
+    about_video = (photo is not None and is_video(photo)) or (photo is None and (photo_id or "").startswith("video-"))
+    spend("video" if about_video else "analyze", client_key(request))
     clip = None  # the saved video, when this request is about one
     if photo is not None and is_video(photo):
         data = photo.file.read(MAX_VIDEO + 1)
@@ -244,6 +248,49 @@ def analyze(
     result["from_cache"] = False
     saved.parent.mkdir(parents=True, exist_ok=True)
     saved.write_text(json.dumps(result))
+    return result
+
+
+def analyze_without_photo(request: Request, problem_type: str | None, note: str | None, address: str | None,
+                          answers: dict, explain: bool) -> dict:
+    """The two reports with no photo (frontend build step 2).
+
+    A problem the tenant picked: no model call, so it isn't counted against a cap and still works after the day's
+    limit; picking it is the tenant's yes. A description: one text call proposes the problems (and checks safety, as
+    the chat does); what it read is kept for half an hour under the description's hash, so a follow-up (the same
+    note, with answers) makes no model call.
+    """
+    if problem_type:
+        if problem_type not in pipeline.DEFINITIONS:
+            raise HTTPException(400, "Pick one of the eight problems.")
+        seen = pipeline.chosen(problem_type)
+        answers = {**answers, pipeline.confirm_fact(problem_type): True}
+    elif note and note.strip():
+        if len(note.strip()) > pipeline.MAX_NOTE:
+            raise HTTPException(400, f"Keep your description under {pipeline.MAX_NOTE} characters.")
+        spend("analyze", client_key(request))
+        text_id = "text-" + hashlib.sha256(note.strip().encode()).hexdigest()[:16]
+        seen = load_seen(text_id)
+        if not seen:
+            try:
+                seen = pipeline.read_text(note)
+            except llm.BudgetReached:
+                raise
+            except Exception as e:
+                log.exception("reading the description failed")
+                raise HTTPException(503, f"The model service did not respond ({type(e).__name__}). Try again.") from None
+            save_seen(text_id, seen)
+    else:
+        raise HTTPException(400, "Send a photo, a description or a problem type")
+    try:
+        result = pipeline.analyze(None, address=address or None, answers=answers, with_explanation=explain, seen=seen)
+    except llm.BudgetReached:
+        raise
+    except Exception as e:
+        log.exception("analysis without a photo failed")
+        raise HTTPException(503, f"The model service did not respond ({type(e).__name__}). Try again.") from None
+    result["photo"] = None
+    result["from_cache"] = False
     return result
 
 

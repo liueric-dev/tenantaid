@@ -111,6 +111,58 @@ def propose(image: bytes, mime_type: str) -> dict:
     return out
 
 
+MAX_NOTE = 500  # characters: a typed report, like a chat question (main.MAX_QUESTION)
+
+
+def propose_text(note: str) -> dict:
+    """A typed report with no photo: which of the eight problems the tenant describes, and the chat's safety check.
+
+    One text call. It returns ids only, never the model's own words, so nothing it writes reaches the tenant: a
+    description that talks the model round can at most change which problem types are proposed, and each of those
+    still waits for the tenant's yes (CONFIRM_QUESTIONS). Returns {'safety': kind or None, 'problem_types': [...]}.
+    """
+    listed = "\n".join(f"- {t}: {d}" for t, d in DEFINITIONS.items())
+    prompt = (
+        "A tenant in New York City typed this message:\n\n<message>" + note.strip()[:MAX_NOTE] + "</message>\n\n"
+        "Rules:\n- " + SAFETY_RULE + "\n"
+        "- Then list which of these housing problems the tenant says they have in their home, using the ids exactly "
+        "as given. Most messages describe one or none. A question about the law, a problem not on the list, or "
+        "anything that isn't about their home gets an empty list.\n" + listed
+    )
+    schema = {"type": "object", "properties": {
+        "safety": {"type": "string", "enum": ["none", *SAFETY_KINDS]},
+        "problem_types": {"type": "array", "items": {"type": "string", "enum": list(DEFINITIONS)}}},
+        "required": ["safety", "problem_types"]}
+    out = llm.generate_json([prompt], schema, config.TEXT_THINKING)
+    kind = out.get("safety")
+    return {"safety": kind if kind in SAFETY else None,
+            "problem_types": [t for t in dict.fromkeys(out.get("problem_types") or []) if t in DEFINITIONS]}
+
+
+def read_text(note: str) -> dict:
+    """Everything the model reads from a typed report, in the shape look() gives for a photo, plus the safety kind
+    and the facts from the tenant's words. Kept so a follow-up (the same note with answers) makes no model call."""
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_said = pool.submit(facts_from_note, note)
+        proposed = propose_text(note)
+        try:
+            said = f_said.result()
+        except llm.BudgetReached:
+            raise
+        except Exception:  # noqa: BLE001 - reading the note is a convenience; the answer doesn't depend on it
+            said = {}
+    if proposed["safety"]:
+        return {"desc": {"findings": []}, "check": {}, "said": {}, "safety": proposed["safety"]}
+    return {"desc": {"findings": [{"problem_type": t, "description": "", "where": ""} for t in proposed["problem_types"]]},
+            "check": {}, "said": said, "safety": None}
+
+
+def chosen(problem_type: str) -> dict:
+    """The tenant picked the problem themselves ("Pick the problem yourself"): no model call at all."""
+    return {"desc": {"findings": [{"problem_type": problem_type, "description": "", "where": ""}]}, "check": {},
+            "said": {}, "safety": None}
+
+
 # ---------------------------------------------------------------- confirm: the tenant says whether it is there
 
 # One yes/no question per problem type, about what the tenant can see or knows in their own apartment. On 165 dev
@@ -126,6 +178,12 @@ CONFIRM_QUESTIONS = {
     "window": "Is this window broken, unable to close or lock, or missing a window guard?",
     "heat-hot-water": "Is your apartment too cold, or is your tap water not hot enough?",
 }
+
+
+# Where the mold is decides which rows apply (an apartment's or a common area's). Asked for mold only, with the
+# confirmation; left unanswered, it is the apartment, as before Dec 15.
+LOCATIONS = ["dwelling unit", "common area"]
+LOCATION_QUESTION = {"fact": "location", "question": "Where is the mold?", "type": "enum", "options": LOCATIONS}
 
 
 def confirm_fact(problem_type: str) -> str:
@@ -550,6 +608,15 @@ def _load_safety() -> dict[str, str]:
 # Task 008 first used a word list checked by code; it was dropped on Dec 14, because typos, slang and new phrasing
 # ("kms", "unalive", "locked me outta") outran it and nobody should have to keep it current.
 SAFETY = _load_safety()
+# How the model sets safety. The chat (ask) and a typed report (propose_text) use the same words.
+SAFETY_RULE = (
+    "First set safety, whatever the message is about, and however it is spelled or phrased "
+    "(typos, slang, another language). Set it to crisis if the person says or hints they may hurt or kill "
+    "themselves; threat if someone has threatened to hurt them or has hurt them; lockout if they have been "
+    "locked out of their home, or had their utilities cut to force them out. Otherwise set it to none. A "
+    "threat to evict them or take them to court is not a threat, a tenant who locked themselves out is not a "
+    "lockout, and a figure of speech (\"my landlord's going to kill me if I'm late\") is not either."
+)
 
 
 def topics(text: str) -> list[str]:
@@ -635,12 +702,7 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
         "You are helping a New York City tenant. Answer their message using ONLY the information below: what the app "
         "found in their photo, their building's record, the housing rules for the kind of problem they mention, "
         "the steps they can take, and the law sections.\n\n"
-        "Rules:\n- First set safety, whatever the message is about, and however it is spelled or phrased "
-        "(typos, slang, another language). Set it to crisis if the person says or hints they may hurt or kill "
-        "themselves; threat if someone has threatened to hurt them or has hurt them; lockout if they have been "
-        "locked out of their home, or had their utilities cut to force them out. Otherwise set it to none. A "
-        "threat to evict them or take them to court is not a threat, a tenant who locked themselves out is not a "
-        "lockout, and a figure of speech (\"my landlord's going to kill me if I'm late\") is not either. When "
+        "Rules:\n- " + SAFETY_RULE + " When "
         "safety is not none, a fixed message with the right phone numbers is shown instead of your answer. Never "
         "mention safety, or this check, in your answer. Don't tell the tenant what their message is not: not a "
         "threat, not a lockout, not an emergency. Answer their housing question directly.\n"
@@ -735,14 +797,16 @@ def look(image: bytes, mime_type: str, timings: dict | None = None) -> dict:
     return {"desc": desc, "check": check}
 
 
-def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = None,
+def analyze(image: bytes | None, mime_type: str = "image/jpeg", address: str | None = None,
             answers: dict | None = None, with_explanation: bool = True, building: dict | None = None,
             note: str | None = None, seen: dict | None = None) -> dict:
     """building: facts already looked up (video analysis looks the address up once, not once per frame).
     note: what the tenant typed. It is read for facts only (see facts_from_note); it never reaches the step
     that decides what the photo shows.
     seen: the result of look() from an earlier run on this same picture. Pass the same dict back for a
-    follow-up and the models are not asked again; an empty dict is filled in."""
+    follow-up and the models are not asked again; an empty dict is filled in.
+    With no image, seen must come from read_text() (a typed report) or chosen() (a problem the tenant picked); it
+    then also carries the facts from the note ('said') and the safety kind."""
     t0 = time.perf_counter()
     timings: dict[str, float] = {}
     answers = answers or {}
@@ -757,9 +821,11 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
 
     bld, bld_error = None, None
     with ThreadPoolExecutor(max_workers=3) as pool:  # the picture, the note and the building side by side
-        f_note = pool.submit(facts_from_note, note) if note and note.strip() else None
+        f_note = pool.submit(facts_from_note, note) if note and note.strip() and "said" not in seen else None
         f_bld = pool.submit(timed, "building_s", building_mod.lookup, address) if address and not building else None
         if "check" not in seen:  # nothing read yet (or read by the Gemini version, which this can't use)
+            if image is None:
+                raise ValueError("a report with no photo needs what read_text() or chosen() returned")
             seen.clear()
             seen.update(pool.submit(look, image, mime_type, timings).result())
         desc, check = seen["desc"], seen["check"]
@@ -772,7 +838,7 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
                 log.warning("building lookup failed", exc_info=True)
                 bld_error = "The city's building records could not be reached just now."
         try:
-            said = f_note.result() if f_note else {}
+            said = f_note.result() if f_note else seen.get("said", {})
         except llm.BudgetReached:
             raise
         except Exception:  # noqa: BLE001 - reading the note is a convenience; the answer doesn't depend on it
@@ -782,6 +848,8 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
     proposed = [f["problem_type"] for f in desc.get("findings", [])]
     # Every proposed problem waits for the tenant's yes (CONFIRM_QUESTIONS); a no drops it.
     found = [t for t in dict.fromkeys(proposed) if direct.get(confirm_fact(t)) is not False]
+    if seen.get("safety"):  # a threat, a lockout or self-harm: the fixed message, and nothing else
+        found = []
     unclear: list[dict] = []  # the key stays for the response shape; the tenant's yes or no replaced the model's check
 
     descriptions = {f["problem_type"]: f for f in desc.get("findings", [])}
@@ -808,15 +876,18 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
                 if outside is not None:
                     facts["outside_temp_f"] = outside
             facts.update({k: v for k, v in answers.items() if k in defs})
-            d = decide(conn, t, facts, kind, fact_sources=sources)
+            location = answers.get("location") if answers.get("location") in LOCATIONS else None
+            d = decide(conn, t, facts, kind, location=location or "dwelling unit", fact_sources=sources)
             confirmed = direct.get(confirm_fact(t)) is True
             # Until the tenant confirms it, no rule is applied, but the fact questions are asked with the
             # confirmation so one reply answers both. The tie-break is a model call, so it waits for the yes.
             rule = d["rule"] if confirmed else None
-            if d["tie"] and confirmed:
+            if d["tie"] and confirmed and image is not None:  # with no photo, decide()'s first row stands
                 rule = pick_by_scenario(image, mime_type, d["tie"])
             asks = [] if confirmed else [{"fact": confirm_fact(t), "question": CONFIRM_QUESTIONS[t], "type": "bool",
                                           "options": None}]
+            if t == "mold" and not location and not rule:
+                asks.append(dict(LOCATION_QUESTION))
             asks += [{"fact": q, "question": defs[q]["question"], "type": defs[q]["type"],
                       "options": json.loads(defs[q]["allowed_values"]) if defs[q]["allowed_values"] else None}
                      for q in d["questions"]]
@@ -828,6 +899,9 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
                      else "photo" if k in from_photo else defs.get(k, {}).get("source", "building")}
                     for k in facts if rule and any(k == c[0] for alt in rule["conditions"] for c in alt)]
             used.append({"name": "building_kind", "label": "Building type", "value": kind, "source": kind_source})
+            if t == "mold" and rule:
+                used.append({"name": "location", "label": "Where it is", "value": location or "dwelling unit",
+                             "source": "answer" if location else "assumed"})
             f = {
                 "problem_type": t,
                 "title": dbm.problem_types(conn)[[x["id"] for x in dbm.problem_types(conn)].index(t)]["title"],
@@ -876,6 +950,8 @@ def analyze(image: bytes, mime_type: str = "image/jpeg", address: str | None = N
         "proposed": proposed,
         "unclear": unclear,
         "facts_from_description": said,
+        # a threat, a lockout or self-harm in a typed report: {'kind', 'message'}, the fixed message to show
+        "safety": {"kind": seen["safety"], "message": SAFETY[seen["safety"]]} if seen.get("safety") else None,
         "photo_quality": quality_report(check, found),
         "building": bld,
         "building_error": bld_error,

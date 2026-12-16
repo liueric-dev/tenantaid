@@ -295,7 +295,8 @@ def test_a_proposed_problem_waits_for_the_tenants_yes_and_asks_the_facts_with_it
     own_connection(db, monkeypatch)
     asked = p.analyze(b"jpeg", seen=looked("mold"), with_explanation=False)["findings"][0]
     assert asked["outcome"] == "needs_answer" and asked["rule_id"] is None and asked.get("class") is None
-    assert [q["fact"] for q in asked["questions"]][:2] == ["confirm_mold", "mold_area_sqft"]  # one reply answers both
+    # one reply answers all: the yes, where the mold is, and its size
+    assert [q["fact"] for q in asked["questions"]][:3] == ["confirm_mold", "location", "mold_area_sqft"]
     assert asked["questions"][0] == {"fact": "confirm_mold", "question": p.CONFIRM_QUESTIONS["mold"], "type": "bool",
                                      "options": None}
     settled = p.analyze(b"jpeg", seen=looked("leak"), with_explanation=False)["findings"][0]

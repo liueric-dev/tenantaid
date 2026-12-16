@@ -2,7 +2,8 @@
 
 The model and the city's records are replaced with fixed answers; everything else is the real app (the decision
 matrix, the written explanations and their checked quotes, the letter, the case file, the caps). A photo from
-web/public/samples gets the reading written for it below; any other upload is read as mold of unknown size.
+web/public/samples gets the reading written for it below; any other upload is read as mold of unknown size. A typed
+description is matched to problem types by keywords (propose_text below).
 The building facts are made up for the demo addresses and must never be shown as real records.
 """
 import hashlib
@@ -114,6 +115,22 @@ def record(bbl: str) -> dict:
             "one_third_of_units": 24, "errors": []}
 
 
+# A typed report: the problem types its words point at (the chat's topic words), and a few safety phrases. This is a
+# stand-in for the model, for the demo only; the real app has no word list (pipeline.propose_text).
+DEMO_SAFETY = {"crisis": ("kill myself", "end my life", "hurt myself"), "threat": ("threatened to hurt", "hit me"),
+               "lockout": ("locked me out", "changed the locks", "shut off my")}
+
+
+def propose_text(note: str) -> dict:
+    t = note.lower()
+    for kind, words in DEMO_SAFETY.items():
+        if any(w in t for w in words):
+            return {"safety": kind, "problem_types": []}
+    if "?" in t and not any(w in t for w in ("my ", "i have", "there's", "there is")):
+        return {"safety": None, "problem_types": []}  # a question about the law, not a report
+    return {"safety": None, "problem_types": [x for x in pipeline.topics(t) if x in pipeline.DEFINITIONS][:2]}
+
+
 def generate_json(parts, schema, thinking=None):
     """Only the chat reaches here. Everything else that would call the model is replaced above."""
     text = parts[-1] if isinstance(parts[-1], str) else ""
@@ -128,6 +145,7 @@ def generate_json(parts, schema, thinking=None):
 
 
 pipeline.look = look
+pipeline.propose_text = propose_text
 pipeline.facts_from_note = lambda note: {}
 pipeline.check_support = lambda citations: [True] * len(citations)
 building.lookup = lookup

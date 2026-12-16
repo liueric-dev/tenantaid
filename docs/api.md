@@ -16,7 +16,7 @@ Emergencies (gas, carbon monoxide, fire, collapse) and other edge cases have no 
 |---|---|---|
 | `GET /api/health` | Working | Says whether the API, the keys and the database are ready |
 | `GET /api/building?address=...` | Working | Address to building facts: year built, units, building type, rent-stabilized, open HPD violations |
-| `POST /api/analyze` | Working | Photo (plus optional address and answers) to findings. This is the main one |
+| `POST /api/analyze` | Working | A photo, a typed description or a problem the tenant picked (plus optional address and answers) to findings. This is the main one |
 | `POST /api/explain` | Working | Adds the written explanation and checked quotes to an analysis made with `explain=false`. Takes `{"analysis": ...}` and returns it filled in |
 | `POST /api/ask` | Working | Answers a question typed into the chat, using only the case, the rules and law for the kind of problem the question mentions, and the escalation steps. Takes `{"question": ..., "analysis": <optional /api/analyze response>, "history": <optional earlier exchange, [{"q": ..., "a": ...}]>}`; returns `answer`, `citations` and `covered` (false when there is no source or the question is off topic, and `answer` is then a fixed reply; see **Chat** below) |
 | `GET /api/photos/{id}` | Working | The image for an upload |
@@ -24,7 +24,19 @@ Emergencies (gas, carbon monoxide, fire, collapse) and other edge cases have no 
 | `GET /api/case-file/{case_id}` | Working | `status` is `in_progress` until the file is built (a few seconds, mostly NYC Open Data), then `completed` with the case file in `markdown`, or `failed` |
 | `POST /api/letter` | Working | Drafts the letter to the landlord and the 311 complaint text. Takes `{"analysis": <the /api/analyze response>, "tenant_name": ..., "apartment": ...}`; returns `letter`, `complaint_311` and `notes`. Instant: code fills it in, no model call |
 
-`POST /api/analyze` takes a form with `photo` (a file) or `photo_id` (the id of an earlier upload), and optionally `address` and `answers` (a JSON object such as `{"child_under_6_resides": true}`).
+`POST /api/analyze` takes a form with one of three reports, and optionally `address` and `answers` (a JSON object such as `{"child_under_6_resides": true}`):
+
+| Sent | Report | Model calls |
+|---|---|---|
+| `photo` (a file) or `photo_id` (an earlier upload), and optionally `note` | A photo. `note` is read for facts only | As below |
+| `note` alone, at most 500 characters (a 400 otherwise: "Keep your description under 500 characters.") | **A description.** One text call proposes which of the eight problems it describes and runs the chat's safety check. It returns ids only, so no model-written words reach the tenant: a finding's `description` is `""`, and `out_of_scope` is `null`. Counts against the photo cap | One, plus the facts read from the note. For half an hour, a follow-up that sends **the same `note`** with `answers` makes none, and still works after the day's limit |
+| `problem_type` (one of the eight ids: `leak`, `mold`, `peeling-paint`, `wall-ceiling-damage`, `pests`, `smoke-co-detector`, `window`, `heat-hot-water`) | **A problem the tenant picked** ("Pick the problem yourself"). Picking it is the tenant's yes, so there is no confirmation question. `note` is ignored. Not counted against a cap | None, so it works when the model is down or the day's limit is reached. A follow-up sends the same `problem_type` with `answers` |
+
+Sending none of them gets a 400. With no photo, `photo` is `null` and there is no `photo_quality`. When several rows fit and only a photo could tell them apart, the first row by id is used (with a photo, the model picks).
+
+**Safety.** A description about a threat, a lockout or self-harm (the model judges it, as in the chat) comes back with `findings: []` and `safety: {"kind": "lockout", "message": "..."}`, the same fixed message as the chat's (`data/safety/chat.json`). Show only that message. `safety` is `null` otherwise, and always `null` for a photo.
+
+**Where the mold is.** A mold finding asks `{"fact": "location", "question": "Where is the mold?", "type": "enum", "options": ["dwelling unit", "common area"]}` right after the confirmation, until it is answered or the finding is decided. A common area has its own rows (hallway, laundry room). Left unanswered, it is the apartment. Once decided, `facts_used` includes `location`, with `source` `"answer"` or `"assumed"`.
 
 **Photos.** Any format a phone sends is accepted, including HEIC. A photo wider than 1600 pixels is made smaller before the models see it, and a sideways one is turned upright. Every photo is re-saved without its metadata (EXIF: GPS position, phone model and serial, capture date), so `/api/photos/{id}` serves the copy without it. The tenant's phone keeps the original; for court, that file is the one to keep. A file that isn't a photo or a video gets a 415 with a sentence to show the tenant.
 
