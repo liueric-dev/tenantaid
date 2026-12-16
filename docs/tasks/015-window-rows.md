@@ -137,3 +137,23 @@ check that it still fits, then restamp. EO-096 is new and written by hand. No mo
 - The measured table above holds in tests, on the no-photo path.
 - `make test` and the frontend checks pass; `docs/api.md` describes the new question.
 - A typed report of bars on a fire-escape window reaches EO-058 on the demo server.
+
+## Owner's answers (Dec 16)
+
+1. EO-096: approved.
+2. Read the window problem from photos: yes in principle. Which way is still open; see below.
+3. Test the photo reading on the 10 broken-glass photos in the review set: yes.
+
+How a photo could set `window_problem`, for the build session to settle with the owner:
+
+- **Read it and use it (C as written).** No extra tap. But a window guard and window bars look alike, and a guard
+  read as bars (or the reverse) on a fire-escape window flips the outcome between EO-053 "not a violation" and
+  EO-058 "class B". That is the same wrong answer this task fixes, made by the model instead.
+- **Use only the safe read.** Take `glass_or_lock` from the photo; when it reads guard or bars, ask. Broken glass,
+  which the review set suggests is the common photo, gets no extra question, and the look-alike pair is always
+  the tenant's call.
+- **Pre-select, the tenant confirms.** The photo's read is shown already picked on the card and sent only when the
+  tenant submits. One tap, never silent. Needs the API to return it as a suggestion rather than a settled fact.
+- **Always ask.** One more tap on every window photo, no model risk.
+
+Recommended: the safe read, unless the 10-photo run shows the model mislabels broken glass.
