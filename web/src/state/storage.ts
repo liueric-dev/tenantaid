@@ -1,12 +1,12 @@
 // The guest's record in localStorage: one versioned entry (build-spec section 4). Only listed issues are kept: an
 // issue whose problem the tenant never confirmed, and the sample case, are dropped.
 import { isListed } from '../issues'
-import { emptyStore } from './reducer'
+import { emptyStore, inOrder } from './reducer'
 import type { Store } from './types'
 
 export const KEY = 'tenantaid'
 
-export const toSaved = (store: Store): Store => ({ ...store, issues: store.issues.filter(isListed) })
+export const toSaved = (store: Store): Store => ({ ...store, issues: inOrder(store.issues.filter(isListed)) })
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -20,15 +20,23 @@ function isStore(v: unknown): v is Store {
   )
 }
 
-// A record that can't be read (bad JSON, another version, the wrong shape) starts the guest over.
+// The saved text as a record, or null when it can't be read (bad JSON, another version, the wrong shape).
+export function parseSaved(raw: string | null | undefined): Store | null {
+  if (!raw) return null
+  try {
+    const data: unknown = JSON.parse(raw)
+    return isStore(data) ? toSaved(data) : null
+  } catch {
+    return null
+  }
+}
+
+// A record that can't be read starts the guest over.
 export function load(storage: Pick<Storage, 'getItem'> | null): Store {
   try {
-    const raw = storage?.getItem(KEY)
-    if (!raw) return emptyStore
-    const data: unknown = JSON.parse(raw)
-    return isStore(data) ? toSaved(data) : emptyStore
+    return parseSaved(storage?.getItem(KEY)) ?? emptyStore
   } catch {
-    return emptyStore
+    return emptyStore // a browser that refuses access to storage
   }
 }
 

@@ -11,6 +11,7 @@ export type Action =
   | { type: 'set_home'; home: Home | null }
   | { type: 'mark_fixed'; issueId: string; at: string }
   | { type: 'reopen'; issueId: string }
+  | { type: 'merge_saved'; saved: Store } // another tab saved the record
 
 export const emptyStore: Store = { version: 1, home: null, issues: [] }
 
@@ -41,6 +42,22 @@ export const item = (role: ThreadItem['role'], kind: string, payload: Record<str
   at: new Date().toISOString(),
 })
 
+// One order for issues everywhere they are saved, so two tabs holding the same issues save the same text.
+export const inOrder = (issues: Issue[]) =>
+  [...issues].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+
+// Another tab saved the record. Every issue from either side is kept (the app never deletes one). For an issue in
+// both, the one further along wins: its thread only grows. At the same length the other tab's wins, since it
+// saved last (a fix or a reopen adds nothing to the thread). Its home wins too, unless it has none yet.
+export function mergeSaved(mine: Store, saved: Store): Store {
+  const byId = new Map(mine.issues.map((i) => [i.id, i]))
+  for (const theirs of saved.issues) {
+    const own = byId.get(theirs.id)
+    if (!own || theirs.thread.length >= own.thread.length) byId.set(theirs.id, theirs)
+  }
+  return { version: 1, home: saved.home ?? mine.home, issues: inOrder([...byId.values()]) }
+}
+
 function mapIssue(store: Store, id: string, fn: (i: Issue) => Issue): Store {
   return { ...store, issues: store.issues.map((i) => (i.id === id ? fn(i) : i)) }
 }
@@ -70,5 +87,7 @@ export function reducer(store: Store, action: Action): Store {
       return mapIssue(store, action.issueId, (i) => ({ ...i, status: 'fixed', fixed_at: action.at }))
     case 'reopen':
       return mapIssue(store, action.issueId, (i) => ({ ...i, status: 'open', fixed_at: null }))
+    case 'merge_saved':
+      return mergeSaved(store, action.saved)
   }
 }
