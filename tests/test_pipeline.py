@@ -1,4 +1,6 @@
 """The pipeline's decision logic and citation check. No network calls."""
+import re
+
 from app import db as dbm
 from app import pipeline as p
 
@@ -254,6 +256,38 @@ def test_a_question_gets_the_rules_and_law_for_what_it_is_about(db, monkeypatch)
     assert "nyc-hmc-27-2017-3" in sent["ids"]  # the mould section can now be quoted
 
 
+def chat_prompts(monkeypatch, questions, analysis=None):
+    """The answer call's prompt for each question, with the model stubbed."""
+    prompts = []
+
+    def model(parts, schema, thinking):
+        prompts.append(parts[0])
+        return {"safety": "none", "on_topic": True, "covered": False, "strategy": False, "answer": "x", "citations": []}
+
+    monkeypatch.setattr(p.llm, "generate_json", model)
+    for q in questions:
+        p.ask(q, analysis, None)
+    return prompts
+
+
+def test_the_chat_question_comes_after_the_law(db, monkeypatch):
+    """Task 010: the fixed rules, steps and law come first so DeepSeek's prompt cache can reuse them."""
+    own_connection(db, monkeypatch)
+    [prompt] = chat_prompts(monkeypatch, ["Is mould in my bathroom a violation?"])
+    order = ['<rules topic="Mould">', "<steps>", "<section ", "<findings>", "<question>"]
+    at = [prompt.index(tag) for tag in order]
+    assert at == sorted(at) and prompt.rindex("</section>") < prompt.index("<question>")
+    assert prompt.endswith("</findings>\n\n<question>Is mould in my bathroom a violation?</question>")
+
+
+def test_two_questions_on_one_topic_share_the_prompt_up_to_the_case(db, monkeypatch):
+    own_connection(db, monkeypatch)
+    case = {"findings": [], "building": {"address": "1 Main St", "year_built": 1920}}
+    a, b = chat_prompts(monkeypatch, ["Is mould a violation?", "My landlord ignores the mildew, what can I do?"], case)
+    assert a != b and "<building>" in a
+    assert a[: a.index("<building>")] == b[: b.index("<building>")]
+
+
 def test_a_proposed_problem_waits_for_the_tenants_yes_and_asks_the_facts_with_it(db, monkeypatch):
     own_connection(db, monkeypatch)
     asked = p.analyze(b"jpeg", seen=looked("mold"), with_explanation=False)["findings"][0]
@@ -367,6 +401,30 @@ def test_a_strategy_question_gets_the_referral_once(db, monkeypatch):
                             lambda parts, schema, thinking, r=reply: {**r, "strategy": True, "answer": "x", "citations": []})
         assert p.ask("Should I sue my landlord?", None, None)["answer"] == fixed
     assert p.LEGAL_AID in p.NO_SOURCE and p.LEGAL_AID in p.REFERRAL  # the numbers live in one place
+
+
+def test_the_chat_prompt_asks_for_plain_wording(db, monkeypatch):
+    """Task 009: answers said "the material", ran long with semicolons, and once told a tenant a court threat "is not
+    a threat against your safety". The prompt now rules out all three."""
+    own_connection(db, monkeypatch)
+    sent = {}
+
+    def model(parts, schema, thinking):
+        sent["prompt"] = parts[0]
+        return {"safety": "none", "on_topic": True, "covered": False, "answer": "x", "citations": []}
+
+    monkeypatch.setattr(p.llm, "generate_json", model)
+    p.ask("My landlord threatened to take me to court over rent.", None, None)
+    rules = re.split(r"<rules |<steps>", sent["prompt"])[0]  # the instructions, before the first data block
+    assert "material" not in rules.replace('never say "the material"', "")  # nothing for the model to echo
+    assert 'never say "the material"' in rules and '"the law"' in rules
+    assert "under 100 words in all" in rules and "one point each. Don't use semicolons." in rules
+    assert "not a threat, not a lockout, not an emergency" in rules
+    assert "Answer their housing question directly." in rules
+    # answers gave risks from general knowledge ("taking money … may waive your claims") and "the deadline is none"
+    assert "Say only what the information below says, even when you answer." in rules
+    assert "name any risk the law below states" in rules
+    assert 'say that, not "the deadline is none"' in rules
 
 
 def test_only_a_bounded_part_of_the_sent_analysis_reaches_the_prompt(db, monkeypatch):

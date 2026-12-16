@@ -4,6 +4,12 @@ For whoever builds a screen on the backend. It runs on port 8000; every call is 
 
 A filled-in example of the main response is in [sample-response.json](sample-response.json). Design against that file: every field in it is one the backend will send.
 
+**Disclaimer: every screen must show it.** The backend doesn't send it. Show this text wherever a tenant can upload a photo or use the chat, where it can be seen before they start:
+
+> TenantAid explains NYC housing rules. It isn't legal advice and doesn't handle emergencies. For a fire, gas leak, carbon monoxide or danger to you, call 911. For legal help, call Legal Aid Society 212-577-3300 or Legal Services NYC 917-661-4500.
+
+Emergencies (gas, carbon monoxide, fire, collapse) and other edge cases have no handling of their own; this text covers them for now. The chat's threat, lockout and self-harm messages (below) are separate and still apply.
+
 ## Endpoints
 
 | Call | Status | What it does |
