@@ -178,13 +178,13 @@ Voice: the agent speaks as "I", the tenant is "you"; short sentences; no "please
 1. Scaffold, tokens, AppHeader, Composer, Message, SuggestionChips; the demo server (`scripts/demo_server.py`, `make demo-api`) as the dev API.
 2. Report by text: QuestionCard, NoticeCard (all six variants), DeadlineBlock mapping, AddressCard. Backend: text path, chosen-type path, mold location.
 3. Your issues, issue thread, browser state; several findings → several issues.
-4. Evidence: upload-only endpoint, S3 evidence copy, EvidenceList.
+4. Evidence: upload-only endpoint, evidence copy (under `var/` until step 10; owner's choice, Dec 16), EvidenceList, PhotoQualityNote, reporting with a photo (Task 016).
 5. Letter, 311, SendStatus, Timeline; letter inputs (availability, mailing address).
 6. Case file (phone and desktop).
 7. Chat: general-law search, `action` field, ChatAnswer, FixedReply, SafetyAlert.
 8. HPD check endpoint and StatusUpdateBanner.
 9. Errors and waiting states; How it works; desktop layouts; "mold" spelling in the backend; CORS cleanup.
-10. Deploy one container (Fly.io with a volume, or similar) with S3 credentials; a review pass against this spec.
+10. Deploy one container (Fly.io with a volume, or similar) with S3 credentials, moving evidence copies from `var/evidence/` to S3 (`app/evidence.py`); a review pass against this spec.
 
 ## 7. Still open
 

@@ -111,3 +111,29 @@ match can be shown without network. Evidence makes no model call, so nothing els
   photo attached to an issue with GPS at the demo building shows "Photo's location matches your address"; a PNG with
   no metadata asks for a date.
 - The stored copy has the date, position and camera, and no serial.
+
+## Built (Dec 16)
+
+Built as above on `frontend-steps-1-2`. The owner chose, while planning: local storage until deploy, reporting with a
+photo in this step, and the evidence cap. These were listed as proposals and approved with the plan: the `camera`
+field stored in the browser, the 400 px thumbnail, and `lat`/`lon` on `/api/building`.
+
+- `app/evidence.py`: the copy, the allowlist, the thumbnail, the 150 m match. `tests/test_evidence.py` (20 tests)
+  covers the serials, maker note and XMP left behind, HEIC, the upright turn, the match cases, the endpoints, the
+  cap, and a photo report keeping a copy while the model's copy still has none.
+- The frontend: the photo buttons on the first visit, the home and the thread; the Evidence screen at
+  `#/issue/<id>/evidence`; the weak-photo note under the notice. A photo report waits for the tenant's yes like a
+  description: an issue with no description counts as picked only when it has no photo either (`issues.ts`).
+- Checked in Chromium at 390 and 1440 px on the demo server, run from a throwaway `var/`: a photo report reached a
+  class B mold notice with the weak-photo note; a photo with GPS at the demo building read "Photo's location matches
+  your address · Apple iPhone 15", one taken in Brooklyn "doesn't match", and a PNG asked for a date. Titles and
+  dates survived a reload. The stored copies held the model, date and GPS and none of the fake serial or maker note.
+
+Differences from the boards:
+
+- The privacy line says "for your records", not "for your case file": the case file doesn't include photos yet.
+- The camera line names the camera ("Apple iPhone 15") in place of "phone camera".
+- No "It looks like a screenshot" guess; a file with no date says "No date in this file."
+
+Known gap: the photo that starts a first report is uploaded before the tenant has given an address, so its location
+match is unknown (no line shown). Photos added once the home is saved are matched.

@@ -48,9 +48,9 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
 
 | Shown | Source | Status |
 |---|---|---|
-| Attach a photo to a known issue, no analysis | Upload only | **New**: an upload endpoint that stores without calling the model (today an upload always goes through analysis) |
-| Evidence copy with date, location, camera | — | **New**: keep a second copy with that metadata (today every photo is re-saved without any; see Task 007) |
-| Evidence list in the issue and case file | — | **New**: the case file currently takes only the analysis |
+| Attach a photo to a known issue, no analysis | `POST /api/evidence` | Done (build step 4, Task 016): no model call, its own cap |
+| Evidence copy with date, location, camera | `/api/evidence` response, and `evidence` on `/api/analyze` with a photo | Done (build step 4): EXIF rebuilt from an allowlist, no serial; `location_match` within 150 m. Kept under `var/evidence/` until deploy |
+| Evidence list in the issue and case file | Browser record (`evidence[]`) | Done in the issue (Evidence screen); the case file still takes only the analysis (step 6, Phase 3) |
 
 ## Notice card (all six outcomes)
 
@@ -130,6 +130,7 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
 4. **Upload-only endpoint** for evidence photos (no model call).
    - Add an **evidence copy** that keeps the date, location and camera model, stored in **S3** (a private bucket; the app hands out short-lived signed links).
    - The stripped copy for the model stays on the server as today.
+   - *Done in build step 4 (Task 016)*, stored under `var/evidence/` until deploy; S3 moves to step 10, behind the same endpoints (`app/evidence.py` is the only module that knows where copies live).
 5. **Letter inputs:** `/api/letter` should take the tenant's availability (today it always writes "[days and times]") and a mailing address. The mailing address is the managing agent from the HPD registration contacts, or what the tenant types. Only the owner's name comes from PLUTO today.
 6. **Case file wording:** the template summary states "open and past the class period" as fact. It should say "appears", like the table's "appears overdue", and say which apartment a matching violation is in.
 7. **Feeling-based hot water answers** ("too hot to keep my hand under / warm / cold") when there's no thermometer. This needs a mapping in the questions, or an outcome that says an HPD inspector will measure.

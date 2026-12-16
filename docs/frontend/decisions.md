@@ -20,7 +20,7 @@ These decisions were made in design sessions on Dec 15, 2026. This doc covers th
   - lease review;
   - accounts (Phase 3);
   - retention and deletion promises (dropped for now; the copy makes none).
-- **Guest-only.** Issue state lives in the browser (localStorage). Photos and case files live on the server under unguessable ids. Evidence copies go to S3.
+- **Guest-only.** Issue state lives in the browser (localStorage). Photos and case files live on the server under unguessable ids. Evidence copies go to S3 (under `var/evidence/` until deploy; Task 016).
 
 ## Structure
 
