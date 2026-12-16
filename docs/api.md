@@ -15,7 +15,7 @@ Emergencies (gas, carbon monoxide, fire, collapse) and other edge cases have no 
 | Call | Status | What it does |
 |---|---|---|
 | `GET /api/health` | Working | Says whether the API, the keys and the database are ready |
-| `GET /api/building?address=...` | Working | Address to building facts: year built, units, building type, rent-stabilized, open HPD violations |
+| `GET /api/building?address=...` | Working | Address to building facts: year built, units, building type, rent-stabilized, open HPD violations, the managing agent HPD lists |
 | `POST /api/analyze` | Working | A photo, a typed description or a problem the tenant picked (plus optional address and answers) to findings. This is the main one |
 | `POST /api/explain` | Working | Adds the written explanation and checked quotes to an analysis made with `explain=false`. Takes `{"analysis": ...}` and returns it filled in |
 | `POST /api/ask` | Working | Answers a question typed into the chat, using only the case, the rules and law for the kind of problem the question mentions, and the escalation steps. Takes `{"question": ..., "analysis": <optional /api/analyze response>, "history": <optional earlier exchange, [{"q": ..., "a": ...}]>}`; returns `answer`, `citations` and `covered` (false when there is no source or the question is off topic, and `answer` is then a fixed reply; see **Chat** below) |
@@ -24,7 +24,7 @@ Emergencies (gas, carbon monoxide, fire, collapse) and other edge cases have no 
 | `GET /api/evidence/{id}` | Working | The evidence copy (with its date, GPS position and camera). `/thumb` after the id gives a small copy with no metadata |
 | `POST /api/case-file` | Working | Starts building the case file. Returns a `case_id` at once |
 | `GET /api/case-file/{case_id}` | Working | `status` is `in_progress` until the file is built (a few seconds, mostly NYC Open Data), then `completed` with the case file in `markdown`, or `failed` |
-| `POST /api/letter` | Working | Drafts the letter to the landlord and the 311 complaint text. Takes `{"analysis": <the /api/analyze response>, "tenant_name": ..., "apartment": ...}`; returns `letter`, `complaint_311` and `notes`. Instant: code fills it in, no model call |
+| `POST /api/letter` | Working | Drafts the letter to the landlord and the 311 complaint text. Takes `{"analysis": <the /api/analyze response>, "tenant_name": ..., "apartment": ..., "availability": ..., "mailing_address": ...}`; returns `letter`, `complaint_311` and `notes`. `availability` (at most 120 characters) fills "I am available …"; `mailing_address` (at most 200) goes under "To:", else the building's `managing_agent`, else `[mailing address]`. A longer value gets a 400 with a sentence to show. Instant: code fills it in, no model call and no network |
 
 `POST /api/analyze` takes a form with one of three reports, and optionally `address` and `answers` (a JSON object such as `{"child_under_6_resides": true}`):
 
@@ -151,5 +151,7 @@ Try it with one of the demo buildings:
 | 1048 Washington Avenue, Bronx | Built 1899, under a vacate order |
 
 The answer includes `lat` and `lon`, where NYC GeoSearch puts the address (used to match evidence photos; `null` if GeoSearch gives no point).
+
+It also includes `managing_agent`: `{"name", "address"}` for the first managing agent with a business address on the building's HPD registration, from the same registration contacts the case file reads (`null` with no registration, no such agent, or when the contacts can't be fetched). The letter uses it as the mailing address when the tenant gives none (Task 017).
 
 The rent-stabilized answer comes from a file that exists only on Eric's machine. Anywhere else it comes back as unknown (`null`).

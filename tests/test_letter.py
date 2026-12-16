@@ -52,3 +52,36 @@ def test_letter_leaves_blanks_for_what_it_does_not_know():
 def test_no_letter_when_nothing_is_the_landlords_to_fix():
     with pytest.raises(ValueError):
         letter.draft({"findings": ANALYSIS["findings"][2:]})
+
+
+# ---------------------------------------------------------------- the tenant's inputs (Task 017)
+
+AGENT = {"name": "ACME MANAGEMENT CORP", "address": "200 BROADWAY, NEW YORK NY 10007"}
+
+
+def test_availability_replaces_the_placeholder():
+    text = letter.draft(ANALYSIS, availability="Weekdays after 6 p.m., weekends.")["letter"]
+    assert "I am available weekdays after 6 p.m., weekends." in text and "[days and times]" not in text
+    assert "I am available MWF mornings." in letter.draft(ANALYSIS, availability="MWF mornings")["letter"]
+
+
+def test_the_mailing_address_is_the_tenants_then_the_agents_then_a_blank():
+    with_agent = {**ANALYSIS, "building": {**ANALYSIS["building"], "managing_agent": AGENT}}
+    typed = letter.draft(with_agent, mailing_address="PO Box 12\nBronx NY 10452")["letter"]
+    assert "To: 39-06 114 ST REALTY LLC\nPO Box 12, Bronx NY 10452\nRe:" in typed and "ACME" not in typed
+    agent = letter.draft(with_agent)["letter"]
+    assert "To: 39-06 114 ST REALTY LLC\nACME MANAGEMENT CORP, 200 BROADWAY, NEW YORK NY 10007\nRe:" in agent
+    assert "To: 39-06 114 ST REALTY LLC\n[mailing address]\nRe:" in letter.draft(ANALYSIS)["letter"]
+
+
+def test_the_route_takes_the_inputs_and_refuses_long_ones():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    client = TestClient(app)
+    r = client.post("/api/letter", json={"analysis": ANALYSIS, "availability": "Evenings", "mailing_address": "1 Main St"})
+    assert r.status_code == 200 and "I am available evenings." in r.json()["letter"] and "\n1 Main St\n" in r.json()["letter"]
+    r = client.post("/api/letter", json={"analysis": ANALYSIS, "availability": "x" * 121})
+    assert r.status_code == 400 and r.json()["detail"] == "Keep the availability under 120 characters."
+    r = client.post("/api/letter", json={"analysis": ANALYSIS, "mailing_address": "x" * 201})
+    assert r.status_code == 400 and r.json()["detail"] == "Keep the mailing address under 200 characters."

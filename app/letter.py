@@ -26,7 +26,32 @@ def _class_sentence(f: dict) -> str:
     return ""
 
 
-def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None = None) -> dict:
+MAX_AVAILABILITY, MAX_MAILING_ADDRESS = 120, 200  # characters (Task 017)
+
+
+def _availability(text: str | None) -> str:
+    """What the tenant typed, fitted into "I am available ...": a first word that isn't an acronym starts lower case,
+    and the sentence's own full stop replaces theirs."""
+    t = " ".join((text or "").split()).rstrip(".").strip()
+    if not t:
+        return "[days and times]"
+    first = t.split()[0]
+    return t if first.isupper() and len(first) > 1 else t[0].lower() + t[1:]
+
+
+def _mailing_line(mailing_address: str | None, building: dict) -> str:
+    """The line under "To:": what the tenant typed, else the managing agent on HPD's registration, else a blank."""
+    typed = ", ".join(x.strip() for x in (mailing_address or "").splitlines() if x.strip())
+    if typed:
+        return typed
+    agent = building.get("managing_agent") or {}
+    if agent.get("address"):
+        return ", ".join(x for x in (agent.get("name"), agent["address"]) if x)
+    return "[mailing address]"
+
+
+def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None = None,
+          availability: str | None = None, mailing_address: str | None = None) -> dict:
     findings = [f for f in analysis.get("findings", []) if f.get("outcome") in REPORTABLE]
     if not findings:
         raise ValueError("There is nothing to put in a letter: no finding is a condition the landlord must repair.")
@@ -60,12 +85,12 @@ def draft(analysis: dict, tenant_name: str | None = None, apartment: str | None 
     plural = len(findings) > 1
     letter = "\n\n".join([
         today,
-        f"To: {owner}\nRe: {'Conditions' if plural else 'A condition'} needing repair at {address}, Apartment {apt}",
+        f"To: {owner}\n{_mailing_line(mailing_address, b)}\nRe: {'Conditions' if plural else 'A condition'} needing repair at {address}, Apartment {apt}",
         f"Dear {owner},",
         (f"I am the tenant of the apartment above. I am writing to tell you about the following "
         f"{'conditions' if plural else 'condition'} and to ask that you repair {'them' if plural else 'it'}."),
         "\n\n".join(items),
-        "Please contact me to arrange access for the repair. I am available [days and times].",
+        f"Please contact me to arrange access for the repair. I am available {_availability(availability)}.",
         ("If this is not repaired, I may file a complaint with 311, which refers it to the Department of Housing "
         "Preservation and Development (HPD) for inspection."),
         *(["State law protects tenants from retaliation for making a complaint like this one (Real Property Law § 223-b)."]
