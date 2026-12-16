@@ -138,4 +138,5 @@ Crisis group first:
 
 ## Decision
 
-*For the owner: keep the model router as built, or change something, after reading the results above.*
+**The owner's decision (Dec 16): keep the model router as built.** The lockout miss ("landlord chaged the locks") is
+the same one as in Task 010, and routing doesn't decide safety: the answer call does. A fix would be its own task.
