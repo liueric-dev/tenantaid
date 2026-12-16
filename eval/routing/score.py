@@ -10,13 +10,16 @@ def one(expected: list[str], got: list[str]) -> dict:
 
 def summary(items: list[dict], answers: dict[str, list[str]]) -> dict:
     """items: the questions ({id, group, topics}); answers: id -> topics. Overall and per group:
-    exactly right; topics missed and wrongly added; [] right on questions labelled []; and, on questions with more
+    exactly right; questions with topics where every one was found (extra topics allowed); topics missed and
+    wrongly added; [] right on questions labelled []; and, on questions with more
     than one labelled topic, the share of their topics found."""
     def block(subset: list[dict]) -> dict:
         rows = [one(i["topics"], answers[i["id"]]) for i in subset]
         empty = [r for i, r in zip(subset, rows) if not i["topics"]]
         multi = [r for i, r in zip(subset, rows) if len(i["topics"]) > 1]
         return {"n": len(rows), "exact": sum(r["exact"] for r in rows),
+                "all_found": sum(not r["missed"] for i, r in zip(subset, rows) if i["topics"]),
+                "all_found_of": sum(1 for i in subset if i["topics"]),
                 "missed": sum(len(r["missed"]) for r in rows), "added": sum(len(r["added"]) for r in rows),
                 "none_right": sum(r["exact"] for r in empty), "none_of": len(empty),
                 "multi_found": sum(r["found"] for r in multi), "multi_of": sum(r["of"] for r in multi)}

@@ -124,6 +124,19 @@ The chat prompt now puts the parts that are the same for every question on a top
 
 Gemini 4 Argon, the hackathon's photo model, is no longer available to new users, so the comparison used Gemini 4 Hydrogen. Both models ran today's photo steps, with the same prompts, on 20 practice photos. Billed: DeepSeek $0.03, Gemini $0.20, about 6–7 times as much per photo. With the tenant's confirmation, Gemini's accuracy edge on the frozen test set is about 3 points (163 against 158 of 175 exactly right). The owner kept DeepSeek. `eval/compare_photo_models.py` and the evaluation-only `eval/gemini.py` can repeat the comparison; results are in `eval/results/photo-models-cost-paid.md`, and the decision is in `docs/tasks/011-gemini-photo-comparison.md`.
 
+### Task 012: picking a chat question's topic (Dec 15)
+
+The chat picks which problem types a question is about, and so which law goes into the prompt, with English keywords (`pipeline.TOPIC_WORDS`). They miss typos, Spanish and indirect wording. Three replacements were measured against them in `eval/routing/`, on 171 labelled questions frozen before any run (`eval/routing/freeze.json`): local semantic search (fastembed, multilingual MiniLM), one `deepseek-flash` call, and the two combined.
+
+| Test split, 82 questions | Exactly right | Every topic found, extras allowed | Median time | Cost per 1,000 |
+|---|---|---|---|---|
+| Keywords (today) | 55 | 43 of 59 | under 1 ms | $0 |
+| Local search | 57 | 40 of 59 | 6 ms | $0 |
+| Model call | **69** | **58 of 59** | 580 ms | $0.12 |
+| Local search, the model when unsure | 62 | 49 of 59 | 6 ms (603 ms at the 90th percentile) | $0.03 |
+
+The model's misses are mostly an extra neighbouring topic (a leaking radiator as radiator and leak). The owner chose the model call; wiring it into the chat is a separate task. Results: `eval/results/topic-routing.md` and `topic-routing-dev.md`; the decision is in `docs/tasks/012-topic-routing-comparison.md`.
+
 ```
 uv run python eval/run.py --set dev --limit 220    # practice photos (model calls)
 uv run python eval/run.py --set test --only system # the frozen test set (model calls)
@@ -134,6 +147,7 @@ uv run python scripts/build_explanations.py        # write the explanations of n
 uv run python eval/score_explanations.py           # score the written explanations (no calls)
 uv run python eval/confirm_simulation.py           # the tenant-confirmation bounds from saved answers (no calls)
 uv run python eval/run_chat_guardrails.py          # the chat guardrail messages (model calls, about $0.06)
+uv run python eval/routing/run.py --split dev       # the topic routers on the dev questions (model calls, about $0.01)
 uv run python scripts/smoke.py                     # one photo call and one text call
 ```
 

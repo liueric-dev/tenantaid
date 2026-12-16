@@ -374,13 +374,15 @@ def test_markdown(r: dict) -> str:
              (f"{n} test questions, run once at the owner's pick from the dev split: `{s['embed_model']}`, "
               f"{s['mode']} message, threshold {s['threshold']}, margin {s['margin']}; combined upper {s['upper']}, "
               f"lower {s['lower']}."), "",
-             ("| Router | Exactly right | Missed | Added | `[]` right | Multi-problem topics found | Median ms | "
-             "90th pct ms | Cost per 1,000 (peak) | Changed between runs |"), "|---|---|---|---|---|---|---|---|---|---|"]
+             ("| Router | Exactly right | Every topic found (extras allowed) | Missed | Added | `[]` right | "
+              "Multi-problem topics found | Median ms | 90th pct ms | Cost per 1,000 (peak) | Changed between runs |"),
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, label in (("keywords", "Keywords (today)"), ("local", "Local search"), ("model", "Model call"),
                         ("combined", "Combined")):
         b = r["routers"][name]
         o = b["overall"]
-        lines.append(f"| {label} | {pct(o['exact'], o['n'])} | {o['missed']} | {o['added']} | "
+        lines.append(f"| {label} | {pct(o['exact'], o['n'])} | {pct(o['all_found'], o['all_found_of'])} | "
+                     f"{o['missed']} | {o['added']} | "
                      f"{pct(o['none_right'], o['none_of'])} | {pct(o['multi_found'], o['multi_of'])} | "
                      f"{b['median_ms']} | {b['p90_ms']} | ${b['usd_per_1000']:.4f} | {len(b['changed_between_runs'])} |")
     c = r["routers"]["combined"]

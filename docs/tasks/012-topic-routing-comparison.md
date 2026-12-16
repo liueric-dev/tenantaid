@@ -181,3 +181,48 @@ Offline: no network, no model download.
 - README gets a short section with the results.
 - The owner chooses: keep keywords, local search, the model call, or the combined router. The decision is recorded
   here, and stage 2 is run or not.
+
+## Result (Dec 15)
+
+**Checkpoints.**
+- The owner accepted the labels as written, without reviewing each row, and added no questions.
+- `multilingual-e5-small` isn't in fastembed, so the two models were `paraphrase-multilingual-MiniLM-L12-v2` (252
+  MB) and `paraphrase-multilingual-mpnet-base-v2` (1.1 GB).
+- The routing examples weren't edited after the dev run.
+
+**Dev split (89 questions), each at its best:**
+- model call: 84 exactly right;
+- local search: 64–69;
+- keywords: 63.
+
+On the whole message, local search got 1–2 of 10 multi-problem questions exactly right; split into clauses, 4–5.
+The owner picked the settings for the test split: MiniLM, split into clauses, threshold 0.7; combined 0.75 / 0.40.
+
+**Test split (82 questions), run once:**
+
+| Router | Exactly right | Every topic found, extras allowed | Median ms | Cost per 1,000 (peak) | Changed between runs |
+|---|---|---|---|---|---|
+| Keywords (today) | 55 | 43 of 59 | under 1 | $0 | 0 |
+| Local search | 57 | 40 of 59 | 6 | $0 | 0 |
+| Model call | **69** | **58 of 59** | 580 | $0.12 | 7 |
+| Combined | 62 | 49 of 59 | 6 (90th percentile 603) | $0.03 | 3 |
+
+- **The model call.** Nearly all its misses add a neighbouring topic: radiator plus leak for a leaking radiator,
+  leak plus wall damage for a damp stain. Several are on rows the question writer flagged as judgement calls. It
+  missed a labelled topic once in its first run.
+- **Local search** is better than keywords on Spanish, plain and slang wording. It got none of the near-miss or
+  negation questions right.
+- **The local model's footprint:** about 877 MB more memory while loaded, plus 135 MB of packages.
+- **Spend:** $0.035 in all, in `var/eval/routing/runtime.db`. Results: `eval/results/topic-routing-dev.md` and
+  `topic-routing.md`.
+
+## Decision (Dec 15)
+
+**The owner's decision: the model call picks the topic.**
+- Local search barely beat keywords, and the combined router kept only about half of the model's gain in accuracy.
+- The model costs about $0.000125 a question, and adds about 0.6 s before the answer call.
+- Stage 2 is not run.
+- Wiring the model router into `pipeline.ask`, in place of `TOPIC_WORDS`, is a separate task. It should re-run
+  `eval/run_chat_guardrails.py`. The model picks door-lock for lockout messages, which puts door-lock law in front of
+  them; Task 010's one safety miss happened in exactly that case.
+- `fastembed` and `eval/routing/` stay as evaluation tools, like Task 011's Gemini adapter.

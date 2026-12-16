@@ -40,6 +40,7 @@ def test_scoring_summary_counts_none_and_multi():
     s = score.summary(items, {"a": ["mold"], "b": ["pests"], "c": ["leak"]})
     o = s["overall"]
     assert (o["exact"], o["none_right"], o["none_of"], o["multi_found"], o["multi_of"]) == (1, 0, 1, 1, 2)
+    assert (o["all_found"], o["all_found_of"]) == (1, 2)
     assert s["groups"]["plain"]["exact"] == 1 and s["groups"]["outside"]["added"] == 1
 
 

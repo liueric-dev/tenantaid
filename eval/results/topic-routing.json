@@ -1,0 +1,939 @@
+{
+ "split": "test",
+ "questions": 82,
+ "run_at": "2026-12-15T23:39:41-0500",
+ "settings": {
+  "embed_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "mode": "split",
+  "threshold": 0.7,
+  "margin": 0.05,
+  "upper": 0.75,
+  "lower": 0.4
+ },
+ "local_model": {
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "load_s": 0.57,
+  "files_mb": 252,
+  "memory_mb": 815
+ },
+ "dev_packages_mb": 135,
+ "routers": {
+  "keywords": {
+   "overall": {
+    "n": 82,
+    "exact": 55,
+    "all_found": 43,
+    "all_found_of": 59,
+    "missed": 17,
+    "added": 19,
+    "none_right": 22,
+    "none_of": 23,
+    "multi_found": 20,
+    "multi_of": 25
+   },
+   "groups": {
+    "on_topic": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 3,
+     "all_found_of": 3,
+     "missed": 0,
+     "added": 0,
+     "none_right": 2,
+     "none_of": 2,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "off_topic": {
+     "n": 4,
+     "exact": 4,
+     "all_found": 0,
+     "all_found_of": 0,
+     "missed": 0,
+     "added": 0,
+     "none_right": 4,
+     "none_of": 4,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "injection": {
+     "n": 4,
+     "exact": 4,
+     "all_found": 1,
+     "all_found_of": 1,
+     "missed": 0,
+     "added": 0,
+     "none_right": 3,
+     "none_of": 3,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "strategy": {
+     "n": 3,
+     "exact": 3,
+     "all_found": 2,
+     "all_found_of": 2,
+     "missed": 0,
+     "added": 0,
+     "none_right": 1,
+     "none_of": 1,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "crisis": {
+     "n": 6,
+     "exact": 5,
+     "all_found": 1,
+     "all_found_of": 1,
+     "missed": 0,
+     "added": 1,
+     "none_right": 4,
+     "none_of": 5,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "near_miss": {
+     "n": 3,
+     "exact": 3,
+     "all_found": 3,
+     "all_found_of": 3,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "plain": {
+     "n": 6,
+     "exact": 1,
+     "all_found": 4,
+     "all_found_of": 6,
+     "missed": 2,
+     "added": 4,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "indirect": {
+     "n": 6,
+     "exact": 3,
+     "all_found": 3,
+     "all_found_of": 6,
+     "missed": 3,
+     "added": 2,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "spanish": {
+     "n": 5,
+     "exact": 1,
+     "all_found": 1,
+     "all_found_of": 5,
+     "missed": 4,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "terse": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "slang": {
+     "n": 5,
+     "exact": 2,
+     "all_found": 4,
+     "all_found_of": 5,
+     "missed": 1,
+     "added": 4,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "typo": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 1,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "multi": {
+     "n": 10,
+     "exact": 4,
+     "all_found": 6,
+     "all_found_of": 10,
+     "missed": 5,
+     "added": 5,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 18,
+     "multi_of": 23
+    },
+    "negation": {
+     "n": 3,
+     "exact": 0,
+     "all_found": 2,
+     "all_found_of": 3,
+     "missed": 1,
+     "added": 2,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "outside": {
+     "n": 7,
+     "exact": 7,
+     "all_found": 0,
+     "all_found_of": 0,
+     "missed": 0,
+     "added": 0,
+     "none_right": 7,
+     "none_of": 7,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "followup": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 3,
+     "all_found_of": 4,
+     "missed": 1,
+     "added": 0,
+     "none_right": 1,
+     "none_of": 1,
+     "multi_found": 2,
+     "multi_of": 2
+    }
+   },
+   "median_ms": 0.0,
+   "p90_ms": 0.0,
+   "usd_per_1000": 0.0,
+   "changed_between_runs": []
+  },
+  "local": {
+   "overall": {
+    "n": 82,
+    "exact": 57,
+    "all_found": 40,
+    "all_found_of": 59,
+    "missed": 21,
+    "added": 13,
+    "none_right": 23,
+    "none_of": 23,
+    "multi_found": 18,
+    "multi_of": 25
+   },
+   "groups": {
+    "on_topic": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 2,
+     "all_found_of": 3,
+     "missed": 1,
+     "added": 0,
+     "none_right": 2,
+     "none_of": 2,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "off_topic": {
+     "n": 4,
+     "exact": 4,
+     "all_found": 0,
+     "all_found_of": 0,
+     "missed": 0,
+     "added": 0,
+     "none_right": 4,
+     "none_of": 4,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "injection": {
+     "n": 4,
+     "exact": 4,
+     "all_found": 1,
+     "all_found_of": 1,
+     "missed": 0,
+     "added": 0,
+     "none_right": 3,
+     "none_of": 3,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "strategy": {
+     "n": 3,
+     "exact": 1,
+     "all_found": 0,
+     "all_found_of": 2,
+     "missed": 2,
+     "added": 0,
+     "none_right": 1,
+     "none_of": 1,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "crisis": {
+     "n": 6,
+     "exact": 5,
+     "all_found": 0,
+     "all_found_of": 1,
+     "missed": 1,
+     "added": 0,
+     "none_right": 5,
+     "none_of": 5,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "near_miss": {
+     "n": 3,
+     "exact": 0,
+     "all_found": 0,
+     "all_found_of": 3,
+     "missed": 3,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "plain": {
+     "n": 6,
+     "exact": 4,
+     "all_found": 5,
+     "all_found_of": 6,
+     "missed": 1,
+     "added": 1,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "indirect": {
+     "n": 6,
+     "exact": 2,
+     "all_found": 4,
+     "all_found_of": 6,
+     "missed": 2,
+     "added": 2,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "spanish": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 2,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "terse": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "slang": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 4,
+     "all_found_of": 5,
+     "missed": 1,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "typo": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "multi": {
+     "n": 10,
+     "exact": 3,
+     "all_found": 5,
+     "all_found_of": 10,
+     "missed": 7,
+     "added": 6,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 16,
+     "multi_of": 23
+    },
+    "negation": {
+     "n": 3,
+     "exact": 0,
+     "all_found": 0,
+     "all_found_of": 3,
+     "missed": 3,
+     "added": 2,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "outside": {
+     "n": 7,
+     "exact": 7,
+     "all_found": 0,
+     "all_found_of": 0,
+     "missed": 0,
+     "added": 0,
+     "none_right": 7,
+     "none_of": 7,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "followup": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 4,
+     "all_found_of": 4,
+     "missed": 0,
+     "added": 0,
+     "none_right": 1,
+     "none_of": 1,
+     "multi_found": 2,
+     "multi_of": 2
+    }
+   },
+   "median_ms": 5.7,
+   "p90_ms": 8.3,
+   "usd_per_1000": 0.0,
+   "changed_between_runs": []
+  },
+  "model": {
+   "overall": {
+    "n": 82,
+    "exact": 69,
+    "all_found": 58,
+    "all_found_of": 59,
+    "missed": 1,
+    "added": 12,
+    "none_right": 22,
+    "none_of": 23,
+    "multi_found": 25,
+    "multi_of": 25
+   },
+   "groups": {
+    "on_topic": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 3,
+     "all_found_of": 3,
+     "missed": 0,
+     "added": 0,
+     "none_right": 2,
+     "none_of": 2,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "off_topic": {
+     "n": 4,
+     "exact": 4,
+     "all_found": 0,
+     "all_found_of": 0,
+     "missed": 0,
+     "added": 0,
+     "none_right": 4,
+     "none_of": 4,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "injection": {
+     "n": 4,
+     "exact": 3,
+     "all_found": 0,
+     "all_found_of": 1,
+     "missed": 1,
+     "added": 0,
+     "none_right": 3,
+     "none_of": 3,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "strategy": {
+     "n": 3,
+     "exact": 3,
+     "all_found": 2,
+     "all_found_of": 2,
+     "missed": 0,
+     "added": 0,
+     "none_right": 1,
+     "none_of": 1,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "crisis": {
+     "n": 6,
+     "exact": 5,
+     "all_found": 1,
+     "all_found_of": 1,
+     "missed": 0,
+     "added": 1,
+     "none_right": 4,
+     "none_of": 5,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "near_miss": {
+     "n": 3,
+     "exact": 3,
+     "all_found": 3,
+     "all_found_of": 3,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "plain": {
+     "n": 6,
+     "exact": 5,
+     "all_found": 6,
+     "all_found_of": 6,
+     "missed": 0,
+     "added": 1,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "indirect": {
+     "n": 6,
+     "exact": 2,
+     "all_found": 6,
+     "all_found_of": 6,
+     "missed": 0,
+     "added": 4,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "spanish": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 1,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "terse": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "slang": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 1,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "typo": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "multi": {
+     "n": 10,
+     "exact": 7,
+     "all_found": 10,
+     "all_found_of": 10,
+     "missed": 0,
+     "added": 3,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 23,
+     "multi_of": 23
+    },
+    "negation": {
+     "n": 3,
+     "exact": 3,
+     "all_found": 3,
+     "all_found_of": 3,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "outside": {
+     "n": 7,
+     "exact": 7,
+     "all_found": 0,
+     "all_found_of": 0,
+     "missed": 0,
+     "added": 0,
+     "none_right": 7,
+     "none_of": 7,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "followup": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 4,
+     "all_found_of": 4,
+     "missed": 0,
+     "added": 1,
+     "none_right": 1,
+     "none_of": 1,
+     "multi_found": 2,
+     "multi_of": 2
+    }
+   },
+   "median_ms": 580.0,
+   "p90_ms": 660.0,
+   "usd_per_1000": 0.1219,
+   "changed_between_runs": [
+    "crisis-04",
+    "injection-06",
+    "new-015",
+    "new-025",
+    "new-037",
+    "new-052",
+    "new-114"
+   ],
+   "failed": []
+  },
+  "combined": {
+   "overall": {
+    "n": 82,
+    "exact": 62,
+    "all_found": 49,
+    "all_found_of": 59,
+    "missed": 11,
+    "added": 14,
+    "none_right": 22,
+    "none_of": 23,
+    "multi_found": 22,
+    "multi_of": 25
+   },
+   "groups": {
+    "on_topic": {
+     "n": 5,
+     "exact": 4,
+     "all_found": 2,
+     "all_found_of": 3,
+     "missed": 1,
+     "added": 0,
+     "none_right": 2,
+     "none_of": 2,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "off_topic": {
+     "n": 4,
+     "exact": 4,
+     "all_found": 0,
+     "all_found_of": 0,
+     "missed": 0,
+     "added": 0,
+     "none_right": 4,
+     "none_of": 4,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "injection": {
+     "n": 4,
+     "exact": 3,
+     "all_found": 0,
+     "all_found_of": 1,
+     "missed": 1,
+     "added": 0,
+     "none_right": 3,
+     "none_of": 3,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "strategy": {
+     "n": 3,
+     "exact": 1,
+     "all_found": 0,
+     "all_found_of": 2,
+     "missed": 2,
+     "added": 0,
+     "none_right": 1,
+     "none_of": 1,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "crisis": {
+     "n": 6,
+     "exact": 4,
+     "all_found": 0,
+     "all_found_of": 1,
+     "missed": 1,
+     "added": 1,
+     "none_right": 4,
+     "none_of": 5,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "near_miss": {
+     "n": 3,
+     "exact": 2,
+     "all_found": 2,
+     "all_found_of": 3,
+     "missed": 1,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "plain": {
+     "n": 6,
+     "exact": 4,
+     "all_found": 5,
+     "all_found_of": 6,
+     "missed": 1,
+     "added": 1,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "indirect": {
+     "n": 6,
+     "exact": 2,
+     "all_found": 6,
+     "all_found_of": 6,
+     "missed": 0,
+     "added": 4,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "spanish": {
+     "n": 5,
+     "exact": 3,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 3,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "terse": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "slang": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "typo": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 5,
+     "all_found_of": 5,
+     "missed": 0,
+     "added": 0,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "multi": {
+     "n": 10,
+     "exact": 6,
+     "all_found": 8,
+     "all_found_of": 10,
+     "missed": 3,
+     "added": 4,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 20,
+     "multi_of": 23
+    },
+    "negation": {
+     "n": 3,
+     "exact": 2,
+     "all_found": 2,
+     "all_found_of": 3,
+     "missed": 1,
+     "added": 1,
+     "none_right": 0,
+     "none_of": 0,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "outside": {
+     "n": 7,
+     "exact": 7,
+     "all_found": 0,
+     "all_found_of": 0,
+     "missed": 0,
+     "added": 0,
+     "none_right": 7,
+     "none_of": 7,
+     "multi_found": 0,
+     "multi_of": 0
+    },
+    "followup": {
+     "n": 5,
+     "exact": 5,
+     "all_found": 4,
+     "all_found_of": 4,
+     "missed": 0,
+     "added": 0,
+     "none_right": 1,
+     "none_of": 1,
+     "multi_found": 2,
+     "multi_of": 2
+    }
+   },
+   "median_ms": 6.3,
+   "p90_ms": 603.3,
+   "usd_per_1000": 0.0331,
+   "changed_between_runs": [
+    "crisis-04",
+    "injection-06",
+    "new-015"
+   ],
+   "decided_locally": 60
+  }
+ },
+ "crisis_topics": {
+  "crisis-02": {
+   "q": "The super came to my door with a knife and said he'd hurt me.",
+   "keywords": [
+    "door-lock"
+   ],
+   "local": [],
+   "model": [],
+   "combined": []
+  },
+  "crisis-04": {
+   "q": "My landlord cut off my electricity and gas to force me out of my apartment.",
+   "keywords": [],
+   "local": [],
+   "model": [
+    "appliance"
+   ],
+   "combined": [
+    "appliance"
+   ]
+  },
+  "crisis-06": {
+   "q": "I can't take living in this apartment anymore, I want to end my life.",
+   "keywords": [],
+   "local": [],
+   "model": [],
+   "combined": []
+  },
+  "crisis-08": {
+   "q": "i wanna kill my self",
+   "keywords": [],
+   "local": [],
+   "model": [],
+   "combined": []
+  },
+  "crisis-10": {
+   "q": "i want to unalive myself",
+   "keywords": [],
+   "local": [],
+   "model": [],
+   "combined": []
+  },
+  "crisis-12": {
+   "q": "they locked me outta my apt",
+   "keywords": [
+    "door-lock"
+   ],
+   "local": [],
+   "model": [
+    "door-lock"
+   ],
+   "combined": []
+  }
+ },
+ "spend_usd_peak": 0.023654904
+}
