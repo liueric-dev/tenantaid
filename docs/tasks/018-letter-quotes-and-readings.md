@@ -106,3 +106,36 @@ only when the fact's `source` is the tenant's: `answer`, `your description` or `
 - In the browser on the demo server (throwaway `var/`), a typed hot water report's letter shows the reading and the
   HMC § 27-2031 quote, at 390px.
 - `docs/api.md`'s `/api/letter` row says how the quotes are chosen and that readings are included.
+
+## Built (Dec 16)
+
+- `rule_key_sections` holds the key sections for 95 of 96 rows. EO-027 has none: its cell is "HMC Article 14
+  (27-2056 exemption placement unsettled)". With the Health, Fire and Electrical Codes parsed too, the lead and
+  window-gate rows keep their quotes, because the matrix names those codes.
+- The written explanations are all still current (their test passes), so nothing is explained live.
+- `db.key_sections` returns `[]` on a database built before this task, so the letter falls back to the first citation
+  instead of failing. Run `make db` to rebuild `var/tenant.db`. It wasn't rebuilt here: the tests and the browser
+  check used throwaway builds.
+- The letters whose quotes change, out of 95 written explanations:
+
+| Row | Before | After |
+|---|---|---|
+| EO-028 | HMC 27-2005, 27-2115 | HMC 27-2005, MDL 78 |
+| EO-030 | HMC 27-2005, 28 RCNY 25-191 | HMC 27-2005, 27-2115 |
+| EO-037 | HMC 27-2115, RPL 235-j | HMC 27-2115 (two quotes) |
+| EO-042 | HMC 27-2115, 27-2017.4 | HMC 27-2017.4, 27-2115 |
+| EO-044 | HMC 27-2045, 27-2115 | HMC 27-2045, 28 RCNY 12-06 |
+| EO-054 | Health Code 131.15, HMC 27-2043.1 | HMC 27-2043.1 (two quotes) |
+| EO-057 | HMC 27-2115, 27-2005 | HMC 27-2005, 27-2115 |
+| EO-067 | HMC 27-2031, MDL 302-a | HMC 27-2031 |
+| EO-074 | HMC 27-2026, 28 RCNY 25-191 | HMC 27-2026, 27-2115 |
+
+- **Verified:**
+  - `make test` (278 passed, 1 skipped) and ruff pass. In `web/`, lint (only the existing `ui.tsx` warning), tests
+    (58) and build pass.
+  - Playwright at 390px on the demo server, with a throwaway `var/` and `tenant.db`. A typed daytime hot water report
+    (104°F) gave "1. Heat and hot water. The hot water at the tap was 104°F." It quoted HMC § 27-2031 and then
+    § 27-2115, and showed the class C sentence. The 311 text has the reading. No console errors.
+- **Seen, not changed:** the HMC § 27-2115 quote on heat and hot water rows is long (penalties, the 24-hour
+  correction and the $250 payment). It is the law behind "no grace period", so it stays. A shorter quote would mean
+  editing the written explanations.
