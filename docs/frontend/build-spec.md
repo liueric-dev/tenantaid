@@ -179,7 +179,7 @@ Voice: the agent speaks as "I", the tenant is "you"; short sentences; no "please
 2. Report by text: QuestionCard, NoticeCard (all six variants), DeadlineBlock mapping, AddressCard. Backend: text path, chosen-type path, mold location.
 3. Your issues, issue thread, browser state; several findings → several issues.
 4. Evidence: upload-only endpoint, evidence copy (under `var/` until step 10; owner's choice, Dec 16), EvidenceList, PhotoQualityNote, reporting with a photo (Task 016).
-5. Letter, 311, SendStatus, Timeline; letter inputs (availability, mailing address).
+5. Letter, 311, SendStatus, Timeline; letter inputs (availability, mailing address). Done (Task 017). The page puts the landlord before 311, as HPD and 311 both say; the Letter board's 311-first order for hot water has no source.
 6. Case file (phone and desktop).
 7. Chat: general-law search, `action` field, ChatAnswer, FixedReply, SafetyAlert.
 8. HPD check endpoint and StatusUpdateBanner.

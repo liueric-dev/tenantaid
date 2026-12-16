@@ -112,3 +112,32 @@ time: a tenant with no heat can call the super and then 311 the same day.
 - On the demo server, at 390 px and 1440 px: a hot water report reaches the notice; **Draft the letter** shows the
   made-up agent filled in; the letter has the availability and the address; "I sent it" and "I reported it" show
   on the timeline and on "Your issues".
+
+## Built (Dec 16)
+
+Built as above on `frontend-steps-1-2`. The owner chose while planning: the managing agent fetched with
+`/api/building` (not by `/api/letter`), and the order of the steps from the sources (letter first), not the board.
+
+- `app/hpd_record.py` holds `responsible()` and `CONTACT_FIELDS`; `app/building.py`'s `managing_agent()` makes the
+  one extra query. `tests/test_building.py` covers the agent, no registration, an agent with no address, and a
+  failed query. `tests/test_letter.py` covers the availability, the three mailing-address cases and the 400s.
+- The frontend: `web/src/pages/Letter.tsx` and `components/Letter.tsx` (form, letter, send status, 311 card),
+  `components/Timeline.tsx`, and `web/src/tracking.ts` for the steps and the row's line (`tracking.test.ts`).
+- Checked in Chromium at 390 and 1440 px on the demo server, run from a throwaway `var/`: a hot water report at
+  104°F reached its notice (`not_settled` at night, rule EO-067); **Draft the letter** showed the made-up agent
+  filled in; the letter had the availability, the address and an edit; Copy put the edited text on the clipboard;
+  "I sent it" (Dec 16, certified mail) and "I reported it" showed on the timeline with "Now" on waiting for HPD and
+  "Add your 311 number", which opens the page at 311; "Your issues" showed the tracking line and the grey strip;
+  print emulation showed the letter alone. A letter filled in with no name kept the brackets and the note to fill
+  them in, and the apartment typed there was saved to the home.
+
+Differences from the boards:
+
+- The letter comes before 311 (see "The order of the steps").
+- "Where your issue stands", not "Where your case stands" (glossary: "issue").
+- "Reported to 311", not "311 complaint filed" (glossary: "report" for 311).
+- No "… 3 more lines" fold: the whole letter is shown.
+- The timeline and the row show only time elapsed since the tenant's dates.
+
+Seen while checking, not changed (outside this task): the letter quotes up to two of the finding's citations, so
+a heat finding can quote MDL § 302-a's line on which cities it covers, which says nothing about the repair.

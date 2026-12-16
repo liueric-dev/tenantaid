@@ -18,8 +18,8 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
 | Shown | Source | Status |
 |---|---|---|
 | Address in the header | `building.address` from the first analysis with an address | Frontend stores it. Done (build step 3) |
-| Issue list: class, title, status, next step | Each issue's saved analysis (`findings[].class`, `.title`) plus tracking fields | Frontend (localStorage). Done (build step 3) without the tracking fields, which come in step 5; **New** in Phase 3 (saved server-side) |
-| Status line ("5 days since your 311 complaint") | Tracking fields the tenant enters | Frontend |
+| Issue list: class, title, status, next step | Each issue's saved analysis (`findings[].class`, `.title`) plus tracking fields | Frontend (localStorage). Done (build step 3); the tracking lines added in step 5 (Task 017); **New** in Phase 3 (saved server-side) |
+| Status line ("5 days since your 311 complaint") | Tracking fields the tenant enters | Frontend. Done (build step 5, `web/src/tracking.ts`) |
 | "Something new?" composer | Starts a report (see Report by text) | Depends on the text path |
 | "What I can check" list | The eight problem types (`problem_types` titles) | Static; switch titles to "mold" |
 
@@ -81,16 +81,17 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
 
 | Shown | Source | Status |
 |---|---|---|
-| Letter text, 311 complaint text | `/api/letter` → `letter`, `complaint_311`, `notes` (needs `tenant_name`, `apartment`) | Exists |
-| Copy, download PDF | — | Frontend (PDF made in the browser) |
-| Mark sent, letter date, 311 number | — | Frontend (guest); **New** in Phase 3 |
-| "Open 311 with the text ready" | Link to the 311 site; the tenant pastes the text | Frontend |
+| Letter text, 311 complaint text | `/api/letter` → `letter`, `complaint_311`, `notes` (takes `tenant_name`, `apartment`, `availability`, `mailing_address`) | Done (build step 5, Task 017) |
+| Mailing address | `managing_agent` on `/api/building` (HPD's registration contacts, the case file's query), or what the tenant types | Done (Task 017) |
+| Copy, download PDF | — | Frontend. Done: PDF is the browser's print dialog, printing the letter alone |
+| Mark sent, letter date, 311 number | — | Frontend (guest). Done (build step 5); **New** in Phase 3 |
+| "Open 311 with the text ready" | Link to the 311 site; the tenant pastes the text | Frontend. Done: Copy text, Call 311, 311 online |
 
 ## Tracking and returning status
 
 | Shown | Source | Status |
 |---|---|---|
-| Timeline (letter sent, 311 filed, waiting, next) | Tracking fields plus `next_steps[]` codes (A1 letter, A2 311, A6 HP action) | Frontend; steps and timings pending research |
+| Timeline (letter sent, 311 filed, waiting, next) | Tracking fields plus `next_steps[]` codes (A1 letter, A2 311, A6 HP action) | Frontend. Done (build step 5) with time elapsed only; expected timings pending research |
 | "Check HPD's records now" / status on open | `hpd_record.main(bbl)` returns violations and complaints, but no endpoint matches them to one issue | **New**: an endpoint that checks one issue against HPD's records (no model call) |
 | Case file | `/api/case-file` → `case_id`; `GET /api/case-file/{id}` → `status`, `markdown` | Exists |
 
@@ -131,7 +132,7 @@ Written Dec 15, 2026 from the code at commit 4d206d0 and `docs/api.md`. This doc
    - Add an **evidence copy** that keeps the date, location and camera model, stored in **S3** (a private bucket; the app hands out short-lived signed links).
    - The stripped copy for the model stays on the server as today.
    - *Done in build step 4 (Task 016)*, stored under `var/evidence/` until deploy; S3 moves to step 10, behind the same endpoints (`app/evidence.py` is the only module that knows where copies live).
-5. **Letter inputs:** `/api/letter` should take the tenant's availability (today it always writes "[days and times]") and a mailing address. The mailing address is the managing agent from the HPD registration contacts, or what the tenant types. Only the owner's name comes from PLUTO today.
+5. **Letter inputs:** `/api/letter` should take the tenant's availability (today it always writes "[days and times]") and a mailing address. The mailing address is the managing agent from the HPD registration contacts, or what the tenant types. Only the owner's name comes from PLUTO today. *Done in build step 5 (Task 017)*: `/api/building` returns `managing_agent`, from the same contacts query as the case file.
 6. **Case file wording:** the template summary states "open and past the class period" as fact. It should say "appears", like the table's "appears overdue", and say which apartment a matching violation is in.
 7. **Feeling-based hot water answers** ("too hot to keep my hand under / warm / cold") when there's no thermometer. This needs a mapping in the questions, or an outcome that says an HPD inspector will measure.
 8. **General-law search** for `/api/ask`, and an **`action` field** on its reply.
