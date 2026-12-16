@@ -3344,7 +3344,7 @@
    ]
   },
   "EO-093": {
-   "hash": "6e3a4d413a9230fc",
+   "hash": "af695d8b96c833f8",
    "model": "claude-opus-5-5",
    "date": "2026-12-16",
    "explanation": {
@@ -3384,7 +3384,7 @@
    ]
   },
   "EO-094": {
-   "hash": "0e0bb43d27c27dbe",
+   "hash": "b7768c128f7e5565",
    "model": "claude-opus-5-5",
    "date": "2026-12-16",
    "explanation": {
@@ -3415,7 +3415,7 @@
    ]
   },
   "EO-095": {
-   "hash": "f14b38e542dc370e",
+   "hash": "2d014c56e6c89846",
    "model": "claude-opus-5-5",
    "date": "2026-12-16",
    "explanation": {

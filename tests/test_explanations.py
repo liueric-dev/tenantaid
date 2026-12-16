@@ -122,7 +122,7 @@ def test_the_build_covers_every_row_with_law_sections(own_db):
 
 
 def test_every_committed_explanation_is_current_and_its_quotes_are_word_for_word(own_db):
-    # A stale entry is explained live: a model call per report, and nothing at all on the demo server (Task 013).
+    # A stale entry is explained live: a model call per report, and nothing at all on the demo server (Task 014).
     rows = json.loads(p.EXPLANATIONS.read_text())["rows"]
     build = load_build()
     assert {it["rule"]["id"] for it in build.rows(own_db)} == set(rows)

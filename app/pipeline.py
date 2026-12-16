@@ -336,7 +336,7 @@ def decide(conn, problem_type: str, facts: dict, building_kind: str, location: s
     if not rows:
         return {"rule": None, "questions": [], "possible": [], "tie": []}
     # Every row left says the same thing, so a question can't change it. That holds only when one of them is matched:
-    # if every row is merely possible, an answer could rule them all out, and then there is no violation (Task 013).
+    # if every row is merely possible, an answer could rule them all out, and then there is no violation (Task 014).
     if matched and len({_signature(r) for r in rows}) == 1:
         return {"rule": matched[0], "questions": [], "possible": [], "tie": []}
     if possible:

@@ -449,7 +449,7 @@ def test_only_a_bounded_part_of_the_sent_analysis_reaches_the_prompt(db, monkeyp
     assert "y" * (p.MAX_FIELD + 1) not in findings and "z" * (p.MAX_FIELD + 1) not in sent["prompt"]
 
 
-# Task 013: heat and hot water are one problem type. Which one the tenant means is a fact the rows test
+# Task 014: heat and hot water are one problem type. Which one the tenant means is a fact the rows test
 # (hhw_problem), the catch-all "no heat at all" row needs its own fact, and decide() asks rather than picks when every
 # row left is only possible. 7:30 p.m. in heat season, 38°F outside.
 EVENING = {"hour": 19.5, "heat_season": True, "outside_temp_f": 38}
