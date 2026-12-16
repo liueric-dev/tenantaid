@@ -1,6 +1,6 @@
 // Every change to the browser's record goes through here; StoreProvider saves the result (state/storage.ts).
-import type { Answers, Analysis } from '../api'
-import type { Home, Issue, Store, ThreadItem } from './types'
+import type { Answers, Analysis, EvidenceCopy } from '../api'
+import type { Evidence, Home, Issue, Store, ThreadItem } from './types'
 
 export type Action =
   | { type: 'add_issue'; issue: Issue }
@@ -12,6 +12,8 @@ export type Action =
   | { type: 'mark_fixed'; issueId: string; at: string }
   | { type: 'reopen'; issueId: string }
   | { type: 'merge_saved'; saved: Store } // another tab saved the record
+  | { type: 'add_evidence'; issueId: string; copy: EvidenceCopy } // titled "Photo N" in the order added
+  | { type: 'patch_evidence'; issueId: string; evidenceId: string; patch: Partial<Pick<Evidence, 'title' | 'entered_date'>> }
 
 export const emptyStore: Store = { version: 1, home: null, issues: [] }
 
@@ -34,6 +36,15 @@ export function newIssue(fields: Partial<Issue> & { id: string }): Issue {
     ...fields,
   }
 }
+
+export const toEvidence = (c: EvidenceCopy, n: number): Evidence => ({
+  id: c.id,
+  taken_at: c.taken_at,
+  location_match: c.location_match,
+  entered_date: null,
+  title: `Photo ${n}`,
+  camera: c.camera,
+})
 
 export const item = (role: ThreadItem['role'], kind: string, payload: Record<string, unknown> = {}): ThreadItem => ({
   role,
@@ -89,5 +100,14 @@ export function reducer(store: Store, action: Action): Store {
       return mapIssue(store, action.issueId, (i) => ({ ...i, status: 'open', fixed_at: null }))
     case 'merge_saved':
       return mergeSaved(store, action.saved)
+    case 'add_evidence':
+      return mapIssue(store, action.issueId, (i) =>
+        i.evidence.some((e) => e.id === action.copy.id) ? i : { ...i, evidence: [...i.evidence, toEvidence(action.copy, i.evidence.length + 1)] },
+      )
+    case 'patch_evidence':
+      return mapIssue(store, action.issueId, (i) => ({
+        ...i,
+        evidence: i.evidence.map((e) => (e.id === action.evidenceId ? { ...e, ...action.patch } : e)),
+      }))
   }
 }

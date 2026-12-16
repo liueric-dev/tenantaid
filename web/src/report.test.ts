@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Analysis, Finding } from './api'
-import { findingFor, looksLikeQuestion, settleSeveral, splitFindings } from './report'
+import { findingFor, looksLikeQuestion, reportOf, settleSeveral, splitFindings } from './report'
 
 const finding = (problem_type: string) => ({ problem_type }) as Finding
 const analysis = (...types: string[]) => ({ findings: types.map(finding), photo: null }) as unknown as Analysis
@@ -35,4 +35,12 @@ it('opens an issue for each problem the tenant confirmed on a several-problem ca
   expect(settleSeveral(asking('mold', 'leak'), true).kind).toBe('split')
   const s = settleSeveral(decided('mold', 'leak', 'pests'), false)
   expect(s.kind === 'split' && [s.head.type, s.rest.map((p) => p.type)]).toEqual(['mold', ['leak', 'pests']])
+})
+
+it('follows up the report the tenant made: a description, a photo, or a picked problem', () => {
+  expect(reportOf({ note: 'my sink leaks', photo_ids: [], problem_type: 'leak' })).toEqual({ note: 'my sink leaks' })
+  expect(reportOf({ note: undefined, photo_ids: ['upload-1'], problem_type: 'leak' })).toEqual({ photoId: 'upload-1' })
+  expect(reportOf({ note: undefined, photo_ids: [], problem_type: 'leak' })).toEqual({ problemType: 'leak' })
+  // a description typed after a photo found nothing is the report now
+  expect(reportOf({ note: 'mice in the kitchen', photo_ids: ['upload-1'], problem_type: null })).toEqual({ note: 'mice in the kitchen' })
 })

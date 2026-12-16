@@ -109,9 +109,24 @@ export type PhotoQuality = {
 
 export type SafetyKind = 'crisis' | 'threat' | 'lockout'
 
+// An evidence copy (Task 016): kept with its date, place and camera, never sent to the model. `taken_at` is the
+// phone's clock time as written in the photo; `location_match` is null when the photo or the address has no position.
+export type EvidenceCopy = {
+  id: string
+  url: string
+  thumb_url: string
+  taken_at: string | null
+  camera: string | null
+  location_match: boolean | null
+}
+
+export const evidenceUrl = (id: string) => apiUrl(`/api/evidence/${encodeURIComponent(id)}`)
+export const evidenceThumbUrl = (id: string) => apiUrl(`/api/evidence/${encodeURIComponent(id)}/thumb`)
+
 export type Analysis = {
   status: string
   photo: { id: string; url?: string } | null // null for a typed report or a problem the tenant picked
+  evidence?: EvidenceCopy | null // the evidence copy of a photo uploaded with this request
   safety?: { kind: SafetyKind; message: string } | null
   media_type?: 'photo' | 'video'
   timings?: Record<string, number>
@@ -196,6 +211,14 @@ export function analyze(input: AnalyzeInput): Promise<Analysis> {
   if (input.note) form.append('note', input.note)
   form.append('explain', String(input.explain ?? false))
   return call<Analysis>('/api/analyze', { method: 'POST', body: form, signal: input.signal })
+}
+
+// A photo kept as evidence for an issue that's already known: no model call (Task 016).
+export function addEvidence(file: File, address?: string, signal?: AbortSignal): Promise<EvidenceCopy> {
+  const form = new FormData()
+  form.append('photo', file)
+  if (address) form.append('address', address)
+  return call<EvidenceCopy>('/api/evidence', { method: 'POST', body: form, signal })
 }
 
 export const explain = (analysis: Analysis) => call<Analysis>('/api/explain', json({ analysis }))

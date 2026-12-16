@@ -1,5 +1,6 @@
 // Pure steps of the report flow, kept apart from React so they can be tested.
-import type { Analysis, Finding } from './api'
+import type { Analysis, AnalyzeInput, Finding } from './api'
+import type { Issue } from './state/types'
 
 // A message that ends in a question mark goes to the chat; anything else is a description to check. Build step 7
 // replaces this with the chat's own `action` (decisions.md).
@@ -37,4 +38,12 @@ export function settleSeveral(a: Analysis, needAddress: boolean): Settled {
   if (needAddress && !a.building && parts.some((p) => p.analysis.findings[0].outcome !== 'needs_answer')) return { kind: 'address' }
   const [head, ...rest] = parts
   return { kind: 'split', head, rest }
+}
+
+// What a follow-up sends back to say which report it continues: the description, the photo, or the problem the
+// tenant picked. A description typed after a photo found nothing wins over the photo.
+export function reportOf(issue: Pick<Issue, 'note' | 'photo_ids' | 'problem_type'>): Pick<AnalyzeInput, 'note' | 'photoId' | 'problemType'> {
+  if (issue.note) return { note: issue.note }
+  if (issue.photo_ids.length) return { photoId: issue.photo_ids[0] }
+  return { problemType: issue.problem_type ?? undefined }
 }

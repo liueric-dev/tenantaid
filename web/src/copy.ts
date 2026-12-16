@@ -212,19 +212,22 @@ const PROBLEM_PHRASE: Record<string, string> = {
 const NUMBER_WORD: Record<number, string> = { 2: 'two', 3: 'three', 4: 'four' }
 
 export const AGENT = {
-  intro: (type: string) =>
-    `That sounds like ${PROBLEM_PHRASE[type] ?? 'a problem in your home'}. A few questions, so I can check what the law says about your situation.`,
+  intro: (type: string, photo = false) =>
+    `That ${photo ? 'looks' : 'sounds'} like ${PROBLEM_PHRASE[type] ?? 'a problem in your home'}. A few questions, so I can check what the law says about your situation.`,
   more: 'One more thing, so I can check the law.',
   nothingFound:
     "That doesn't sound like one of the eight problems I can check. You can ask it as a question, or pick the problem yourself.",
   needAddress:
     "Before I can tell you the deadline, I need your address. I'll look up your building in the city's records, including who owns it and any open violations.",
+  nothingInPhoto:
+    "I don't see one of the eight problems I can check in this photo. Describe it in a few words, or pick the problem yourself.",
   pick: 'Which of these is it?',
   // NothingFound.dc.html. True: an issue is saved only once the tenant confirms its problem.
   saidNo: "Got it. Nothing has been saved. If something else is wrong, describe it and I'll check that instead.",
   skippedBuilding: 'Going on without building facts.',
   // SeveralProblems.dc.html, for a description rather than a photo.
-  several: (n: number) => `That sounds like ${NUMBER_WORD[n] ?? n} problems. Confirm each one, and I'll check them separately.`,
+  several: (n: number, photo = false) =>
+    `That ${photo ? 'looks' : 'sounds'} like ${NUMBER_WORD[n] ?? n} problems. Confirm each one, and I'll check them separately.`,
   opened: "I've opened a separate issue for each problem.",
 }
 
@@ -274,3 +277,37 @@ export const WINDOW_PROBLEM: Record<string, string> = {
   glass_or_lock: 'Glass, frame or lock',
   bars: 'Bars or a gate',
 }
+
+// Photos as evidence (Evidence.dc.html, Errors.dc.html; glossary: "evidence", never "proof"). The board says "for
+// your case file"; the case file doesn't include photos yet (Phase 3), so this says "for your records".
+export const EVIDENCE = {
+  title: 'Evidence',
+  privacy:
+    'Photos here keep the date, time and place they were taken, for your records. If the AI reads a photo, its copy has the location removed.',
+  none: 'No photos yet. A photo with the date on it helps show how long the problem has lasted.',
+  matches: "Photo's location matches your address",
+  doesNotMatch: "Photo's location doesn't match your address",
+  noDate: 'No date in this file.',
+  enterDate: 'Date you entered: when was it taken or sent?',
+  takePhoto: 'Take a photo',
+  library: 'Choose from library',
+  keepOriginals: 'Keep the originals on your phone too. A court may ask for them.',
+  saved: 'Saved as evidence.',
+  seeAll: 'See your evidence',
+  see: (n: number) => (n === 1 ? 'See your evidence (1 photo)' : `See your evidence (${n} photos)`),
+  yourPhoto: 'Your photo',
+  titleLabel: 'What the photo shows',
+  openFull: 'Open the full photo',
+  saving: 'Saving the photo as evidence',
+}
+
+// The weak-photo note (build-spec component 11, Errors.dc.html).
+export const PHOTO_QUALITY = {
+  title: 'Good enough to check, weak as evidence',
+  better: 'Add a better photo',
+  keepOriginal: 'Keep the original photo on your phone too. A court may ask for it.',
+  added: 'A newer photo is in your evidence.',
+}
+
+// Waiting steps for a photo report (Waiting.dc.html).
+export const PHOTO_STEPS = ['Photo saved as evidence', 'Looking for problems in the photo']

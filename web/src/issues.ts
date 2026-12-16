@@ -12,10 +12,12 @@ export function findingOf(issue: Issue): Finding | null {
 }
 
 // Only the tenant's yes confirms a problem (docs/api.md). A picked problem is a yes; so is an answer of yes to the
-// confirmation, and a decided outcome can only follow one. Until then nothing is listed or saved.
+// confirmation, and a decided outcome can only follow one. A photo report waits for the yes like a description.
+// Until then nothing is listed or saved.
 export function isConfirmed(issue: Issue): boolean {
   if (!issue.problem_type) return false
-  if (issue.note === undefined) return true // picked with "Pick the problem yourself"
+  // picked with "Pick the problem yourself": no description and no photo to confirm
+  if (issue.note === undefined && !issue.photo_ids.length) return true
   if (issue.answers[`confirm_${issue.problem_type}`] === true) return true
   const f = findingOf(issue)
   return Boolean(f && f.outcome !== 'needs_answer')

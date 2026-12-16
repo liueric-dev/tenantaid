@@ -9,12 +9,14 @@ export type Home = {
   building: Building
 }
 
+// A photo kept as evidence (Task 016). The copy is on the server under `id`; these are what the list shows.
 export type Evidence = {
   id: string
-  taken_at: string | null
+  taken_at: string | null // from the photo: the phone's clock time
   location_match: boolean | null
-  entered_date: string | null
+  entered_date: string | null // what the tenant typed when the photo has no date
   title: string
+  camera: string | null // "Apple iPhone 15" (beyond the section 4 sketch, approved Dec 16)
 }
 
 export type ThreadRole = 'tenant' | 'agent'
@@ -38,7 +40,7 @@ export type Issue = {
   note?: string
   analysis: Analysis | null // the last /api/analyze response, cut to this issue's finding
   answers: Answers
-  photo_ids: string[]
+  photo_ids: string[] // the photo this issue was reported with, which follow-ups send back; empty for text or a pick
   evidence: Evidence[]
   letter: { text: string; sent: false | { date: string; method: string } } | null
   complaint_311: { text: string; number: string; filed_at: string } | null

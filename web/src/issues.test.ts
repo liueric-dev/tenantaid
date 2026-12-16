@@ -39,6 +39,10 @@ it('lists an issue only once the tenant has said yes to its problem', () => {
   expect(isConfirmed({ ...asked, answers: { confirm_mold: true } })).toBe(true)
   expect(isConfirmed(issue({ outcome: 'violation' }))).toBe(true)
   expect(isConfirmed(issue(null, { note: undefined }))).toBe(true) // a picked problem
+  // A photo report waits for the yes, like a description (Task 016).
+  const photo = issue({ outcome: 'needs_answer', class: null }, { note: undefined, photo_ids: ['upload-abc'] })
+  expect(isConfirmed(photo)).toBe(false)
+  expect(isConfirmed({ ...photo, answers: { confirm_mold: true } })).toBe(true)
   expect(isConfirmed(issue(null, { problem_type: null }))).toBe(false) // nothing found
   // An analysis about another problem doesn't confirm this one.
   expect(isConfirmed(issue({ problem_type: 'leak' }, { problem_type: 'mold' }))).toBe(false)
