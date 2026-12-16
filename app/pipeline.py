@@ -669,12 +669,14 @@ def ask(question: str, analysis: dict | None = None, history: list[dict] | None 
         "For these, say what the law provides, name any risk the law below states, and give the steps listed "
         "below that are safe to take (such as written notice, a 311 complaint, an HP action). "
         "Do not decide for the tenant, and do not tell them to see a lawyer: a referral is added after your answer.\n\n"
-        + (f"<earlier_in_this_chat>\n{talk}\n</earlier_in_this_chat>\n\n" if talk else "")
-        + f"<question>{question.strip()[:1000]}</question>\n\n"
-        "<findings>\n" + ("\n".join(facts) or "No photo has been checked yet.") + "\n</findings>\n\n"
-        + (f"<building>{building}</building>\n\n" if building else "")
+        # Task 010: the parts that are the same for every question on a topic come first, so DeepSeek's prompt cache
+        # (which matches from the first token) can reuse them; only the case and the question are charged in full.
         + ("\n\n".join(rule_blocks) + "\n\n" if rule_blocks else "")
-        + f"<steps>\n{step_text}\n</steps>\n\n{law}"
+        + f"<steps>\n{step_text}\n</steps>\n\n{law}\n\n"
+        + (f"<building>{building}</building>\n\n" if building else "")
+        + "<findings>\n" + ("\n".join(facts) or "No photo has been checked yet.") + "\n</findings>\n\n"
+        + (f"<earlier_in_this_chat>\n{talk}\n</earlier_in_this_chat>\n\n" if talk else "")
+        + f"<question>{question.strip()[:1000]}</question>"
     )
     out = llm.generate_json([prompt], schema, config.TEXT_THINKING)
     if out.get("safety") in SAFETY:  # checked first: a person in crisis may write nothing about housing
