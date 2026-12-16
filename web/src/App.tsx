@@ -18,9 +18,9 @@ import { useStore } from './state/context'
 import { item, newIssue } from './state/reducer'
 import { StoreProvider } from './state/store'
 import type { Issue, ThreadItem } from './state/types'
+import { hashOf, parseHash, sameView, type View } from './route'
 import { useReport } from './useReport'
 
-type View = { name: 'first' | 'home' } | { name: 'issue'; id: string }
 
 const RIGHTS = 'What are my rights?'
 
@@ -30,9 +30,34 @@ function Shell() {
   const listed = store.issues.filter(isListed)
   // Returning tenants land on their issues; a first visit lands in the chat (decisions.md).
   const hasHome = listed.length > 0 || store.home !== null
-  const [view, setView] = useState<View>(() => ({ name: hasHome ? 'home' : 'first' }))
-  const back = () => setView({ name: hasHome ? 'home' : 'first' })
-  const open = (id: string) => setView({ name: 'issue', id })
+  // The open screen follows the URL's hash (route.ts), so the browser's back button and a reload work.
+  const [view, setView] = useState<View>(() => parseHash(window.location.hash))
+  useEffect(() => {
+    const onPop = () => setView(parseHash(window.location.hash))
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  const viewKey = hashOf(view)
+  useEffect(() => {
+    if (!viewKey.startsWith('#/issue/')) window.scrollTo(0, 0) // a thread scrolls to its own end
+  }, [viewKey])
+  // Each screen the tenant moves to is a step in the browser's history; `replace` moves without adding one.
+  const go = (to: View, replace = false) => {
+    if (!sameView(to, view)) {
+      const url = hashOf(to) || window.location.pathname + window.location.search
+      if (replace) window.history.replaceState({ app: true }, '', url)
+      else window.history.pushState({ app: true }, '', url)
+    }
+    setView(to)
+  }
+  // An issue in the URL that isn't here any more (unconfirmed, dropped on reload): the URL moves to what is shown.
+  const missing = view.name === 'issue' && !store.issues.some((i) => i.id === view.id)
+  useEffect(() => {
+    if (missing) window.history.replaceState(null, '', hasHome ? '#/issues' : window.location.pathname + window.location.search)
+  }, [missing, hasHome, viewKey])
+  // Back to the screen before when the tenant came from it in the app; otherwise to the list, or the first visit.
+  const back = () => (window.history.state?.app ? window.history.back() : go({ name: hasHome ? 'home' : 'first' }, true))
+  const open = (id: string) => go({ name: 'issue', id })
 
   // An issue opened after a reload that cut its quote check short gets the check once more.
   // Only on opening: a notice that arrives while the issue is open starts its own check.
@@ -54,7 +79,7 @@ function Shell() {
   // The sample case: a saved response for hot water at 104°F, with no building (the demo's building facts are made up).
   const openSample = async () => {
     const existing = store.issues.find((i) => i.sample)
-    if (existing) return setView({ name: 'issue', id: existing.id })
+    if (existing) return open(existing.id)
     const analysis = (await fetch('/sample-case.json').then((r) => r.json())) as Analysis
     const issue = newIssue({
       id: crypto.randomUUID(),
@@ -65,7 +90,7 @@ function Shell() {
       thread: [item('tenant', 'text', { text: 'My hot water is only warm. The thermometer reads 104°F at the kitchen sink.' }), item('agent', 'notice')],
     })
     dispatch({ type: 'add_issue', issue })
-    setView({ name: 'issue', id: issue.id })
+    open(issue.id)
   }
 
   if (view.name === 'issue') {
@@ -173,7 +198,9 @@ function Shell() {
       )
     }
   }
-  if (view.name === 'home' || (view.name === 'issue' && hasHome))
+  // The list once there is anything on it or a home saved; before that, the first visit. An issue that isn't
+  // here any more (an unconfirmed one after a reload) lands here too.
+  if (hasHome)
     return (
       <Home
         home={store.home}
