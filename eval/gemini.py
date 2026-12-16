@@ -75,14 +75,17 @@ def usage_of(response) -> dict:
 
 
 def _client_once():
+    """One client for every thread. Without the lock, threads starting together each built one, and the ones dropped
+    were closed while their requests were still being sent ("the client has been closed")."""
     global _client
-    if _client is None:
-        from google import genai
-        from google.genai import types
+    with _lock:
+        if _client is None:
+            from google import genai
+            from google.genai import types
 
-        _client = genai.Client(api_key=config.key("GEMINI_API_KEY"),
-                               http_options=types.HttpOptions(timeout=config.MODEL_TIMEOUT_S * 1000))
-    return _client
+            _client = genai.Client(api_key=config.key("GEMINI_API_KEY"),
+                                   http_options=types.HttpOptions(timeout=config.MODEL_TIMEOUT_S * 1000))
+        return _client
 
 
 def _contents(parts: list) -> list:

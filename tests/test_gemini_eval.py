@@ -67,3 +67,20 @@ def test_nothing_is_sent_once_the_limit_is_reached(api, monkeypatch):
     with pytest.raises(gemini.LimitReached):
         gemini.generate_json(["q"], SCHEMA, "low")
     assert sent == []
+
+
+def test_threads_starting_together_share_one_client(monkeypatch):
+    import threading
+
+    from google import genai
+
+    made = []
+    monkeypatch.setattr(gemini, "_client", None)
+    monkeypatch.setattr(genai, "Client", lambda **kw: made.append(1) or object())
+    monkeypatch.setattr(gemini.config, "key", lambda name: "test-key")
+    threads = [threading.Thread(target=gemini._client_once) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(made) == 1
